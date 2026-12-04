@@ -1,6 +1,12 @@
 # Under the Roots
 
-Portrait 2D ant-colony management game, first playable v0.15 preview — Living chambers. Godot 4.6.3 / GDScript, Compatibility renderer. Player-facing text is English and lives in `localization/strings.csv`; developer documentation is Czech.
+Portrait 2D ant-colony management game, first playable v0.16 music preview — Melodic colony and combat themes. Godot 4.6.3 / GDScript, Compatibility renderer. Player-facing text is English and lives in `localization/strings.csv`; developer documentation is Czech.
+
+## Předání a stažení
+
+Aktuální zdroje v0.16 music preview jsou na větvi `main`. Začněte v [HANDOFF.md](HANDOFF.md), další kroky jsou v [docs/NEXT_SESSION.md](docs/NEXT_SESSION.md). Starší zdrojová verze má tag `v0.15-source`; hudební checkpoint má tag `v0.16-music-preview`.
+
+[Stáhnout zdroje ZIP](https://github.com/brozkarel01-svg/Game/archive/refs/heads/main.zip) — projekt pro Godot. Pro hraní na telefonu otevřete [vydanou webovou hru v0.15](https://under-the-roots.agilesequoia2.chatgpt.site); hudební v0.16 ještě nebyla nasazena.
 
 ## Spuštění
 
@@ -16,6 +22,8 @@ Testy používají oddělené adresáře uživatelských dat. Jejich runner zach
 Ve v0.14 prošlo 64/64 herních testovacích sad, tři Node kontroly webových záloh a lifecycle a test skutečně neúplného zápisu souboru. Poslední textové úpravy prošly také samostatnou kontrolou většího rozhraní. Chromium se softwarovým vykreslováním ověřilo nové funkce při mobilních i desktopových rozměrech; fyzický telefon zůstává k ověření. Podrobnosti jsou v [docs/PLAYER_GUIDANCE.md](docs/PLAYER_GUIDANCE.md).
 
 ## Aktuální verze
+
+Melodická 8bitová hudba kolonie (80 s) a samostatná bojová varianta (60 s) s plynulými přechody: [assets/audio/README.md](assets/audio/README.md). Při obnově v0.16 prošlo 65/65 Godot sad, tři Node kontroly a kontrola hudby: [docs/RESTORATION_VERIFICATION.json](docs/RESTORATION_VERIFICATION.json).
 
 Realističtější pixelové interiéry, klidné pochůzky nečinných mravenců a vysvětlivky účelu i umístění všech komor: [docs/CHAMBER_ART.md](docs/CHAMBER_ART.md).
 
@@ -52,7 +60,7 @@ Rozsah, pravidla a omezení: [docs/FIRST_PLAYABLE.md](docs/FIRST_PLAYABLE.md).
 - Plynulejší rozjezdy, zatáčení a míjení, příchody sběraček rozložené v čase.
 - Přehlednější ukazatele Queen / Ants / Food, volba budoucího plodu v Colony a samostatné Settings pro ukládání a hudbu.
 - Přírodní rozhraní s papírovými panely, dřevěnými a listovými prvky. `canvas_items` a HiDPI vykreslují text odděleně od pixelového světa s filtrem Nearest.
-- Původní osmaosmdesátisekundová hudební smyčka s měkčími řídkými tóny, dýchající flétnou a tichými lesními akcenty; při prvním spuštění je vypnutá, má vlastní hlasitost a oddělené nastavení.
+- Vlastní melodická 8bitová hudba: 80sekundová skladba kolonie a 60sekundová bojová varianta, která reaguje na skutečný střet expedice. Při prvním spuštění je vypnutá, má vlastní hlasitost a oddělené nastavení.
 - Verzované uložení 18, migrace 1–17, uložené volné pozice a cesty oddělené pro každou kolonii, měna, rozpracované pěstování, pracovní rezervace, zdroje a bezpečný omezený postup mimo aplikaci. Starší zdroje dostanou režim Normal, nové volby sběru se ukládají pro každé místo zvlášť.
 
 ## Struktura
@@ -65,7 +73,7 @@ Rozsah, pravidla a omezení: [docs/FIRST_PLAYABLE.md](docs/FIRST_PLAYABLE.md).
 - `scripts/nest_renderer.gd`: menší mravenci, organické chodby, lůžka plodu, hromádky zásob a činnosti v komorách.
 - `scripts/map_layout.gd`: původní geometrie, validace volných pozic a hledání bezpečných spojení; geometrie vlastní kolonie se uchovává v její simulaci a uložení.
 - `scripts/environment_layer.gd`, `environment_raster_job.gd`: pět sdílených rastrových částí stálého prostředí (12,2 MB); dočasný vykreslovací úkol bezpečně přežije výměnu herní scény a poté se uvolní. Headless testy používají zachované vektorové příkazy.
-- `scripts/colony_music.gd`, `assets/audio/woodland_loop.wav`: předem vytvořená hudební smyčka, samostatné preference a uspání zvuku při opuštění hry; zdrojový generátor je `tools/gen_music.py`.
+- `scripts/colony_music.gd`, `assets/audio/woodland_loop.wav`, `assets/audio/combat_loop.wav`: melodická 8bitová hudba kolonie a boje, plynulé přechody, samostatné preference a uspání obou stop při opuštění hry; zdrojový generátor je `tools/gen_music.py`.
 - `scripts/ant_motion.gd`: plynulý pohyb podle stabilních ID po průchodech.
 - `scripts/nest_art.gd`, `tunnel_art.gd`, `environment_art.gd`, `pixel_ant.gd`: procedurální kreslená grafika a pixelové animace.
 - `assets/generated/`: lokální grafika z Pixel Engine a SpriteCook, její manifesty a `provider_actions.json` pro sdílené snímky kopání. Hra nevolá API dodavatelů. Webový preset výslovně zahrnuje `assets/generated/provider_actions.json`, protože obyčejný JSON není importovaný Godot resource; postup a hashe uvádí [docs/PROVIDER_ASSETS.md](docs/PROVIDER_ASSETS.md).

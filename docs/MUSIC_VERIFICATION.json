@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-04",
+  "godot": "4.6.3",
+  "godot_suites": {
+    "passed": 65,
+    "total": 65,
+    "log": "PASS test_ant_continuity\nPASS test_caste_art\nPASS test_castes_rooms\nPASS test_chamber_help_ui\nPASS test_chamber_tasks_motion\nPASS test_collective_haul\nPASS test_colony\nPASS test_colony_backup\nPASS test_colony_backup_ui\nPASS test_colony_guidance\nPASS test_colony_intelligence\nPASS test_colony_music\nPASS test_colony_scale\nPASS test_connection_geometry\nPASS test_connection_ui\nPASS test_connections\nPASS test_digging_presence\nPASS test_draft_placement\nPASS test_entity_proportions\nPASS test_environment_raster\nPASS test_expanded_motion\nPASS test_expanded_ui\nPASS test_expansion_sim\nPASS test_expedition_motion\nPASS test_first_playable_journey\nPASS test_follow_ant\nPASS test_foraging\nPASS test_free_colony\nPASS test_free_map_geometry\nPASS test_free_motion\nPASS test_free_ui\nPASS test_fungus_surface\nPASS test_guidance_follow_ui\nPASS test_guide_economy_ui\nPASS test_haul_recovery\nPASS test_intelligence_ui\nPASS test_interface_preferences\nPASS test_legacy_validation\nPASS test_lifecycle\nPASS test_living_ui\nPASS test_map_camera\nPASS test_miner_rock\nPASS test_motion_quality\nPASS test_offline_progress\nPASS test_pixels\nPASS test_provider_assets\nPASS test_queen_connections\nPASS test_quest_ui\nPASS test_quests\nPASS test_render_culling\nPASS test_room_input\nPASS test_rooms\nPASS test_save_checkpoint\nPASS test_surface_plants\nPASS test_surface_policy_ui\nPASS test_surface_priorities\nPASS test_survival_removal\nPASS test_survival_v1\nPASS test_touch_lists\nPASS test_ui\nPASS test_visual_motion\nPASS test_wide_environment\nPASS test_woodland_map\nPASS test_woodland_ui\nPASS test_work_priorities\n65/65 suites passed\n"
+  },
+  "node_checks": {
+    "passed": 3,
+    "files": [
+      "test_web_lifecycle.cjs",
+      "test_screen_awake.cjs",
+      "test_colony_backup.cjs"
+    ]
+  },
+  "audio_assets": {
+    "woodland": {
+      "file": "woodland_loop.wav",
+      "seconds": 80.0,
+      "bpm": 96,
+      "bars": 32,
+      "sample_rate": 22050,
+      "channels": 1,
+      "bytes": 3528044,
+      "sha256": "75a6a5a41700c0043362198ebeaad59af5f20b99374df12477677493c4405264",
+      "peak_dbfs": -9.42,
+      "rms_dbfs": -23.0,
+      "dc_offset": 1e-08,
+      "seam_delta": 0.000641,
+      "seam_slope_change": 6.1e-05,
+      "maximum_sample_step": 0.053772,
+      "boundary_rms_dbfs": -22.79,
+      "section_rms_dbfs": [
+        -22.79,
+        -23.02,
+        -23.5,
+        -22.73
+      ],
+      "half_correlation": 0.2325
+    },
+    "combat": {
+      "file": "combat_loop.wav",
+      "seconds": 60.0,
+      "bpm": 128,
+      "bars": 32,
+      "sample_rate": 22050,
+      "channels": 1,
+      "bytes": 2646044,
+      "sha256": "0d26f029d6c9455c61337ecc49acbb6548d5b249fc680a342ea289835a66c142",
+      "peak_dbfs": -8.61,
+      "rms_dbfs": -22.0,
+      "dc_offset": 1e-08,
+      "seam_delta": 0.003479,
+      "seam_slope_change": 0.001221,
+      "maximum_sample_step": 0.060303,
+      "boundary_rms_dbfs": -21.56,
+      "section_rms_dbfs": [
+        -21.73,
+        -21.78,
+        -22.89,
+        -21.71
+      ],
+      "half_correlation": 0.3523
+    }
+  },
+  "regeneration_byte_exact": true,
+  "resume_regression": {
+    "failed_before_fix": true,
+    "passed_after_fix": true
+  },
+  "browser": {
+    "checks": [
+      {
+        "name": "WebGL game startup at 360x640",
+        "passed": true
+      },
+      {
+        "name": "No audio before first gesture",
+        "passed": true
+      },
+      {
+        "name": "Opening settings unlocks context but keeps music off",
+        "passed": true
+      },
+      {
+        "name": "Actual Music On button produces nonzero audio",
+        "passed": true
+      },
+      {
+        "name": "Actual Music Off button fades to silence",
+        "passed": true
+      },
+      {
+        "name": "No runtime/page/audio errors",
+        "passed": true
+      }
+    ],
+    "errors": [],
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "browser": "Chromium headless with SwiftShader",
+    "limits": [
+      "No human listening/audition performed.",
+      "No physical mobile/Safari testing.",
+      "Browser combat routing not exercised; covered by Godot integration tests."
+    ],
+    "artifacts": {
+      "index.html": "2a4b0434163f75eb9ed76bd579f691f704a3b2a2f50857ad3c508d6052c59a13",
+      "index.js": "81283738582850ef7896a32ca9a179928c28b0bf712c151210ba442b6cbe17de",
+      "index.pck": "734f02ad986c63d51ae29eceee4e3c3862fa3ceb6ac6f46164a910fcbdd9cb79"
+    }
+  }
+}

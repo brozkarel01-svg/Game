@@ -1,4 +1,4 @@
-# Under the Roots — first playable v0.15 preview · Natural chambers
+# Under the Roots — first playable v0.16 music preview · Melodic colony and combat themes
 
 Hratelná kolonie s prvním milníkem 50 dospělců a postupným rozšířením až do 150. Worker, Nurse, Soldier, Digger, Carrier a Miner patří do téže kolonie a sdílejí její populační limit. Anglické rozhraní, logické rozložení portrétu 480 × 900, společné Godot zdroje pro web a budoucí mobilní export.
 
@@ -120,7 +120,7 @@ Dopravený jíl se automaticky spotřebovává na zpevnění při dalším kopá
 
 ## Hudba a nastavení
 
-Settings nabízí volbu Music: Off / On a samostatný posuvník hlasitosti. Při prvním spuštění je hudba vypnutá, výchozí hlasitost je 25 %. Původní osmaosmdesátisekundová smyčka má měkčí řídké drnkané tóny, jemné flétnové fráze a velmi tiché ptačí a vodní akcenty. Úderů je méně a mezi frázemi více prostoru. Hlasitost zdroje je o 1 dB nižší, RMS −23 dBFS; smyčka má jemnější přechod. Hudba v `assets/audio/woodland_loop.wav` neobsahuje cizí nahrávky. Generování probíhá předem pomocí `tools/gen_music.py`, během hry ji přehrává zvukový systém Godotu. Přechody hlasitosti mají krátký náběh a doznívání.
+Settings nabízí volbu Music: Off / On a samostatný posuvník hlasitosti. Při prvním spuštění je hudba vypnutá, výchozí hlasitost je 25 %. Vlastní melodická 8bitová skladba kolonie trvá 80 sekund při 96 BPM; samostatná bojová varianta stejného motivu trvá 60 sekund při 128 BPM. Bojová hudba se spustí při skutečném střetu expedice, nikoli při pouhém varování, cestě či hlídkování. Přechod mezi stopami trvá 1,2 sekundy; po boji následuje dvousekundové doznívání před návratem ke klidné skladbě. Nahrávky mají RMS −23 a −22 dBFS a neobsahují cizí zvukové podklady. Generování probíhá předem pomocí `tools/gen_music.py`, za běhu je přehrává Godot.
 
 Volba hudby a hlasitost se ukládají zvlášť do `user://audio_settings.json`; spuštění nové kolonie je zachovává. Dříve zapnutá hudba po načtení stránky čeká na dotyk nebo kliknutí, aby splnila požadavky mobilních prohlížečů. Při přechodu hry na pozadí a při ztrátě grafického kontextu se zvuk uspí. Ruční herní pauza hudbu nezastavuje a rychlosti 2×, 4×, 8× ani 16× nemění její tempo. Fyzické chování Safari a přerušení zvuku systémem vyžadují kontrolu na telefonu.
 

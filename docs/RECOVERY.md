@@ -1,5 +1,7 @@
 # Obnova zdrojů po resetu prostředí
 
+> Historický záznam obnovy z 28. listopadu 2026. Aktuální kompletní zdroje v0.16 jsou na [GitHubu](https://github.com/brozkarel01-svg/Game); pro další konverzaci použijte [HANDOFF.md](../HANDOFF.md) a [NEXT_SESSION.md](NEXT_SESSION.md).
+
 Dne 28. 11. 2026 se pracovní prostředí obnovilo ze staršího základu. Git v `/workspace/Game` byl prázdný; původní místní commity v0.13 a v0.13.1 nebyly dostupné. Nová historie začíná ověřenou archivní v0.12. Historické SHA nejsou vydávány za aktuální commity.
 
 - Zachovaný vstup: `under-the-roots-pokracovani.zip`, SHA-256 `ea742bfeaa18f19e9bfcc8aaea17cfac9299927452022bd36ffe437a1554c57e`. Jeho 193 projektových souborů odpovídá zachované v0.12.

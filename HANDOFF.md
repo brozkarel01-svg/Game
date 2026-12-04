@@ -1,12 +1,12 @@
 # Under the Roots — handoff
 
-> **Přenos zdrojů zatím není dokončený.** Tento commit ukládá předání; kompletní v0.16 music je v ověřené soukromé záloze a čeká na obnovení po přihlášení. Dokud v repozitáři není `project.godot` a uvedené assety, nejde o spustitelnou zálohu hry. Následující stav a výsledky popisují dokončený původní checkpoint, nikoli nově otestovaný GitHub checkout.
-
 Stav k 4. prosinci 2026. Hra pokračuje v **Godotu 4.6.3 / GDScript**. Dokončený pracovní základ je **v0.16 music preview**; veřejně je stále vydaná **v0.15** na [adrese hry](https://under-the-roots.agilesequoia2.chatgpt.site).
+
+Repozitář obsahuje kompletní zdroje, grafiku, hudbu, testy a dokumentaci. Větev `main` a tag `v0.16-music-preview` zachovávají nejnovější hudební etapu; tag `v0.15-source` zachovává zdroje předchozí vydané verze. [Stáhnout aktuální zdroje ZIP](https://github.com/brozkarel01-svg/Game/archive/refs/heads/main.zip). ZIP je projekt pro Godot, nikoli instalační aplikace do telefonu.
 
 ## Jak navázat
 
-1. Nejprve dokončit obnovení ověřeného ZIPu a nahrání všech zdrojů; potom načíst aktuální zdroje z `https://github.com/brozkarel01-svg/Game` a přečíst `AGENTS.md`, tento soubor a `docs/NEXT_SESSION.md`.
+1. Načíst aktuální zdroje z `https://github.com/brozkarel01-svg/Game` a přečíst `AGENTS.md`, tento soubor a `docs/NEXT_SESSION.md`.
 2. Zkontrolovat `git status --short --branch` a poslední commity. Zachovat případné novější úpravy.
 3. **Vždy používat Ponytail**: využít existující kód a nativní funkce Godotu, provádět malé cílené změny a ověřovat podstatné chování. Nezavádět závislosti a nové systémy bez konkrétní potřeby.
 4. **Jeden bod dokončit a ověřit, teprve potom začít další.** Souběžná pomoc se smí týkat stejné etapy.
@@ -42,6 +42,8 @@ Uživatel výslovně schválil nahrání zdrojů a handoff poznámek do tohoto G
 
 Při dokončení 4. prosince 2026 prošlo **65/65 Godot sad, tři Node kontroly a 6/6 webových kontrol**. Chromium při 360×640 ověřil spuštění hry, ticho před gestem, skutečné Music On s měřitelným zvukem a ztišení Music Off; žádné runtime, audio ani page errors. Bojové přechody a návrat z pozadí ověřily Godot integrační testy. Obě WAV prošly technickými kontrolami a samostatná regenerace měla shodné SHA-256.
 
+Při obnově z uživatelem přiloženého ZIPu 4. prosince 2026 znovu prošlo **65/65 Godot sad, 3/3 Node kontrol a kontrola WAV**. Regenerace obou skladeb dala shodné SHA-256. Původních 240 souborů bylo obnoveno beze změny; poté byly aktualizovány pouze předávací dokumenty a README a přidán tento handoff a [souhrn obnovy](docs/RESTORATION_VERIFICATION.json). Nový webový export ani browser test se během obnovy neopakoval; výše uvedený výsledek 6/6 patří původní hudební etapě.
+
 **Meze ověření:** neproběhl subjektivní poslech uživatelem ani test fyzického iPhonu/Androidu. Boj nebyl samostatně vyvolán ve webové kontrole. Softwarové vykreslení Chromia není měření výkonu telefonu.
 
 Otevřít `project.godot` v Godotu 4.6.3 a spustit F5. Pro kontrolu z kořene projektu:
@@ -74,5 +76,7 @@ Ventilace a Guard mají globální bonus, nikoli bonus za hloubku či polohu. Od
 Původní lokální checkpoint v0.16 music: `207985ef749c3e859e1f684c3ecba2807254a9b4`.
 
 Zdrojový ZIP měl 240 souborů a 6 089 268 bajtů. SHA-256: `607569582b158ae18f5029c01258404b0a470fc494837f1532a646c3256768e3`.
+
+Starší archiv v0.15: 236 souborů, 3 808 081 bajtů, SHA-256 `7c170b4f17d192a5c94b2a089a30d670ed4299cb6dac537472a0fd5be433a715`. Všech 236 souborů v tagu `v0.15-source` odpovídá tomuto archivu. Původní checkpoint v0.15 byl `cc5e08f099000a47330eb772b1c96e25336d0d85`.
 
 Archiv neobsahoval historii `.git`; původní checkpoint proto nemusí být revizí dostupnou v nové historii repozitáře. Pro další práci použít aktuální GitHub commit a výše uvedené údaje pouze pro dohledání původu.

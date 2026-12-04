@@ -523,6 +523,8 @@ func _process(delta: float) -> void:
 	visual_delta = 0.0 if paused or reading else minf(delta, 0.5) * speed * Colony.BASE_TEMPO
 	if not paused and not reading:
 		colony.advance(visual_delta)
+	if music != null:
+		music.set_combat(colony.expedition_status() == "fighting")
 	update_actor_motion(visual_delta)
 	refresh_follow_controls()
 	autosave += delta

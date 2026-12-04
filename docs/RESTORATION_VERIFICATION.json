@@ -1,0 +1,71 @@
+{
+  "checked_at_utc": "2026-12-04T23:04:38.155666+00:00",
+  "source": "restored user v0.16 music ZIP",
+  "godot_version": "4.6.3.stable.official.7d41c59c4",
+  "import": {
+    "exit_code": 0,
+    "errors": []
+  },
+  "godot_suites": {
+    "exit_code": 0,
+    "passed": 65,
+    "failed": 0,
+    "summary": "65/65 suites passed"
+  },
+  "auxiliary": [
+    {
+      "name": "music",
+      "command": [
+        "python3",
+        "tools/gen_music.py",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "web_lifecycle",
+      "command": [
+        "node",
+        "tools/tests/test_web_lifecycle.cjs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "screen_awake",
+      "command": [
+        "node",
+        "tools/tests/test_screen_awake.cjs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "colony_backup",
+      "command": [
+        "node",
+        "tools/tests/test_colony_backup.cjs"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "music_reproducibility": {
+    "woodland_loop.wav": {
+      "original_sha256": "75a6a5a41700c0043362198ebeaad59af5f20b99374df12477677493c4405264",
+      "regenerated_sha256": "75a6a5a41700c0043362198ebeaad59af5f20b99374df12477677493c4405264",
+      "identical": true
+    },
+    "combat_loop.wav": {
+      "original_sha256": "0d26f029d6c9455c61337ecc49acbb6548d5b249fc680a342ea289835a66c142",
+      "regenerated_sha256": "0d26f029d6c9455c61337ecc49acbb6548d5b249fc680a342ea289835a66c142",
+      "identical": true
+    }
+  },
+  "source_integrity": {
+    "original_file_count": 240,
+    "changed_original_files": [],
+    "added_non_cache_files": []
+  },
+  "limits": [
+    "No fresh browser run or web export in this restoration check.",
+    "No physical iPhone/Android check or subjective listening."
+  ]
+}
