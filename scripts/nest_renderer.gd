@@ -992,6 +992,7 @@ func draw_spider_body(position_: Vector2, angle: float, dead: bool, body_scale: 
 
 func draw_surface_sites() -> void:
 	var visible := visible_world_rect(5)
+	var show_captions := view_zoom() >= 0.7
 	for site in colony.surface_sites:
 		var plant := EnvironmentArt.surface_plant(site)
 		var priority := int(site.get("priority",1))
@@ -999,8 +1000,8 @@ func draw_surface_sites() -> void:
 		var label_y := surface_label_y(site)
 		var marker := center+Vector2(69,label_y-8)
 		var bounds: Rect2 = plant.bounds
-		if priority != 1:
-			bounds = bounds.merge(Rect2(marker-Vector2(8,8),Vector2(16,16)))
+		if show_captions:
+			bounds = bounds.merge(surface_caption_rect(site))
 		if culling_enabled and not visible.intersects(bounds,true):
 			continue
 		var pieces := EnvironmentArt.surface_visible_units(site)
@@ -1029,19 +1030,24 @@ func draw_surface_sites() -> void:
 				_:
 					draw_rect(Rect2(point+Vector2(-2,-1),Vector2(4,2)),Color("dec784"))
 					draw_rect(Rect2(point+Vector2(-1,-2),Vector2(2,4)),Color("c6a85d"))
-		if view_zoom() >= 0.7:
+		if show_captions:
 			var text := tr("SURFACE_"+str(site.kind).to_upper())+" · "+str(pieces)
 			if pieces == 0:
 				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(int(site.id))/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
-			# Labels stay beside the source and never obscure its changing crown.
-			draw_string(font,center+Vector2(-65,label_y),text,HORIZONTAL_ALIGNMENT_CENTER,130,11,Color("304225"))
+			var font_size := 14 if controller.interface_preferences.large_text else 12
+			var width := minf(130, ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
+			var baseline := (center + Vector2(-width / 2.0, label_y)).round()
+			var plate := Rect2(baseline - Vector2(4, font_size + 1), Vector2(width + 8, font_size + 5))
+			draw_rect(plate, Color("273723"))
+			draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, Color("f4e9cb"))
+			if priority != 1:
+				draw_rect(Rect2(marker - Vector2(8, 8), Vector2(16, 16)), Color("273723"))
 			if priority == 2:
 				var texture := priority_marker()
 				if texture != null:
-					draw_rect(Rect2(marker-Vector2(8,8),Vector2(16,16)),Color(0.16,0.20,0.13,0.82))
 					draw_texture_rect(texture,Rect2(marker-Vector2(6,6),Vector2(12,12)),false)
 			elif priority == 0:
 				# Resting sources remain alive and regrow; the quiet pause mark
 				# refers only to new departures, not the material already carried.
 				for x in [-3,1]:
-					draw_rect(Rect2(marker+Vector2(x,-4),Vector2(2,8)),Color("675c45"))
+					draw_rect(Rect2(marker+Vector2(x,-4),Vector2(2,8)),Color("dac69e"))

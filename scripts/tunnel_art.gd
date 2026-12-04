@@ -47,24 +47,22 @@ static func draw_details(canvas: CanvasItem, path: PackedVector2Array, radius: f
 		if visible_rect.has_area() and not visible_rect.has_point(p):
 			continue
 		var normal: Vector2 = sample.normal
-		var tangent := Vector2(normal.y, -normal.x)
 		var index := int(d / SAMPLE_STEP)
 		if (index + seed) % 4 == 0:
 			var side := -1.0 if (index + seed) % 3 == 0 else 1.0
 			var width: float = sample.left if side > 0 else sample.right
-			var lip := p + normal * side * (width - 1.8)
+			var lip := (p + normal * side * (width - 1.8)).snapped(Vector2(2, 2))
 			if not _inside_opening(lip, openings):
-				var chip := PackedVector2Array([lip - tangent * 2.5, lip + normal * side * 1.4, lip + tangent * 3.5 + normal * side * 0.4, lip + tangent * 1.5 - normal * side * 1.7])
-				canvas.draw_colored_polygon(chip, Color("d6b783"))
+				canvas.draw_rect(Rect2(lip - Vector2.ONE, Vector2(2, 2)), Color("d6b783"))
 		if (index + seed) % 7 == 0:
 			var along_width := sin(index * 1.73 + seed) * radius * 0.35
-			var grain := (p + normal * along_width).round()
+			var grain := (p + normal * along_width).snapped(Vector2(2, 2))
 			if Geometry2D.is_point_in_polygon(grain, floor_shape):
-				canvas.draw_rect(Rect2(grain, Vector2(2, 1)), Color("967a53"))
+				canvas.draw_rect(Rect2(grain, Vector2(2, 2)), Color("967a53"))
 		if (index + seed * 3) % 19 == 0:
-			var root := p + normal * (float(sample.left) - 1.0)
+			var root := (p + normal * (float(sample.left) - 1.0)).round()
 			if not _inside_opening(root, openings):
-				canvas.draw_line(root, root - normal * 2.5 + tangent * 2, Color("dbc08c"), 1, true)
+				canvas.draw_line(root, (root - normal * 3).round(), Color("dbc08c"), 1, false)
 
 static func _inside_opening(point: Vector2, openings: Array) -> bool:
 	for opening in openings:

@@ -51,7 +51,7 @@ static func draw(canvas: CanvasItem) -> void:
 	var grain_tones := [Color("c69a5a", 0.45), Color("714421", 0.4), Color("d1a869", 0.36)]
 	for i in soil.grains.size():
 		# A few retained batches replace thousands of individual grain calls.
-		canvas.draw_multiline(soil.grains[i], grain_tones[i], 1, false)
+		canvas.draw_multiline(soil.grains[i], grain_tones[i], 2, false)
 	for chip in soil.chips:
 		canvas.draw_colored_polygon(chip, Color("d3a86b", 0.37))
 	for crack in soil.cracks:
@@ -85,7 +85,7 @@ static func _earth_pocket(center: Vector2, radius: Vector2, seed: int) -> Packed
 		var angle := TAU * i / 14.0
 		var reach := 0.77 + _noise(i, seed) * 0.23
 		shape.append((center + Vector2(cos(angle), sin(angle)) * radius * reach).round())
-	return shape
+	return NestArt.pixel_edge(shape)
 
 # Small deterministic features are cached independently from the draw list so
 # tests, camera resets and redraws reuse the same bounded terrain allocation.
@@ -103,9 +103,9 @@ static func soil_details() -> Dictionary:
 			patches.append({"shape": _earth_pocket(center, Vector2(34 + _noise(i, 227) * 22, 13 + _noise(i, 229) * 8), 233 + i * 3), "tone": Color("6b4928", 0.19), "kind": "root_pocket"})
 		var grains: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 		for i in 3600:
-			var point := Vector2(MapLayout.WORLD_LEFT + 2 + _noise(i, 4) * (MapLayout.WORLD_WIDTH - 5), 280 + _noise(i, 13) * (MapLayout.WORLD_BOTTOM - 284)).round()
+			var point := Vector2(MapLayout.WORLD_LEFT + 2 + _noise(i, 4) * (MapLayout.WORLD_WIDTH - 6), 280 + _noise(i, 13) * (MapLayout.WORLD_BOTTOM - 284)).snapped(Vector2(2, 2))
 			grains[i % 3].append(point)
-			grains[i % 3].append(point + Vector2(1 + i % 3, 0))
+			grains[i % 3].append(point + Vector2(2 + 2 * (i % 2), 0))
 		var chips: Array[PackedVector2Array] = []
 		for i in 310:
 			var point := Vector2(MapLayout.WORLD_LEFT + 8 + _noise(i, 23) * (MapLayout.WORLD_WIDTH - 16), 291 + _noise(i, 17) * (MapLayout.WORLD_BOTTOM - 300))
@@ -182,19 +182,25 @@ static func roots() -> Array[Dictionary]:
 				var finish := start+normal*(4+_noise(j,i+9)*8)*side+tangent*5
 				finish = finish.clamp(Vector2(MapLayout.WORLD_LEFT+1,268),Vector2(MapLayout.WORLD_RIGHT-1,MapLayout.WORLD_BOTTOM-1))
 				rootlets.append(PackedVector2Array([start,start.lerp(finish,0.55)-tangent,finish]))
-			_root_cache.append({"path":path,"width":width,"shadow":_root_polygon(path,width+0.45,Vector2(0.5,0.5)),"body":_root_polygon(path,width),"rootlets":rootlets,"tree":branch.tree})
+			var shadow := _root_polygon(path, width + 0.45, Vector2(0.5, 0.5))
+			var body := _root_polygon(path, width)
+			if width >= 2.0:
+				shadow = NestArt.pixel_edge(shadow)
+				body = NestArt.pixel_edge(body)
+			_root_cache.append({"path":path,"width":width,"shadow":shadow,"body":body,"rootlets":rootlets,"tree":branch.tree})
 	return _root_cache
 
 static func _draw_roots(canvas: CanvasItem) -> void:
 	for root in roots():
-		canvas.draw_colored_polygon(root.shadow,Color("75502e"))
-		canvas.draw_colored_polygon(root.body,Color("bea26e"))
+		canvas.draw_colored_polygon(root.shadow, Color("75502e"))
+		canvas.draw_colored_polygon(root.body, Color("aa8757"))
 		for rootlet in root.rootlets:
-			canvas.draw_polyline(rootlet,Color("d2b682",0.75),0.8,false)
+			canvas.draw_polyline(rootlet, Color("ae8c60"), 1.0, false)
 		var path: PackedVector2Array = root.path
-		for j in range(3,path.size()-2,7):
-			if float(root.width)*(1-float(j)/path.size()) > 1.1:
-				canvas.draw_line(path[j]+Vector2(-0.5,0),path[j+1]+Vector2(-0.5,0),Color("e1c38a"),0.8,false)
+		for j in range(3, path.size() - 2, 7):
+			if float(root.width) * (1.0 - float(j) / path.size()) > 1.7:
+				var streak := path[j].snapped(Vector2(2, 2))
+				canvas.draw_rect(Rect2(streak, Vector2(2, 4)), Color("c4a472"))
 
 static func _draw_rock(canvas: CanvasItem, rock: Dictionary) -> void:
 	var center: Vector2 = rock.center
