@@ -1,0 +1,517 @@
+keys,en
+TITLE,UNDER THE ROOTS
+SUBTITLE,Life beneath the forest
+COLONY,FOUNDING COLONY
+QUEEN,Queen
+WORKERS,Workers
+FOOD,Food
+EGG,Egg
+LARVA,Larva
+PUPA,Pupa
+FOUNDING,The queen is shaping her first chamber…
+GROWING,Keep the brood warm. A colony begins with patience.
+SUCCESS,The first workers have emerged. Your colony is alive.
+PAUSE,Pause
+RESUME,Resume
+SPEED,Speed: %s×
+SAVE,Save
+LOAD,Load
+SAVED,Colony saved.
+LOADED,Colony restored.
+NO_SAVE,No valid save found.
+SAVE_FAILED,Could not save the colony.
+FORAGE,Foraging
+ON,On
+OFF,Off
+HINT,Workers forage autonomously when priority is on.
+MILESTONE,First steps · Raise 3 workers
+COMPLETE,First steps complete · 3 workers raised
+PROTOTYPE,FIRST PLAYABLE · v0.15 preview
+CHAMBER,Founding chamber
+NURSERY,Brood nursery
+NURSERY_ROOM,Nursery
+PANTRY_ROOM,Food store
+LIVING_ROOM,Living chamber
+NURSERY_ROOM_HELP,"Brood develops 20% faster before the overall growth cap, and rain changes nest humidity more slowly. One completed Nursery provides this colony-wide bonus."
+PANTRY_ROOM_HELP,Each completed Food store adds room for 80 food. Bigger reserves keep the colony fed while rain or a spider limits surface collection.
+LIVING_ROOM_HELP,"Housing for a growing colony. The first Living chamber raises capacity from 8 to 50 adults. Each additional chamber adds 25 places, up to 150."
+CHOOSE_ROOM,"Choose a chamber to build, or tap ants and brood for details."
+TAP_SITE,"Tap soil to preview, drag the chamber, then confirm."
+PLAN_ADDED,Room queued. Workers will dig the tunnel first.
+SITE_USED,A chamber or construction plan already occupies this soil.
+WAIT_WORKERS,Plan queued. Waiting for the first workers to emerge.
+DIG_STATUS,Digging %s · %d%% · %d workers
+PERCENT,%d%%
+SURFACE_SEEDS,Seed patch
+FORAGE_STATUS,Carrying food: %d · Delivered: %.0f
+REMOVE,Remove
+REMOVE_HELP,Tap a room or passage twice to remove it.
+REMOVE_CONFIRM,Tap the same room again to confirm removal.
+REMOVE_QUEUED,Plan cancelled or room queued for backfilling.
+NO_ROOM,There is no removable room at this site.
+ROYAL_PROTECTED,The queen's chamber cannot be removed.
+SOLID_ROCK,Solid rock. Miners can slowly open passages through it.
+FILL_STATUS,Backfilling %s · %d%% left · %d ants
+SPIDER_WARNING,Spider approaching. Prepare a group or recall foragers.
+SPIDER_ACTIVE,Spider nearby. Send a group or recall foragers.
+SURFACE_WARNING,Spider approaching
+LOSSES_STATUS,Workers lost to spiders: %d
+FILL_QUEUED,Room closed. Workers will backfill it and free the site.
+PLAN_CANCELLED,Unfinished plan cancelled. The site is free again.
+INTRO_APPROACH,The queen is finding a place to settle…
+INTRO_TUNNEL,The queen is digging her entrance tunnel…
+INTRO_CHAMBER,The queen is shaping her first chamber…
+INTRO_SETTLE,The queen is settling in. Eggs will follow soon.
+TAB_BUILD,Build
+TAB_COLONY,Colony
+TAB_EXPEDITION,Expedition
+BUILD_HINT,"Choose a chamber to read its purpose, preview its position and confirm the build."
+NEW_COLONY,New colony
+AWAY_REPORT,Away report
+NEW_CONFIRM,Start a new colony? This replaces your current saved colony.
+START_OVER,Start over
+CANCEL,Cancel
+DISPATCH,Dispatch
+REINFORCE,Reinforce
+RETREAT,Retreat
+DISPATCHED,Three workers are heading to the surface. Combat is automatic.
+REINFORCED,Three more workers are joining the expedition.
+NEED_WORKERS,You need three available workers for this order.
+RETREATING,The expedition is returning home.
+RAIN_WARNING,Dark clouds approaching. Rain will slow surface work.
+RAIN_ACTIVE,Rain is falling. The nest is getting damp.
+FOOD_WARNING,Food is running low. Brood development is slowing.
+WEATHER_RAIN,Rain
+WEATHER_CLEAR,Clear
+CONDITIONS,%s · Moisture %.0f%% · Development %.0f%%
+EXPEDITION_INFO,Expedition: %d / 6 · Spider health: %.1f · Defeated: %d
+EXPEDITION_NONE,No expedition
+EXPEDITION_TRAVELLING,Travelling to the surface
+EXPEDITION_GUARDING,Guarding the surface
+EXPEDITION_FIGHTING,Fighting automatically
+AWAY_TITLE,Welcome back
+CONTINUE,Continue
+AWAY_NONE,No away progress to report yet. The colony can work for up to five minutes while you are away.
+AWAY_PAUSED,Your colony was paused. No time passed while you were away.
+AWAY_SUMMARY,While you were away: %d seconds worked. Food change: %+.1f. New ants: %+d. Lethal events were disabled.
+AWAY_CAPPED,Offline work is limited to five minutes per absence at normal speed.
+GOAL,"Grow a stable colony: first 50 adults, then expand toward 150."
+LOSSES_SHORT, · Lost: %d
+COLONY_PROGRESS,Colony · %d / %d adults
+EXPEDITION_CLEAR,"Patrol: %d / 6 · Surface clear · Defeated: %d
+Processing chamber unlocks team hauling after a victory."
+RAIN_APPROACHING,Dark clouds gathering
+SPIDER_FIGHTING,Fighting automatically. Reinforce or order a retreat.
+COLONY_STRANDED,Food exhausted. Start a new colony from Settings.
+PROCESSING_ROOM,Processing chamber
+VENTILATION_ROOM,Ventilation chamber
+REFUSE_ROOM,Refuse chamber
+PROCESSING_ROOM_HELP,"Unlocks teams that bring defeated spiders home. Workers turn raw protein and mined nutrients into food, producing waste. Needs workers and free food storage."
+VENTILATION_ROOM_HELP,Improves rain humidity control and raises work and travel speed by 8%. One completed chamber provides the colony-wide effect; no assigned worker is needed.
+REFUSE_ROOM_HELP,"Workers remove waste here. Waste can slow brood development by up to 45%, so build this when waste starts accumulating and keep Handling enabled."
+SITE_ACCESS,Site occupied or no clear access from the selected chamber.
+CHILD_ROOM_BLOCKS,Remove the chambers below this one first to keep their access open.
+INSPECT_TOOL,"Inspect · tap ants, brood or rooms"
+INSPECT_HINT,"Tap an ant, egg, larva, pupa or room to see details."
+INSPECT_TITLE,Colony details
+INSPECT_GONE,This individual has moved on. Tap the colony to inspect another.
+CLOSE,Close
+ETA_PAUSED,paused
+ETA_SECONDS,%d sec at current speed
+ETA_MINUTES,%d min %02d sec at current speed
+BROOD_NEXT_0,Larva in: %s
+BROOD_NEXT_1,Pupation in: %s
+BROOD_NEXT_2,Ant emerges in: %s
+BROOD_ADULT,Time to adult: %s
+BROOD_CONDITIONS,"Development: %.0f%% · Moisture: %.0f%%
+Estimate assumes current conditions continue."
+WORKER_NUMBER,Worker #%d
+WORKER_TASK,Current task: %s
+WORKER_CARGO,Carrying: %.1f %s
+WORKER_PATROL,Part of the surface expedition. You can reinforce or retreat from the Expedition tab.
+CARGO_PLANT,plant food
+CARGO_PROTEIN,spider protein
+QUEEN_DETAILS,"Ants: %d · Brood: %d
+Next egg: %s"
+QUEEN_WAIT,Waiting for food or space for more brood.
+SPIDER_REMAINS,Spider remains
+CARCASS_DETAILS,"Protein in this body: %.1f
+
+A team carries the whole body to a completed Processing chamber. It becomes raw protein only after arrival, then workers turn it into food."
+ROOM_PROGRESS,Excavated: %.0f%%
+PROTEIN_STOCK,Raw protein: %.1f · Prepared protein: %.1f
+WASTE_STOCK,Nest waste: %.1f
+TASK_IDLE,Resting in the nest
+TASK_DIGGING,Excavating or backfilling
+TASK_OUTBOUND,Heading to the seed patch
+TASK_COLLECT,Gathering plant food
+TASK_RETURN,Carrying supplies home
+TASK_DELIVER,Unloading supplies
+TASK_COMBAT,Guarding or fighting on the surface
+TASK_CARCASS_OUTBOUND,Heading to spider remains
+TASK_CARCASS_COLLECT,Cutting a piece of spider protein
+TASK_PROCESSING,Processing raw protein into food
+TASK_CLEANING,Cleaning nest waste
+MAP_DRAG,Drag · pinch to zoom
+DEPTH_HINT,Deeper chambers ↓
+ETA_FROZEN,%s · paused
+CONNECT_ROOMS,Connect rooms
+CONNECT_HELP,"Tap Queen room or a chamber, then another chamber."
+CONNECT_TARGET,Choose another room; tap the origin to cancel.
+CONNECT_FINISHED_ONLY,Passages connect finished chambers. Complete this room first.
+CONNECTION_PLANNED,Passage queued. Workers will walk to its entrance before digging.
+CONNECTION_BLOCKED,"No safe passage here, or these chambers are already connected."
+BUILD_FROM_HELP,"Tap soil to draft. Drag to adjust, then confirm."
+BUILD_FROM_TARGET,Origin selected. Tap soil to preview the next chamber.
+TUNNEL,Passage
+PASSAGE_PROGRESS,Passage · %d%%
+WORKERS_APPROACH,Workers are walking to the excavation entrance…
+REMOVE_CONNECTION_CONFIRM,Tap the same passage again to confirm removal.
+CONNECTION_REMOVED,Passage cancelled or queued for backfilling.
+GRAPHICS_LOST_TITLE,Graphics interrupted
+GRAPHICS_LOST_BODY,The game has paused. Reload to continue from your latest saved colony.
+GRAPHICS_LOST_ACTION,Resume game
+WORK_PRIORITIES,Work priorities
+PRIORITY_HELP,Workers balance nearby tasks and food needs. Off disables a role; expeditions follow your orders.
+PRIORITY_0,Off
+PRIORITY_1,Normal
+PRIORITY_2,High
+ROLE_DIGGING,Digging
+ROLE_FORAGING,Foraging
+ROLE_NURSING,Brood care
+ROLE_PROCESSING,Handling
+ROLE_GUARDING,Guarding
+ASSIGNED_COUNT,%d assigned
+PRIORITY_SUMMARY,Resting: %d · Expedition: %d
+WORKER_PRIORITY,Task priority: %s
+TASK_NURSING,"Tending eggs, larvae and pupae"
+TASK_GUARDING,Patrolling the nest entrance
+TASK_TENDING_STOCK,Sorting stored food
+BROOD_CARE,Brood carers: %d · Care bonus: +%.0f%%
+ROOM_PRESENT,Workers present: %d
+ROOM_FOOD,Colony food: %.1f / %.0f
+ROOM_POPULATION,Ants: %d / %d capacity
+ROOM_BROOD,Eggs: %d · Larvae: %d · Pupae: %d
+ROOM_CLIMATE,Moisture: %.0f%% · Development: %.0f%%
+ZOOM_IN,+
+ZOOM_OUT,−
+OVERVIEW,Overview
+BEHAVIOR_SHELTERING,Sheltering from a predator
+BEHAVIOR_FOOD_URGENT,Food reserves are low
+BEHAVIOR_BROOD_CARE,Keeping the brood attended
+BEHAVIOR_BALANCED,Balancing work across the colony
+BEHAVIOR_RESTING,Resting until useful work is needed
+ASSIGNMENT_SHELTERING,Keeping clear of the nearby predator.
+ASSIGNMENT_FOOD_URGENT,Replenishing low food reserves.
+ASSIGNMENT_NEARBY_WORK,Using a nearby work site.
+ASSIGNMENT_CONTINUING_CARE,Staying with the brood while care is needed.
+ASSIGNMENT_ORDERED_EXPEDITION,Following your expedition order.
+ASSIGNMENT_PRIORITY,Following your work priorities.
+ASSIGNMENT_RESTING,Waiting for useful work.
+SPIDER_SHELTERING,Spider nearby. Foraging is paused for safety.
+SPIDER_SHELTER_WARNING,Spider warning. Surface trips are on hold.
+ANTS,Ants
+SETTINGS,Settings
+SETTINGS_ICON,Menu
+MUSIC_HELP,A quiet woodland melody for your colony. Music starts when you turn it on.
+MUSIC_STATE,Music: %s
+MUSIC_VOLUME,Volume: %d%%
+BROOD_TITLE,Choose the next brood
+BROOD_CHOICE,Brood: %s
+BROOD_HELP,For future eggs only. Swipe to browse all six castes.
+BROOD_SELECTED,The queen will now raise %s brood.
+BROOD_CASTE,Future adult: %s
+ANT_CASTE,Caste: %s
+ANT_NUMBER,%s #%d
+QUEEN_BROOD_CHOICE,Future eggs: %s · %.0f food each
+CASTE_WORKER,Worker
+CASTE_NURSE,Nurse
+CASTE_SOLDIER,Soldier
+CASTE_WORKER_HELP,"Versatile worker. Digs, forages and helps care for brood."
+CASTE_NURSE_HELP,"Brood specialist. Gives +7.5% development while caring, within the shared 15% care limit."
+CASTE_SOLDIER_HELP,Larger defender. Deals twice a worker’s combat damage and helps with colony tasks.
+CASTE_COST,%s · %.0f food per egg
+CASTE_COUNTS,%d adults · %d brood
+SELECTED,Selected
+SPECIALISTS_LOCKED,Complete a rearing hall to unlock the five specialist castes.
+SPECIALISTS_READY,All specialist castes are available to raise.
+REARING_ROOM,Rearing hall
+REARING_ROOM_HELP,"Unlocks Nurses, Soldiers, Diggers, Carriers and Miners, and houses brood. Choose a caste at the queen; raising it still needs food, time and housing."
+GUARD_ROOM,Guard chamber
+GUARD_ROOM_HELP,"Adds 10% damage to sent expeditions and one automatic entrance guard, up to three. One completed chamber provides the bonus; send an expedition to fight."
+GUARD_POST_DETAILS,Adds one local guard slot (up to three) and +10% expedition combat damage. Set Guarding in Work priorities to staff patrols.
+CASTE_DIGGER,Digger
+CASTE_CARRIER,Carrier
+CASTE_DIGGER_HELP,"Strong excavator. Digs 50% faster after reaching the work front, and helps with other tasks."
+CASTE_CARRIER_HELP,"Supply specialist. Carries 3 units per trip instead of 2, including underground resources."
+COLONY_FULL,Colony full. New eggs need free space.
+PLACE_ERROR_KIND,Choose a chamber type first.
+PLACE_ERROR_LIMIT,This colony has reached its chamber limit.
+PLACE_ERROR_BOUNDS,This spot is beyond the buildable soil. Pan back into the map.
+PLACE_ERROR_SURFACE,Chambers need solid soil below the surface.
+PLACE_ERROR_ROYAL,Leave space around the queen’s founding chamber.
+PLACE_ERROR_ROCK,Solid rock needs an adult Miner from a Rearing hall.
+PLACE_ERROR_ROOM,Leave more space between chambers.
+PLACE_ERROR_PASSAGE,An existing passage crosses this spot. Place the chamber beside it.
+PLACE_ERROR_PARENT,No safe passage from the selected origin. Choose another room or clear soil.
+PLACE_ERROR_ROUTE,No safe route reaches this spot. Build a closer chamber first.
+PLACE_ERROR_UNREACHABLE,No safe route reaches this spot. Build a closer chamber first.
+WORK_MODE,Work: %s
+MODE_AUTO,Auto
+MODE_MANUAL,Manual
+MANUAL_ACTIVE,Manual assignments; other ants balance work.
+ASSIGN_ANTS,Assign ants
+ASSIGN_TO_ROOM,Assign ants · %s
+ASSIGNMENT_HELP,Check an ant to switch to Manual. Current deliveries and visits finish first. Auto remembers your selections.
+ASSIGNMENT_EMPTY,No adult ants yet. Raise your first workers before assigning them.
+ASSIGNMENT_SUMMARY,Reserved: %d · Present: %d
+ASSIGNMENT_MANUAL_NOTE,Checked ants serve this chamber when available.
+ASSIGNMENT_AUTO_NOTE,Auto balances all ants across the colony.
+ANT_RESERVED,Reserved for: %s
+ANT_UNRESERVED,No room reservation
+ASSIGNMENT_MANUAL_ROOM,Following your room assignment.
+TASK_ROOM_SERVICE,Maintaining the assigned chamber
+TASK_MINING_OUTBOUND,Walking to an underground deposit
+TASK_MINING_COLLECT,Gathering underground material
+TASK_MINING_RETURN,Carrying underground material home
+CARGO_CLAY,clay
+RESOURCE_STOCK,Clay %.0f · Nutrients %.0f
+RESOURCE_CLAY,Clay deposit
+RESOURCE_PROTEIN,Nutrient deposit
+RESOURCE_DETAILS,Material remaining: %.1f
+RESOURCE_CLAY_HELP,A mining chamber sends ants along opened passages to gather clay. Stored clay is used to line excavations and adds up to 20% digging speed while supplies last.
+RESOURCE_PROTEIN_HELP,A mining chamber sends ants along opened passages to gather nutrients. A processing chamber turns these raw nutrients into protein food.
+MINE_ROOM,Mining chamber
+MINE_ROOM_HELP,Workers collect clay and raw nutrients from exposed deposits. Clay can speed excavation by up to 20%; nutrients need Processing. Deposits eventually run out.
+MINE_STOCK,"Clay stored: %.1f · Raw nutrients: %.1f
+Clay used for lining: %.1f"
+CARGO_NUTRIENTS,raw nutrients
+ROOM_MINERS_BLOCK,A delivery still uses this chamber. Let the ants finish first.
+PASSAGE_MINERS_BLOCK,Wait for the active delivery before removing this passage.
+HELP_ICON,?
+GUIDE_TITLE,Field guide
+CURRENCY_BALANCE,Fungus: %d
+FUNGUS_CURRENCY,Fungus · building currency
+COST_FUNGUS,%d fungus
+ROOM_WITH_COST,%s · %d fungus
+CURRENCY_DETAILS,"Stored fungus: %d
+
+Fungus pays for new chambers. Build a Fungus farm for 0 fungus, then let a worker turn 2 plant food into 1 fungus. A batch takes about 32 seconds at 1× in good conditions.
+
+Previewing costs nothing. Cancelling an unfinished plan returns the unused share of its cost; completed chambers give no refund."
+FUNGUS_FARM,Fungus farm
+FUNGUS_FARM_HELP,A gardener uses 2 plant food to grow 1 fungus for building. The farm costs 0 fungus but needs excavation and workers. Auto grows toward a reserve of 24 fungus.
+FARM_DETAILS,"Fungus stored: %d
+Use Handling or assign one worker here in Manual. Automatic farming targets 24 fungus and pauses when food is low. Each farm supports one gardener."
+PLACE_ERROR_FUNGUS,"Not enough fungus. Build a free Fungus farm and assign a gardener, or wait for the next harvest."
+TASK_FARMING,Tending the fungus garden
+SUPPLIES_TITLE,Food and materials
+SUPPLIES_DETAILS,"Plant food: %.1f
+Prepared protein: %.1f
+Raw nutrients: %.1f
+Clay: %.1f
+Fungus: %d
+
+Plant food and prepared protein feed the colony. Raw nutrients need a Processing chamber. Clay is consumed to speed excavation by 20%%. Fungus pays for new chambers."
+POPULATION_DETAILS,"Adults: %d / %d housing places
+
+Without a Living chamber, the nest supports 8 adults. The first Living chamber provides 50 places; each additional one adds 25, up to 150 adults. Five completed Living chambers provide maximum housing. Brood also reserves space while developing.
+
+Complete a Rearing hall to choose specialists in Colony > Brood. Tap an ant or brood for its task or development time."
+SURFACE_SEED,Seeds
+SURFACE_LEAF,Fresh leaves
+SURFACE_BERRY,Berries
+SURFACE_FRUIT,Fallen fruit
+SURFACE_RECOVERS,Recovers in %ds
+SURFACE_DETAILS,Available: %.1f / %.1f plant food
+SURFACE_WAIT,This site is empty. Next growth: %s
+SURFACE_HARVEST_HELP,"Workers reserve a source and walk to it. Each pickup removes that amount here; food reaches the colony only after delivery. Choose Rest, Normal or Priority for future trips. Empty sources recover slowly."
+GUIDE_CONTROLS_TITLE,Explore and build
+GUIDE_CONTROLS,"Drag the map in any direction. Pinch or use − / + to zoom; Overview shows the woodland. Choose a chamber in Build to browse room cards with purpose and cost. Swipe anywhere in a list, or drag its scrollbar. Tap a card, then tap soil to draft it; drag the draft to adjust and Confirm build or Cancel. No fungus is spent until confirmation. Tap a finished chamber or Queen room first to choose its tunnel origin. Connect rooms also accepts Queen room. Pause to plan; Speed offers 1×, 2×, 4×, 8× and 16×. What next? explains the current goal and waiting conditions, with an action to inspect or resolve them."
+GUIDE_RESOURCES_TITLE,Read your supplies
+GUIDE_RESOURCES,"Tap Queen, Ants, Food or Fungus in the header for explanations. Food includes plant food and prepared protein. Raw nutrients from prey or underground deposits need a Processing chamber. Clay from underground deposits is spent on faster excavation. Fungus is a separate building currency."
+GUIDE_FUNGUS_TITLE,Grow your building currency
+GUIDE_FUNGUS,"New colonies start with 12 fungus. Existing wallets are preserved when loading. Chamber costs appear in Build. A Fungus farm costs 0 fungus, so you can recover even with an empty wallet. Handling assigns a gardener, or choose one manually. Each harvest consumes 2 plant food and yields 1 fungus after about 32 seconds at 1×. Automatic gardeners protect low food reserves and aim for 24 fungus; manual gardeners can continue."
+GUIDE_SURFACE_TITLE,Living surface sources
+GUIDE_SURFACE,"Seeds, leaves, berries and fallen fruit grow at six different locations. Tap a source to choose Rest, Normal or Priority. Rest skips new trips while the plant recovers; ants already travelling finish their deliveries. Priority sends new collectors here before Normal sources when stock is available. Foraging controls automatic collection; an ant manually assigned to a Food store may still collect when it is Off. Both follow source priorities, need free storage and shelter from predators. Watch edible pieces disappear as they are collected. Empty sources recover up to 8 units after about 5 minutes at 1×; speeding the game shortens that wait."
+GUIDE_ROOMS_TITLE,What each chamber does
+GUIDE_ROOMS,"Read each chamber’s purpose and cost when choosing what to build. A chamber starts working when excavation finishes. Drafts can be moved freely and cost nothing until confirmed. Tap a finished room to inspect its benefits and workers. The first Living chamber supports 50 adults, and four more raise housing to 150. Remove uses two taps; occupied mining routes and rooms that support children must be freed first."
+GUIDE_CASTES_TITLE,Ants and brood
+GUIDE_CASTES,"Worker, Nurse, Soldier, Digger, Carrier and Miner belong to one colony. A completed Rearing hall unlocks specialist eggs. Diggers excavate soil faster; only adult Miners chip through solid rock. Carrier transports larger loads. Tap an ant to inspect its current work. Choose Follow ant in its details to watch its journey and current activity. Stop, drag or zoom the map to return to manual camera control."
+GUIDE_WORK_TITLE,Automatic or manual work
+GUIDE_WORK,"In Auto, workers balance Digging, Foraging, Brood care, Handling and Guarding using your priorities. Handling includes processing, mining, gardening and cleaning. In Colony, switch Work to Manual, tap a finished chamber and choose Assign ants. Deliveries and current visits finish before reassignment. Unassigned ants keep helping the colony. Auto remembers room reservations for later."
+GUIDE_SURVIVAL_TITLE,Warnings and expeditions
+GUIDE_SURVIVAL,"Low food and poor moisture first slow development. Warnings give you time to react. Ordinary foragers shelter from the spider. Expedition sends defenders; you can reinforce or retreat, and fighting happens automatically. Rain slows work and changes moisture. Ventilation and brood rooms help conditions. After victory, a completed Processing chamber unlocks whole-spider hauling. Keep Foraging enabled and at least two ants free. The team gathers at the body, carries it through opened passages and deposits raw protein only after reaching the chamber."
+GUIDE_SAVING_TITLE,"Saving, absence and music"
+GUIDE_SAVING,"The game saves automatically and offers Save / Load. While away, the colony advances for at most five real minutes at base speed; saved pause is respected and lethal events are disabled. Each browser keeps its own local colony. In Settings, switch Music on and adjust the volume. Previously enabled music resumes after your first touch. Settings > Colony backups exports a file for another browser or device. Import validates it and asks before replacing your colony; it restores the saved moment without time-away rewards. Text size in Settings switches Standard or Large reading text and is saved separately on this device."
+ROOM_DETAILS,Room details
+CONFIRM_PLACEMENT,Confirm build
+START_PLACEMENT,Place room
+BUILD_ROOM_COST,Build cost: %d fungus
+DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. No fungus is spent until you confirm."
+DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
+DRAFT_CANCELLED,Draft cancelled. No fungus was spent.
+CASTE_MINER,Miner
+CASTE_MINER_HELP,Stone specialist. Slowly chips through rock after reaching the work front. Other ants can help with soil.
+WAIT_MINER,Waiting for a Miner at the rock face.
+POPULATION_SHORT,%d / %d
+HOUSING_CURRENT,Current housing: %d / %d maximum.
+HOUSING_NEXT,Completing another Living chamber adds %d adult places.
+HOUSING_MAXIMUM,Maximum housing reached. Extra Living chambers provide space to rest.
+QUESTS,What next?
+QUEST_BUTTON_PROGRESS,"What next? %d/%d
+Progress %d/%d"
+QUEST_BUTTON_READY,Quests · claim +%d
+QUEST_BUTTON_COMPLETE,Quests complete
+QUEST_HUD,%s · %d/%d
+QUEST_HUD_READY,Quest complete: %s
+QUEST_PROGRESS,Progress: %d / %d
+QUEST_REWARD,Reward: +%d fungus
+QUEST_CLAIM,Claim +%d fungus
+QUEST_READY_HINT,Objective complete. Claim your reward to reveal the next step.
+QUEST_WORK_HINT,Play at your own pace. Progress is saved; rewards wait for you to claim them.
+QUEST_WALLET_FULL,Use some stored fungus to make room for this reward.
+QUEST_PATH_TITLE,Your colony’s path
+QUEST_PATH_CLAIMED,%s · reward claimed
+QUEST_PATH_CURRENT,%s · current objective
+QUEST_PATH_LOCKED,· %s · later
+QUEST_PATH_COMPLETE,All 13 guiding quests are complete.
+QUEST_REWARD_CLAIMED,Quest reward claimed. Your next objective is ready.
+QUEST_ALL_TITLE,A colony of your own
+QUEST_ALL_BODY,"All guiding quests are complete. Keep shaping the nest, managing supplies and exploring the woodland."
+GUIDE_QUESTS_TITLE,Follow the colony’s path
+GUIDE_QUESTS,"Tap Quests for one clear objective, progress and reward. The next-step button opens the room or work menu you need. Claim each completed reward once; expand the colony’s path when you want to see the full guide. An optional Forest bounty challenge rewards your first whole-spider delivery after building a Processing chamber. It never blocks the main guide. Progress and rewards are saved."
+QUEST_SAFE_CHAMBER_TITLE,A place to begin
+QUEST_SAFE_CHAMBER_BODY,Let the queen finish her founding chamber. Pause or change Speed while she settles.
+QUEST_FIRST_WORKER_TITLE,The first worker
+QUEST_FIRST_WORKER_BODY,Keep the queen fed while her first egg grows through larva and pupa into an adult.
+QUEST_FIRST_DELIVERY_TITLE,Food from the woodland
+QUEST_FIRST_DELIVERY_BODY,Enable Foraging in Colony and let workers bring 4 food home. Food counts only after delivery.
+QUEST_NURSERY_TITLE,Room for the brood
+QUEST_NURSERY_BODY,"Complete a Nursery. Choose it in Build, read its purpose, position the draft and confirm. Workers must finish digging."
+QUEST_PANTRY_TITLE,Save for later
+QUEST_PANTRY_BODY,Complete a Food store to increase food capacity. Keep Foraging active to fill it.
+QUEST_LIVING_TITLE,Space to grow
+QUEST_LIVING_BODY,Complete a Living chamber to raise adult capacity from 8 to 50. The queen needs food to lay more eggs.
+QUEST_GARDEN_TITLE,A garden underground
+QUEST_GARDEN_BODY,"Complete a free Fungus farm. Handling assigns a gardener, or reserve one here in Manual mode."
+QUEST_HARVEST_TITLE,Grow your own currency
+QUEST_HARVEST_BODY,Harvest 3 fungus in a farm. Each batch uses 2 plant food. Enable Handling and keep food reserves supplied. Auto gardeners pause near 24 fungus; use Manual to reserve a gardener if needed. Quest rewards do not count as harvests.
+QUEST_REARING_TITLE,Raise specialists
+QUEST_REARING_BODY,"Complete a Rearing hall to unlock Nurse, Soldier, Digger, Carrier and Miner eggs."
+QUEST_FIRST_MINER_TITLE,Through the stone
+QUEST_FIRST_MINER_BODY,Choose Miner in Colony > Brood and raise one adult. A Miner egg costs 4 food. Adults can slowly chip through rock.
+QUEST_THRIVING_TITLE,A busy nest
+QUEST_THRIVING_BODY,"Reach 25 adults. Balance food, brood care and shelter; tap ants and rooms to inspect their work."
+QUEST_ROOTED_TITLE,Under the roots
+QUEST_ROOTED_BODY,"Reach 50 adults, the first colony milestone. Keep food stores supplied as the colony grows."
+QUEST_WOODLAND_COLONY_TITLE,A woodland colony
+QUEST_WOODLAND_COLONY_BODY,"Reach 150 adults. A first Living chamber provides 50 places; each additional one adds 25, up to 150. Build five in total and support growth with food and brood care."
+CHOOSE_CHAMBER,Choose a chamber
+BUILD_SELECTED,Build: %s
+BUILD_CATALOG_TITLE,Build your nest
+BUILD_CATALOG_HELP,Swipe anywhere on the cards or drag the bar. Tap a room to start its draft.
+QUEST_ACTION,Take the next step
+QUEST_SHOW_PATH,Show the colony’s path
+QUEST_HIDE_PATH,Hide the colony’s path
+QUEST_ACTION_BUILD,Build %s
+QUEST_ACTION_QUEEN,Check on the queen
+QUEST_ACTION_FORAGING,Manage foraging
+QUEST_ACTION_GARDEN,Manage garden work
+QUEST_ACTION_MINER,Choose Miner brood
+QUEST_ACTION_COLONY,Manage colony work
+QUEST_BONUS_TITLE,Optional challenge
+QUEST_BONUS_READY,Optional reward ready
+QUEST_BUILD_PROCESSING,Build a Processing chamber
+QUEST_BONUS_CLAIMED,Optional challenge reward claimed.
+QUEST_FOREST_BOUNTY_TITLE,Forest bounty
+QUEST_FOREST_BOUNTY_BODY,"Complete a Processing chamber, then defeat a spider. With Foraging enabled, a team of free ants will carry the whole body home. Bring one body to the chamber to earn 3 fungus. This challenge is optional."
+QUEST_BUTTON_BONUS,Quests · bonus +%d
+TASK_HAUL_OUTBOUND,Joining the spider-hauling team
+TASK_HAUL_WAIT,Waiting beside the spider for teammates
+TASK_HAUL_RETURN,Helping carry the whole spider home
+HAUL_STATUS_GATHERING,Gathering the team: %d / %d ants ready.
+HAUL_STATUS_MOVING,Carrying the spider home: %d%%.
+HAUL_STATUS_PROCESSING_LOCKED,Waiting: complete a Processing chamber to unlock team hauling.
+HAUL_STATUS_FORAGING_OFF,Waiting: enable Foraging to send a hauling team.
+HAUL_STATUS_SHELTERING,Waiting: workers are sheltering from a surface threat.
+HAUL_STATUS_WAITING_TEAM,Waiting for at least two free ants.
+HAUL_STATUS_NONE,No body is waiting for transport.
+INSPECT_ACTION,Inspect
+QUEST_BONUS_DONE,This optional reward has already been claimed.
+SURFACE_POLICY_0,Rest
+SURFACE_POLICY_1,Normal
+SURFACE_POLICY_2,Priority
+SURFACE_POLICY_CURRENT,Collection: %s
+SURFACE_POLICY_READY,Ready to harvest. Choose how future collectors use this source.
+SURFACE_POLICY_HELP_0,"New collectors skip this source. Plants still recover, and ants already on a trip finish their delivery."
+SURFACE_POLICY_HELP_1,"Collectors balance this source with other Normal sources using distance, food and reserved loads."
+SURFACE_POLICY_HELP_2,"New collectors favour this source when it has unreserved food. If it is empty, they can use a Normal source."
+SURFACE_POLICY_SAFETY,"Foraging controls automatic collection. Manual Food store assignments may still collect. All collectors respect Rest sources, free storage space and predator warnings."
+BACKUP_REPLACE,Replace colony
+BACKUP_FILE_FILTER,Colony backup
+BACKUP_INVALID,This file is not a valid colony backup. Your colony has not changed.
+BACKUP_HELP,Keep a backup file to move your colony to another browser or device. Export before importing: an imported colony replaces your current progress. Music preferences stay on this device.
+BACKUP_REPLACE_TITLE,Replace this colony?
+BACKUP_UNSUPPORTED,This backup needs a newer version of the game. Your colony has not changed.
+BACKUP_TOO_LARGE,This file is too large. Choose a colony backup smaller than 2 MB.
+BACKUP_IMPORTED,Backup restored.
+BACKUP_DOWNLOAD_STARTED,Backup download requested. Check Downloads or save the file from your browser.
+BACKUP_IO_ERROR,Could not read or save the backup. Your current colony is still active. Please try again.
+BACKUP_IMPORT,Import backup
+BACKUP_TITLE,Colony backups
+BACKUP_EXPORTED,Backup file saved. Keep it somewhere safe.
+BACKUP_CONFIRM,"This backup has %d ants, %d chambers and %.1f food.
+Saved: %s
+
+Importing replaces your current colony. It restores the saved moment without adding time away. Export your current colony first if you want to keep it."
+BACKUP_OLD_DATE,Unknown
+BACKUP_EXPORT,Export backup
+FOLLOW_ANT,Follow ant
+FOLLOW_STOP,Stop following
+FOLLOW_STOP_SHORT,Stop
+FOLLOW_STATUS,"%s #%d
+%s"
+GUIDANCE_NEXT_STEP,Use the next step below to work toward this goal. Ants finish their current tasks before taking new work.
+GUIDANCE_PAUSED,The colony is paused. Resume to let digging and brood development continue.
+GUIDANCE_PATH_COMPLETE,The colony's main path is complete. You can keep managing your nest and review its milestones.
+GUIDANCE_REWARD_READY,This goal is complete. Claim its reward below to reveal the next step.
+GUIDANCE_FOUNDING,The queen is digging her first chamber. Let her finish before the first brood begins.
+GUIDANCE_FIRST_BROOD,Your brood is growing. The first adult will begin collecting and building.
+GUIDANCE_WAIT_EGG,The queen is preparing her next egg. Brood will grow into workers while time runs.
+GUIDANCE_NO_WORKERS_FOOD,No adults or brood remain. The queen needs food before she can lay another egg.
+GUIDANCE_DIGGING_OFF,The required chamber is planned but Digging is Off. Enable Digging in work priorities.
+GUIDANCE_BUILDING,Workers are travelling to or digging the required chamber. Its benefit starts when excavation finishes.
+GUIDANCE_BUILD_QUEUED,The required chamber is already planned. It is waiting for its turn and available diggers.
+GUIDANCE_BROOD_GROWING,The next adults are developing. Their progress depends on food and colony conditions.
+GUIDANCE_FARMING,A gardener is travelling to or working in a fungus farm. A harvest counts after the batch finishes.
+GUIDANCE_FOOD_CAPACITY,There is too little free food storage for a new collecting trip. Use food or add a Food store.
+GUIDANCE_DELIVERY,Collectors are bringing their loads home. Supplies are credited after delivery and any needed processing.
+GUIDANCE_COLLECTING,Collectors are on their way to a source or gathering there. Food counts only after it reaches the colony.
+GUIDANCE_PROCESSING,A reserved batch of raw protein is being taken to its work site or processed into food.
+GUIDANCE_SHELTERING,Surface collectors are sheltering from a predator. They can leave again when the warning and danger pass.
+GUIDANCE_FORAGING_OFF,Automatic Foraging is Off and no ant is reserved to supply a Food store. Enable Foraging to send collectors.
+GUIDANCE_ALL_REST,Every surface source is set to Rest. Choose Normal or Priority on a source to allow new collecting trips.
+GUIDANCE_DEPLETED,The sources allowed for collection are empty. Wait for their next growth or allow a different source.
+GUIDANCE_BUSY,Ants are finishing existing work. Deliveries and visits finish before they can take new tasks.
+GUIDANCE_WAIT_SUPPLY,No collecting trip has started yet. Check work priorities; available ants choose their next task while time runs.
+GUIDANCE_QUESTS_ACTION,View the colony's path
+GUIDANCE_FOOD_ACTION,Review food stores
+GUIDANCE_SOURCE_ACTION,Review a surface source
+GUIDANCE_WORK_ACTION,Review work priorities
+UI_TEXT_SIZE,Text size: %s
+UI_TEXT_STANDARD,Standard
+UI_TEXT_LARGE,Large
+UI_PREFS_SAVE_FAILED,Text size changed but could not be saved.
+UI_BUILD_HINT,Choose a chamber for details.
+ROOM_PLACEMENT_TITLE,Where to place it
+NURSERY_ROOM_PLACEMENT,Use short connected tunnels from your busy rooms so carers arrive sooner. Extra depth does not increase the growth bonus; another Nursery spreads the brood but does not stack the 20% bonus.
+PANTRY_ROOM_PLACEMENT,Use a short tunnel route to the entrance: foragers must walk home with every load. A store beside a distant branch also gives nearby workers a closer supply destination.
+LIVING_ROOM_PLACEMENT,Use accessible soil near the colony to keep excavation and travel short. Housing works anywhere once complete; depth does not add capacity. Idle ants use its resting pockets.
+PROCESSING_ROOM_PLACEMENT,Place your first chamber on a short route from the entrance for faster spider hauling. A short link to Refuse also helps workers switch jobs. Hauling uses the first completed Processing chamber.
+VENTILATION_ROOM_PLACEMENT,Choose an easy-to-dig connected spot. Depth and proximity to the entrance do not change ventilation in this version. One chamber is enough; extra chambers do not stack the speed bonus.
+REFUSE_ROOM_PLACEMENT,Give cleaners a short route from Processing and other workplaces. Waste and its brood penalty are colony-wide; moving this room farther from brood does not add protection.
+REARING_ROOM_PLACEMENT,Connect it near the existing brood rooms or busy workplaces to shorten carers' journeys. Depth does not affect specialist strength or growth. One hall unlocks every specialist caste.
+GUARD_ROOM_PLACEMENT,Use an easily reached connected spot. Position does not change the defense bonus in this version. Entrance patrols are assigned separately; another chamber does not stack the combat bonus.
+MINE_ROOM_PLACEMENT,"Expose a deposit with a completed room or passage, then keep the Mine-to-deposit route short. Auto uses the first Mine; assign workers manually to use another. Cutting solid rock needs an adult Miner."
+FUNGUS_FARM_PLACEMENT,"Keep the gardener's route short. Plant food comes from shared stocks, so a nearby Food store gives no extra yield. Auto uses Handling; manual assignment can grow beyond the automatic reserve."

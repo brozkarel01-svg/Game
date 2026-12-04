@@ -1,0 +1,27 @@
+[
+  {
+    "asset_id": "66054633-5684-4054-b473-3059f1bc949f",
+    "sha12": "63dfe68e9a12",
+    "label": "Under the Roots — worker ant still (spritecook_worker_still.png)"
+  },
+  {
+    "asset_id": "a3f27aa3-2579-41f2-bdcb-ecf4ca2a7c5b",
+    "sha12": "13868304a935",
+    "label": "Under the Roots — worker ant digging, raw PNG strip (spritecook_worker_dig_raw.png)"
+  },
+  {
+    "asset_id": "a3f27aa3-2579-41f2-bdcb-ecf4ca2a7c5b",
+    "sha12": "9f9183279b50",
+    "label": "Under the Roots — worker ant digging, normalized game strip (spritecook_worker_dig.png)"
+  },
+  {
+    "asset_id": "6f3463ae-e7bb-4574-8b5f-63d1f6a1648a",
+    "sha12": "e003ccd6894a",
+    "label": "Under the Roots — raw nine-piece natural chamber lining sheet (spritecook_chamber_props.png)"
+  },
+  {
+    "asset_id": "6f3463ae-e7bb-4574-8b5f-63d1f6a1648a",
+    "sha12": "3485fb793b55",
+    "label": "Under the Roots — normalized nine-piece chamber atlas, 32x24 cells, 24 colors (chamber_props.png)"
+  }
+]

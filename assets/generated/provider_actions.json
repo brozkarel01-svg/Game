@@ -1,0 +1,10 @@
+{
+	"worker_dig": {
+		"fps": 8.0,
+		"frame_count": 8,
+		"frame_height": 28,
+		"frame_width": 40,
+		"loop": true,
+		"sheet": "res://assets/generated/spritecook_worker_dig.png"
+	}
+}

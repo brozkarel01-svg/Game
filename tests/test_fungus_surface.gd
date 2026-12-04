@@ -1,0 +1,151 @@
+extends SceneTree
+var failures := 0
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+func fixture(count: int = 4) -> Colony:
+	var c := Colony.new()
+	c.chamber_ready = true
+	c.founding_progress = 1
+	c.founding_elapsed = Colony.FOUNDING_DURATION
+	c.food = 35
+	c.workers = count
+	c.sync_agents()
+	for role in Colony.WORK_ROLES:
+		c.set_work_priority(role,0)
+	return c
+func persisted(c: Colony) -> void:
+	check(c.save_game("user://economy.json") == OK,"Save failed")
+	var restored := Colony.new()
+	check(restored.load_game("user://economy.json"),"Economy/foraging save could not reload")
+	check(restored.fungus == c.fungus and is_equal_approx(restored.surface_food,c.surface_food),"Wallet or total surface stock changed on reload")
+func _initialize() -> void:
+	var c := fixture()
+	var start := c.fungus
+	var point := Vector2(-140,620)
+	check(c.placement_error("NURSERY_ROOM",point) == "" and c.fungus == start,"Preview spent currency")
+	var slot := c.plan_room_at("NURSERY_ROOM",point)
+	check(slot >= 12 and c.fungus == start-2,"Room did not charge exactly once")
+	check(c.plan_room_at("NURSERY_ROOM",point) == -1 and c.fungus == start-2,"Invalid plan spent fungus")
+	check(c.request_removal(slot) and c.fungus == start,"Untouched plan did not refund")
+	c.fungus = 0
+	check(c.placement_error("NURSERY_ROOM",point) == "fungus","Unfunded paid chamber allowed")
+	var farm := c.plan_room_at("FUNGUS_FARM",point)
+	check(farm >= 12 and c.fungus == 0,"An empty wallet cannot recover with a free farm")
+	c.room_at(farm).progress = 1
+	c.set_assignment_mode(true)
+	check(c.assign_agent_to_room(1,farm),"Could not assign gardener")
+	var food_start := c.food
+	var arrived := false
+	for i in 200:
+		c.tick_workers()
+		if c.agents[0].phase == "farming" and c.agents[0].farming_input > 0:
+			arrived = true
+			check(c.agents[0].task_delay == 0,"Farm consumed food before physical arrival")
+			check(c.assignment_reason(c.agents[0]) == "manual_room","Gardener explanation lost its manual assignment")
+			persisted(c)
+			break
+	check(arrived,"Gardener never arrived and reserved plant food")
+	for i in 40:
+		c.tick_workers()
+		if c.fungus > 0:
+			break
+	check(c.fungus == 1 and is_equal_approx(food_start-c.food,2),"Fungus was created without its exact plant input")
+	persisted(c)
+	# Removing an unfinished batch refunds its actual reserved material.
+	for i in 100:
+		c.tick_workers()
+		if c.agents[0].get("farming_input",0) == 2:
+			break
+	var before := c.food
+	check(c.request_removal(farm),"Could not remove farm")
+	check(is_equal_approx(c.food,before+2) and c.agents[0].farming_input == 0,"Farm removal lost or duplicated reserved input")
+	var f := fixture(12)
+	f.food = 10
+	f.set_work_priority("foraging",2)
+	var destinations: Dictionary = {}
+	var seen_cargo := false
+	for i in 64:
+		f.tick_workers()
+		for ant in f.agents:
+			if ant.phase in ["outbound","collect"]:
+				destinations[int(ant.forage_site)] = true
+	check(destinations.size() >= 3,"Surface foragers still all target one point")
+	var g := fixture(1)
+	g.food = 10
+	g.set_work_priority("foraging",1)
+	g.tick_workers()
+	var ant: Dictionary = g.agents[0]
+	var pickup: Dictionary = g.surface_site_at(int(ant.forage_site))
+	var remaining := float(pickup.remaining)
+	ant.phase = "collect"
+	ant.timer = 0
+	g.tick_workers()
+	check(is_equal_approx(remaining-float(pickup.remaining),float(ant.cargo)),"Pickup amount did not disappear at its exact source")
+	seen_cargo = float(ant.cargo) > 0
+	check(seen_cargo,"No real surface cargo was collected")
+	persisted(f)
+	# An empty source stays empty until its discrete recovery; no hidden drip.
+	var site: Dictionary = f.surface_sites[1]
+	site.remaining = 0
+	site.regrow_clock = Colony.SITE_REGROW_DELAY
+	for i in 40:
+		f._tick_surface_sites()
+	check(site.remaining == 0 and site.regrow_clock == 65,"Empty source regenerated invisibly during the cooldown")
+	for i in 260:
+		f._tick_surface_sites()
+	check(site.remaining == 8 and site.regrow_clock == 0,"Source did not recover its bounded visible harvest")
+	var partial := fixture(1)
+	var paid_room := partial.plan_room_at("NURSERY_ROOM",Vector2(-140,620))
+	partial.room_at(paid_room).progress = 0.5
+	check(partial.request_removal(paid_room) and partial.fungus == 11,"Partial cancellation did not return its unused integer cost")
+	check(not partial.request_removal(paid_room) and partial.fungus == 11,"A cancelled chamber refunded twice")
+	var finished := fixture(1)
+	var post := finished.plan_room_at("GUARD_ROOM",Vector2(-140,620))
+	finished.room_at(post).progress = 1
+	check(finished.request_removal(post) and finished.fungus == 9,"Completed chamber created a currency refund")
+	var routes := fixture(6)
+	var motion := AntMotion.new()
+	motion.update(routes,routes.agents,0,0)
+	for id in 6:
+		var trip: Dictionary = routes.agents[id].duplicate()
+		trip.phase = "outbound"
+		trip.forage_site = id
+		for fraction in [0.0,0.25,0.5,0.75,1.0]:
+			trip.travel = fraction
+			var goal := motion._goal(routes,trip,0)
+			check(motion.point(goal.branch,goal.distance).distance_to(routes.worker_route_position(trip,fraction)) < 0.01,"Surface display follows a different source route than the simulation")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://economy.json"))
+	data.fungus = -1
+	var file := FileAccess.open("user://bad_economy.json",FileAccess.WRITE)
+	file.store_string(JSON.stringify(data));file.close()
+	var state := f.snapshot()
+	check(not f.load_game("user://bad_economy.json") and f.snapshot() == state,"Corrupt wallet mutated the live colony")
+	# A real v13-shaped trip keeps its stock and physical route during migration.
+	var old := fixture(1)
+	old.surface_food = 19
+	old.agents[0].phase = "outbound"
+	old.agents[0].forage_site = 0
+	old.agents[0].travel = 0.37
+	var expected_position := old.worker_route_position(old.agents[0],0.37)
+	var legacy := old.snapshot()
+	legacy.version = 13
+	legacy.erase("fungus")
+	legacy.erase("surface_sites")
+	for agent in legacy.agents:
+		agent.erase("forage_site")
+		agent.erase("farming_input")
+	for room in legacy.rooms:
+		room.erase("fungus_paid")
+	file = FileAccess.open("user://legacy_economy.json",FileAccess.WRITE)
+	file.store_string(JSON.stringify(legacy));file.close()
+	var migrated := Colony.new()
+	check(migrated.load_game("user://legacy_economy.json"),"v13 colony failed to migrate")
+	check(migrated.fungus == 12 and migrated.surface_food == 19 and migrated.surface_sites[0].remaining == 19,"Migration lost legacy surface stock or starter currency")
+	check(migrated.agents[0].forage_site == 0 and migrated.worker_route_position(migrated.agents[0],0.37).distance_to(expected_position) < 0.01,"Migration moved an active surface forager")
+	for id in range(1,6):
+		check(migrated.surface_sites[id].remaining == 0 and migrated.surface_sites[id].regrow_clock == Colony.SITE_REGROW_DELAY,"Migration created unearned food at a new source")
+	if failures == 0:
+		print("PASS: funded chamber plans and refunds, recoverable fungus farm, arrived gardening and reserved input, multi-site collection, exact depletion, discrete recovery and atomic saves")
+	quit(0 if failures == 0 else 1)
