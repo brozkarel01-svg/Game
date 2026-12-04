@@ -44,6 +44,13 @@ func verify_actual_assets() -> void:
 			if pixel.a > 0:
 				palette[pixel.to_rgba32()] = true
 	check(palette.size() <= 24 and designs.size() == 9, "Chamber sprites lost their shared palette or distinct material designs")
+	var floor_props := EnvironmentArt.FOREST_FLOOR.get_image()
+	check(floor_props.get_size() == Vector2i(96, 72), "Forest floor art no longer matches the nine 32x24 atlas regions")
+	for index in 9:
+		var tile := floor_props.get_region(Rect2i((index % 3) * 32, (index / 3) * 24, 32, 24))
+		var bounds := tile.get_used_rect()
+		check(bounds.has_area() and bounds.end.y == 22 and tile.detect_alpha() == Image.ALPHA_BIT,
+			"A forest floor sprite is empty, floating above its baseline, or missing its hard pixel edges")
 	var marker := NestRenderer.priority_marker()
 	check(marker != null,"The actual Pixel Engine priority marker is missing")
 	if marker != null:

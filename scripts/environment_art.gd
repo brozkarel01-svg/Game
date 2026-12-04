@@ -14,6 +14,8 @@ const FOLIAGE_CACHE_LIMIT := 256
 const FOLIAGE_BYTE_LIMIT := 8 * 1024 * 1024
 const LEAF_TREE_SITES := {1: 1, 4: 4}
 const PIXEL := 3.0
+const FOREST_FLOOR := preload("res://assets/generated/forest_floor.png")
+const FLOOR_CELL := Vector2(32, 24)
 
 # The surface and roots share these positions. Moving a crown never leaves
 # an underground tree root floating away from its trunk.
@@ -203,19 +205,22 @@ static func _draw_rock(canvas: CanvasItem, rock: Dictionary) -> void:
 		var angle := TAU * j / 9.0
 		var variation := 0.82 + _noise(j, seed) * 0.18
 		shape.append(center + Vector2(cos(angle), sin(angle)) * radius * variation)
+	var edge := NestArt.pixel_edge(shape)
 	var shadow := PackedVector2Array()
-	for point in shape:
-		shadow.append(point + Vector2(2, 3))
-	canvas.draw_colored_polygon(shadow, Color("67543c"))
-	canvas.draw_colored_polygon(shape, Color("727c80"))
-	var face_a := PackedVector2Array([shape[5], shape[6], shape[7], shape[8], center + Vector2(4, 1)])
-	canvas.draw_colored_polygon(face_a, Color("95a0a0"))
-	var face_b := PackedVector2Array([shape[0], shape[1], shape[2], shape[3], center + Vector2(4, 1)])
-	canvas.draw_colored_polygon(face_b, Color("5e6c72"))
-	canvas.draw_polyline(PackedVector2Array([center + Vector2(-radius.x * 0.55, -3), center + Vector2(-3, -radius.y * 0.18), center + Vector2(2, radius.y * 0.48)]), Color("48575e"), 1.1, false)
+	for point in edge:
+		shadow.append(point + Vector2(2, 4))
+	canvas.draw_colored_polygon(shadow, Color("554735"))
+	canvas.draw_colored_polygon(edge, Color("747773"))
+	# Keep the stone cool enough to spot against loam, with the same warm
+	# upper-left light and stepped contour as the chamber furnishings.
+	var ridge := center + Vector2(4, 1)
+	var face_a := PackedVector2Array([shape[5], shape[6], shape[7], shape[8], ridge])
+	canvas.draw_colored_polygon(NestArt.pixel_edge(face_a), Color("a2a18a"))
+	var face_b := PackedVector2Array([shape[0], shape[1], shape[2], shape[3], ridge])
+	canvas.draw_colored_polygon(NestArt.pixel_edge(face_b), Color("585e59"))
 	for j in 5:
 		var point := center + Vector2((_noise(j, seed + 2) - 0.5) * radius.x, (_noise(j, seed + 7) - 0.5) * radius.y)
-		canvas.draw_rect(Rect2(point.round(), Vector2(2, 1)), Color("b5beb2", 0.7))
+		canvas.draw_rect(Rect2(point.snapped(Vector2(2, 2)), Vector2(2, 2)), Color("c4b998") if j < 2 else Color("656c62"))
 
 static func _crown_shape(center: Vector2, radius: Vector2, seed: int) -> PackedVector2Array:
 	var shape := PackedVector2Array()
@@ -358,30 +363,14 @@ static func _draw_surface(canvas: CanvasItem) -> void:
 		canvas.draw_polyline(grass, Color("688e40") if i % 2 else Color("86a64c"), 1.0, false)
 		if i % 3 == 0:
 			canvas.draw_polyline(PackedVector2Array([Vector2(x, 265), Vector2(x + 3, 257), Vector2(x + 8, 251 - _noise(i, 4) * 5)]), Color("557a38"), 1.0, false)
-	for i in 30:
-		var leaf := Vector2(MapLayout.WORLD_LEFT + 32 + i * 79 + _noise(i, 353) * 18, 255 + i % 2 * 3)
-		var shape := PackedVector2Array([leaf + Vector2(-9, -1), leaf + Vector2(-3, -5), leaf + Vector2(7, -3), leaf + Vector2(10, 0), leaf + Vector2(3, 3), leaf + Vector2(-6, 2)])
-		canvas.draw_colored_polygon(shape, Color("947e4d") if i % 2 else Color("87934e"))
-		canvas.draw_line(leaf - Vector2(8, 0), leaf + Vector2(8, -1), Color("667147"), 1, false)
-	# Dry twigs and small surface pebbles suggest the woodland above the cut.
-	canvas.draw_polyline(PackedVector2Array([Vector2(107, 260), Vector2(126, 254), Vector2(145, 256)]), Color("796244"), 2.1, false)
-	canvas.draw_line(Vector2(126, 254), Vector2(133, 249), Color("796244"), 1.2, true)
-
-	# A fallen curled leaf and weathered twig are visible woodland landmarks.
-	var fallen := PackedVector2Array([Vector2(80, 253), Vector2(94, 243), Vector2(115, 244), Vector2(128, 250), Vector2(115, 257), Vector2(94, 259)])
-	canvas.draw_colored_polygon(fallen, Color("997543"))
-	canvas.draw_polyline(PackedVector2Array([Vector2(82, 254), Vector2(104, 250), Vector2(126, 251)]), Color("c2a16a"), 1.0, false)
-	for side in [-1, 1]:
-		for j in 3:
-			var start := Vector2(94 + j * 8, 252 - j % 2)
-			canvas.draw_line(start, start + Vector2(6, side * 4), Color("785c36"), 1, false)
-	canvas.draw_polyline(PackedVector2Array([Vector2(187, 260), Vector2(212, 253), Vector2(239, 255), Vector2(260, 251)]), Color("6b5235"), 4, true)
-	canvas.draw_polyline(PackedVector2Array([Vector2(189, 258), Vector2(211, 251), Vector2(239, 253), Vector2(259, 249)]), Color("a58b58"), 1.4, true)
-	for i in 3:
-		var stem := Vector2(55 + i * 108, 265)
-		canvas.draw_line(stem, stem + Vector2(1, -17), Color("566f3d"), 1.0, false)
-		canvas.draw_colored_polygon(PackedVector2Array([stem + Vector2(0, -9), stem + Vector2(-9, -15), stem + Vector2(-7, -19), stem + Vector2(0, -13)]), Color("6d8548"))
-		canvas.draw_colored_polygon(PackedVector2Array([stem + Vector2(1, -11), stem + Vector2(8, -18), stem + Vector2(11, -16), stem + Vector2(3, -9)]), Color("7e934e"))
+	# These props are painted into the background. Live forage is drawn above
+	# them from its own stock and retains its separate silhouettes and labels.
+	for i in 33:
+		var x := MapLayout.WORLD_LEFT + 12 + i * 71 + floorf(_noise(i, 353) * 28)
+		var cell := (i * 5 + i / 9) % 9
+		var source := Rect2(Vector2(cell % 3, cell / 3) * FLOOR_CELL, FLOOR_CELL)
+		var target := Rect2(Vector2(x, 244 + i % 2), FLOOR_CELL)
+		canvas.draw_texture_rect_region(FOREST_FLOOR, target, source)
 
 # Dynamic resource crowns deliberately live outside the static raster cache.
 # One visible piece corresponds to one remaining unit of the source's stock.

@@ -23,5 +23,15 @@
     "asset_id": "6f3463ae-e7bb-4574-8b5f-63d1f6a1648a",
     "sha12": "3485fb793b55",
     "label": "Under the Roots — normalized nine-piece chamber atlas, 32x24 cells, 24 colors (chamber_props.png)"
+  },
+  {
+    "asset_id": "888d9af6-86d3-493b-9fd7-8d4729f6b356",
+    "sha12": "7ca2c0fd56d7",
+    "label": "Under the Roots — raw nine-piece forest floor sheet (spritecook_forest_floor.png)"
+  },
+  {
+    "asset_id": "888d9af6-86d3-493b-9fd7-8d4729f6b356",
+    "sha12": "52ee33ec618f",
+    "label": "Under the Roots — normalized nine-piece forest floor atlas, 32x24 cells, 24 colors (forest_floor.png)"
   }
 ]
