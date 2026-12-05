@@ -32,11 +32,13 @@ func apply(controller: Control) -> void:
 		var base := int(label.get_meta("standard_font_size", label.get_theme_font_size("font_size")))
 		if key == "TITLE" or key == "notice":
 			label.add_theme_font_size_override("font_size", base)
+		elif key == "conditions" or key == "status":
+			label.add_theme_font_size_override("font_size", 15 if large_text else base)
 		elif str(key).begins_with("stat_title_"):
-			label.add_theme_font_size_override("font_size", 14 if large_text else base)
+			label.add_theme_font_size_override("font_size", 15 if large_text else base)
 		elif str(key).begins_with("stat_value_"):
-			label.add_theme_font_size_override("font_size", 20 if large_text else base)
-	controller.quest_button.add_theme_font_size_override("font_size", 14 if large_text else 12)
+			label.add_theme_font_size_override("font_size", 21 if large_text else base)
+	controller.quest_button.add_theme_font_size_override("font_size", 15 if large_text else 14)
 	controller.labels.BUILD_HINT.text = controller.tr("UI_BUILD_HINT" if large_text else "BUILD_HINT")
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132

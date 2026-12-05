@@ -103,6 +103,10 @@ func run() -> void:
 	var initial_colony: Dictionary = scene.colony.snapshot(false)
 	var map_size: Vector2 = scene.world_view.size
 	var standard_body: int = scene._quest_body.get_theme_font_size("font_size")
+	check(scene.labels.status.get_theme_font_size("font_size") >= 14 and scene.labels.conditions.get_theme_font_size("font_size") >= 14,
+		"The ordinary HUD reverted to small status and conditions text")
+	check(scene.world_view._lettering.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR and scene.world_view.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST,
+		"Map lettering and pixel sprites no longer use their intended texture filters")
 	scene.open_settings()
 	await settle()
 	check(scene.text_size_button.text.contains("Standard"), "Settings does not explain the current text size")

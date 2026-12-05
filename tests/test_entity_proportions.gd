@@ -56,12 +56,19 @@ func _initialize() -> void:
 		for texture in PixelAnt.caste_frames(caste):
 			var used := texture.get_image().get_used_rect()
 			var lateral := maxf(absf(float(used.position.y)-14),absf(float(used.end.y)-14))*NestRenderer.caste_scale(caste)
-			check(lateral+AntMotion.LANE_WIDTH <= 8.5,"Animated legs and passing lane leave the common excavated passage: "+caste)
+			check(lateral + AntMotion.LANE_WIDTH <= NestRenderer.PASSAGE_RADIUS + 0.5,
+				"Animated legs and passing lane exceed the rendered passage at pixel precision: " + caste)
 			if caste == "worker":
 				worker_width = maxf(worker_width,used.size.x*NestRenderer.caste_scale(caste))
 	var queen := PixelAnt.frames(true)[0].get_image().get_used_rect()
 	check(queen.size.x*NestRenderer.QUEEN_SCALE > worker_width*2,"Queen silhouette is not distinct from workers at the same map scale")
 	var royal := NestArt.royal_outline()
+	var royal_art := NestArt.royal_outline(NestRenderer.ROYAL_ART_SCALE)
+	check(royal_art[0].x > royal[0].x and NestRenderer.PASSAGE_RADIUS < 8.5 and NestRenderer.ENTRANCE_RADIUS < 12.0,
+		"The royal chamber and passages lost their intended visual proportions")
+	for point in royal_art:
+		check(((point - MapLayout.ROYAL_CENTER) / MapLayout.ROYAL_ENVELOPE).length_squared() < 1.0,
+			"The enlarged royal chamber leaves its reserved footprint")
 	for corner in [queen.position,Vector2i(queen.end.x,queen.position.y),queen.end,Vector2i(queen.position.x,queen.end.y)]:
 		var point := Vector2(218,421)+(Vector2(corner)-Vector2(20,14))*NestRenderer.QUEEN_SCALE
 		check(Geometry2D.is_point_in_polygon(point,royal),"The larger resting Queen leaves her actual chamber floor")
@@ -76,7 +83,8 @@ func _initialize() -> void:
 				widest = maxf(widest,absf(point.y)+1.7)
 			for point in NestRenderer.spider_leg_points(leg,side,true):
 				unfolded = maxf(unfolded,absf(point.y)+1.7)
-	check(widest*NestRenderer.HAUL_BODY_SCALE <= 8.5,"Whole transported spider cannot fit the narrow tunnel even with tucked legs")
+	check(widest * NestRenderer.HAUL_BODY_SCALE <= NestRenderer.PASSAGE_RADIUS,
+		"Whole transported spider cannot fit the narrow tunnel even with tucked legs")
 	check(widest < unfolded,"The transported carcass does not visibly tuck its legs")
 	check(NestRenderer.spider_leg_points(0,1,false,0) != NestRenderer.spider_leg_points(0,1,false,0.5),"Living spider stride was lost while adding its folded hauling pose")
 	verify_whole_body_render()

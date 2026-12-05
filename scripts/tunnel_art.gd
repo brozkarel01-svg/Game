@@ -7,6 +7,7 @@ static var _cache: Dictionary = {}
 const CACHE_LIMIT := 128
 const SAMPLE_STEP := 3.5
 const WALL_COLOR := Color("c4a071")
+const TUNNEL_WALL_COLOR := Color("977b56")
 const FLOOR_COLOR := Color("ac8f68")
 
 static func draw(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
@@ -20,7 +21,7 @@ static func draw(canvas: CanvasItem, path: PackedVector2Array, radius: float = 1
 static func draw_outer(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
 	var visible := _visible_geometry(path, radius, seed, progress)
 	if not visible.is_empty():
-		_draw_strip(canvas, visible.outer, visible.samples.size(), visible.partial, WALL_COLOR, WALL_COLOR)
+		_draw_strip(canvas, visible.outer, visible.samples.size(), visible.partial, TUNNEL_WALL_COLOR, TUNNEL_WALL_COLOR)
 
 static func draw_floor(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
 	var visible := _visible_geometry(path, radius, seed, progress)

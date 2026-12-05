@@ -137,9 +137,9 @@ var autosave := 0.0
 var labels := {}
 var notice_time := 0.0
 var font := ThemeDB.fallback_font
-var ink := Color("3d3426")
-var muted := Color("655a40")
-var light_ink := Color("f1e2b9")
+var ink := Color("2e251a")
+var muted := Color("50412e")
+var light_ink := Color("fff3d4")
 var world_ink := Color("e9dfbe")
 var world_muted := Color("a8ae8b")
 
@@ -292,14 +292,14 @@ func build_interface_theme() -> void:
 
 func build_ui() -> void:
 	build_interface_theme()
-	panel_at(Rect2(12, 10, 456, 184), Color.WHITE, Color.WHITE)
+	panel_at(Rect2(12, 10, 456, 186), Color.WHITE, Color.WHITE)
 	panel_at(Rect2(12, 598, 456, 214), Color("222b20"), Color("414d35"), 16)
-	label_at("PROTOTYPE", Vector2(24, 18), 12, muted)
+	label_at("PROTOTYPE", Vector2(24, 18), 13, muted)
 	label_at("TITLE", Vector2(24, 41), 25)
 	label_at("SUBTITLE", Vector2(25, 78), 12, muted).hide()
 	settings_button = button_at("SETTINGS_ICON", Rect2(296, 38, 44, 44), func(_b): open_settings())
 	settings_button.tooltip_text = tr("SETTINGS")
-	settings_button.add_theme_font_size_override("font_size", 12)
+	settings_button.add_theme_font_size_override("font_size", 13)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var style := settings_button.get_theme_stylebox(state).duplicate()
 		style.content_margin_left = 4
@@ -308,12 +308,14 @@ func build_ui() -> void:
 	zoom_out_button = button_at("ZOOM_OUT", Rect2(352, 38, 44, 44), func(_b): world_view.zoom_at(0.8, world_view.size / 2))
 	zoom_in_button = button_at("ZOOM_IN", Rect2(404, 38, 44, 44), func(_b): world_view.zoom_at(1.25, world_view.size / 2))
 	overview_button = button_at("OVERVIEW", Rect2(352, 84, 96, 44), func(_b): world_view.fit_world())
-	overview_button.add_theme_font_size_override("font_size", 13)
+	overview_button.add_theme_font_size_override("font_size", 15)
 	label_at("COLONY", Vector2(25, 103), 12, muted).hide()
 	quest_button = button_at("QUESTS",Rect2(24,84,136,44),func(_b): open_quests())
-	quest_button.add_theme_font_size_override("font_size",12)
+	quest_button.add_theme_font_size_override("font_size", 14)
 	for state in ["normal","hover","pressed","disabled"]:
 		var style := quest_button.get_theme_stylebox(state).duplicate()
+		style.content_margin_left = 8
+		style.content_margin_right = 8
 		style.content_margin_top = 4
 		style.content_margin_bottom = 4
 		quest_button.add_theme_stylebox_override(state,style)
@@ -323,14 +325,14 @@ func build_ui() -> void:
 	help_button = button_at("HELP_ICON",Rect2(296,84,44,44),func(_b): open_guide())
 	help_button.tooltip_text = tr("GUIDE_TITLE")
 	for i in 3:
-		panel_at(Rect2(24 + i * 146, 130, 140, 48), Color("293426"), Color("435239"))
+		panel_at(Rect2(24 + i * 146, 130, 140, 44), Color("293426"), Color("435239"))
 		var stat_key: String = ["QUEEN", "ANTS", "FOOD"][i]
-		label_at("stat_title_" + str(i), Vector2(36 + i * 146, 132), 12, muted).text = tr(stat_key)
-		label_at("stat_value_" + str(i), Vector2(36 + i * 146, 150), 18)
+		label_at("stat_title_" + str(i), Vector2(36 + i * 146, 130), 14, muted).text = tr(stat_key)
+		label_at("stat_value_" + str(i), Vector2(36 + i * 146, 148), 20)
 	label_at("stats", Vector2.ZERO, 20).hide()
-	label_at("conditions", Vector2(25, 175), 12, muted)
-	label_at("brood", Vector2(28, 604), 15)
-	label_at("status", Vector2(28, 631), 12, muted)
+	label_at("conditions", Vector2(25, 174), 14, muted)
+	label_at("brood", Vector2(28, 604), 16)
+	label_at("status", Vector2(28, 631), 14, muted)
 	var tabs := ["build", "colony", "expedition"]
 	for i in tabs.size():
 		var tab: String = tabs[i]
@@ -371,7 +373,7 @@ func build_ui() -> void:
 		removal_slot = -1
 		show_notice("REMOVE_HELP" if remove_mode else "CHOOSE_ROOM"))
 	tab_controls.build.append(remove_button)
-	var build_hint := label_at("BUILD_HINT", Vector2(179, 761), 12, muted, 273)
+	var build_hint := label_at("BUILD_HINT", Vector2(179, 761), 14, muted, 273)
 	build_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	build_hint.size = Vector2(273, 46)
 	tab_controls.build.append(build_hint)

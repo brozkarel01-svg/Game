@@ -32,10 +32,16 @@ var previous_danger: bool:
 var previous_spider: Vector2:
 	get: return controller.previous_spider
 var _environment: EnvironmentLayer
+var _lettering: Node2D
+var _captions: Array[Dictionary] = []
 # Kept as an instance switch for native pixel-equivalence checks. Culling
 # changes which offscreen work is submitted, never the camera or geometry.
 var culling_enabled := true
 const CULL_MARGIN := 50.0
+const PASSAGE_RADIUS := 7.75
+const ENTRANCE_RADIUS := 9.5
+const ROYAL_ART_SCALE := 1.12
+const SOURCE_MARKER_X := 73
 const QUEEN_SCALE := 1.18
 const QUEEN_MOUTH_REACH := 19.0
 const SPIDER_SCALE := 0.90
@@ -66,7 +72,7 @@ static func surface_label_y(site: Dictionary) -> float:
 
 static func surface_caption_rect(site: Dictionary) -> Rect2:
 	var center := Vector2(float(site.x),float(site.y))
-	return Rect2(center+Vector2(-68,surface_label_y(site)-20),Vector2(148,28))
+	return Rect2(center+Vector2(-68,surface_label_y(site)-20),Vector2(150,28))
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -75,6 +81,10 @@ func _ready() -> void:
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	add_child(_environment)
+	_lettering = Node2D.new()
+	_lettering.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_lettering.draw.connect(_draw_lettering)
+	add_child(_lettering)
 
 func world_offset() -> Vector2:
 	return Vector2(0, -MapLayout.WORLD_TOP - controller.map_scroll)
@@ -195,6 +205,7 @@ func _draw() -> void:
 	if controller == null:
 		return
 	reset_world_transform()
+	_captions.clear()
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	draw_mound()
@@ -265,9 +276,10 @@ func _draw() -> void:
 	draw_spider()
 	# Hints stay attached to the viewport while the world moves underneath.
 	draw_set_transform(Vector2.ZERO)
-	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16.0, 235.0)
-	draw_style_box(_map_hint_style(), Rect2(6, 4, hint_width, 22))
-	draw_string(font, Vector2(14, 19), tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, hint_width - 16, 11, Color("f0e6ce", 0.95))
+	var hint_size := 17 if controller.interface_preferences.large_text else 14
+	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x + 16.0, 235.0)
+	_captions.append({"position": Vector2(14, hint_size + 7), "text": tr("MAP_DRAG"), "size": hint_size, "hint_width": hint_width})
+	_lettering.queue_redraw()
 	draw_line(Vector2(475, 8), Vector2(475, 391), Color("251e18", 0.35), 3)
 	var thumb := clampf(visible_fraction(), 0, 1) * 383.0
 	var thumb_top: float = 8 + clampf(scroll_fraction(), 0, 1) * (383.0 - thumb)
@@ -281,6 +293,24 @@ static func _map_hint_style() -> StyleBoxFlat:
 		_hint_style.bg_color = Color("26382a", 0.78)
 		_hint_style.set_corner_radius_all(7)
 	return _hint_style
+
+func _draw_lettering() -> void:
+	_lettering.draw_set_transform(world_offset(), 0, Vector2.ONE * view_zoom())
+	for caption in _captions:
+		if caption.has("hint_width"):
+			_lettering.draw_set_transform(Vector2.ZERO)
+			_lettering.draw_style_box(_map_hint_style(), Rect2(6, 4, caption.hint_width, caption.size + 11))
+		_lettering.draw_string(font, caption.position, caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, caption.size, Color("fff3d4"))
+
+func draw_map_caption(anchor: Vector2, text: String, size_: int, max_width: float = 130) -> void:
+	var width := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x)
+	if width > max_width:
+		size_ = maxi(12, floori(size_ * max_width / width))
+		width = ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x)
+	var baseline := (anchor - Vector2(width * 0.5, 0)).round()
+	var plate := Rect2(baseline - Vector2(4, size_ + 1), Vector2(width + 8, size_ + 5))
+	draw_rect(plate, Color("273023"))
+	_captions.append({"position": baseline, "text": text, "size": size_})
 
 # Inspector and drawing share exact brood locations, including multiple nurseries.
 func brood_position(index: int) -> Vector2:
@@ -520,20 +550,24 @@ func draw_cavities() -> void:
 	var chambers: Array[Dictionary] = []
 	var openings: Array = []
 	var tunnel_progress := colony.founding_tunnel_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
+	var royal_growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
 	if tunnel_progress > 0:
 		var path := NestArt.founding_tunnel()
-		if path_in_view(path, 12.0, visible):
-			tunnels.append({"path": path, "radius": 12.0, "seed": 17, "progress": tunnel_progress})
-	var royal_growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
-	if royal_growth > 0.002 and (not culling_enabled or visible.intersects(Rect2(112, 357, 256, 130), true)):
-		chambers.append({"outer": NestArt.royal_outline(royal_growth), "floor": NestArt.royal_outline(royal_growth * 0.95)})
+		# The queen needs the original clearance while she digs the entrance.
+		var radius := lerpf(12.0, ENTRANCE_RADIUS, royal_growth)
+		if path_in_view(path, radius, visible):
+			tunnels.append({"path": path, "radius": radius, "seed": 17, "progress": tunnel_progress})
+	var royal_bounds := Rect2(MapLayout.ROYAL_CENTER - MapLayout.ROYAL_ENVELOPE, MapLayout.ROYAL_ENVELOPE * 2.0)
+	if royal_growth > 0.002 and (not culling_enabled or visible.intersects(royal_bounds, true)):
+		var scale_ := royal_growth * ROYAL_ART_SCALE
+		chambers.append({"outer": NestArt.royal_outline(scale_), "floor": NestArt.royal_outline(scale_ * 0.95)})
 	for room in colony.rooms:
 		var progress := visual_room_progress(room)
 		var center := room_center(int(room.slot))
 		if progress > 0 or (colony.chamber_ready and colony.room_parent(room) == -1):
 			var path := room_draw_path(int(room.slot))
-			if path_in_view(path, 8.5, visible):
-				tunnels.append({"path": path, "radius": 8.5, "seed": 31 + int(room.slot) * 7, "progress": room_draw_progress(int(room.slot), progress)})
+			if path_in_view(path, PASSAGE_RADIUS, visible):
+				tunnels.append({"path": path, "radius": PASSAGE_RADIUS, "seed": 31 + int(room.slot) * 7, "progress": room_draw_progress(int(room.slot), progress)})
 		if progress > 0.45 and room_in_view(center, visible):
 			var growth := (progress - 0.45) / 0.55
 			var tint := Color("bc8f76") if room.get("removing", false) else NestArt.tint(room.kind)
@@ -542,8 +576,8 @@ func draw_cavities() -> void:
 		var progress: float = controller.visual_connection_progress(connection)
 		if progress > 0:
 			var path := colony.connection_path(int(connection.a), int(connection.b))
-			if path_in_view(path, 8.5, visible):
-				tunnels.append({"path": path, "radius": 8.5, "seed": 200 + int(connection.a) * 9 + int(connection.b), "progress": progress})
+			if path_in_view(path, PASSAGE_RADIUS, visible):
+				tunnels.append({"path": path, "radius": PASSAGE_RADIUS, "seed": 200 + int(connection.a) * 9 + int(connection.b), "progress": progress})
 	# This is the visual union of the excavated silhouettes: every bank is
 	# beneath every floor. A chamber rim can never cross a connecting tunnel.
 	# Two simple paint passes avoid costly polygon booleans on a phone.
@@ -598,7 +632,7 @@ func draw_rooms() -> void:
 			continue
 		var passage := PackedVector2Array()
 		if remove_mode or room.get("removing", false) or progress < 1:
-			passage = TunnelArt.floor_outline(room_draw_path(slot), 8.5, 31 + slot * 7, room_draw_progress(slot, progress))
+			passage = TunnelArt.floor_outline(room_draw_path(slot), PASSAGE_RADIUS, 31 + slot * 7, room_draw_progress(slot, progress))
 		var tint := Color("bc8f76") if room.get("removing", false) else NestArt.tint(room.kind)
 		if progress > 0.45:
 			var growth := (progress - 0.45) / 0.55
@@ -624,11 +658,12 @@ func draw_rooms() -> void:
 				if not Geometry2D.is_point_in_polygon(outline[j].lerp(outline[next], 0.5), passage):
 					draw_line(outline[j], outline[next], tint.lightened(0.12), 1.2, true)
 			if view_zoom() >= 0.7:
-				draw_string(font, center + Vector2(-47, 5), tr("PERCENT") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 94, 12, ink)
+				draw_map_caption(center + Vector2(0, 5), tr("PERCENT") % int(progress * 100), 15)
 			if colony.active_room() >= 0 and colony.rooms[colony.active_room()] == room and work_effects_visible():
 				draw_excavation(center, progress, room.kind)
 		if view_zoom() >= 0.7:
-			draw_string(font, center + Vector2(-66, 39), tr(room.kind), HORIZONTAL_ALIGNMENT_CENTER, 132, 11, tint.lightened(0.16))
+			var caption_size := 17 if controller.interface_preferences.large_text else 15
+			draw_map_caption(center + Vector2(0, 44), tr(room.kind), caption_size)
 
 func draw_room_plan_marks(route: PackedVector2Array, dug: float) -> void:
 	for mark in range(1, 6):
@@ -699,9 +734,9 @@ func draw_connections() -> void:
 		if progress < 1 or connection.get("removing", false):
 			var color := Color("d8b28c") if connection.get("removing", false) else Color("bdc69b")
 			draw_path_marks(path, progress, color)
-			var caption := NestArt.point_along(path, 0.5) + Vector2(-50, 17)
+			var caption := NestArt.point_along(path, 0.5) + Vector2(0, 20)
 			if view_zoom() >= 0.7:
-				draw_string(font, caption, tr("PASSAGE_PROGRESS") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 100, 10, color)
+				draw_map_caption(caption, tr("PASSAGE_PROGRESS") % int(progress * 100), 14)
 		if remove_mode:
 			var pair := Vector2i(int(connection.a), int(connection.b))
 			var middle := NestArt.point_along(path, 0.5)
@@ -724,7 +759,7 @@ func draw_build_choices() -> void:
 	if controller.active_tab == "build" and controller.connect_mode:
 		var source := int(controller.connection_source)
 		if source >= -1:
-			var ring := NestArt.royal_outline() if source == -1 else NestArt.outline(str(colony.room_at(source).get("kind","NURSERY_ROOM")),colony.room_center(source))
+			var ring := NestArt.royal_outline(ROYAL_ART_SCALE) if source == -1 else NestArt.outline(str(colony.room_at(source).get("kind","NURSERY_ROOM")),colony.room_center(source))
 			if not ring.is_empty():
 				ring.append(ring[0])
 				draw_polyline(ring,Color("dce6ab",0.85),2.2,true)
@@ -810,7 +845,7 @@ func draw_royal_chamber() -> void:
 	var growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
 	if growth <= 0.002:
 		return
-	var inner := NestArt.royal_outline(growth * 0.88)
+	var inner := NestArt.royal_outline(growth * ROYAL_ART_SCALE * 0.88)
 	for j in 35:
 		var point := Vector2(143 + fmod(j * 41.1, 195), 376 + fmod(j * 19.7, 88))
 		if Geometry2D.is_point_in_polygon(point, inner):
@@ -849,7 +884,7 @@ func draw_queen() -> void:
 	var progress := colony.founding_chamber_progress(time)
 	var angle := PI + progress * TAU * 0.9
 	var heading := Vector2(cos(angle), sin(angle)).normalized()
-	var boundary := NestArt.royal_outline(progress * 0.95)
+	var boundary := NestArt.royal_outline(progress * ROYAL_ART_SCALE * 0.95)
 	var cursor := fposmod(angle, TAU) / TAU * boundary.size()
 	var index := int(floor(cursor)) % boundary.size()
 	var face := boundary[index].lerp(boundary[(index + 1) % boundary.size()], cursor - floor(cursor))
@@ -873,7 +908,7 @@ func draw_founding_dust(face: Vector2) -> void:
 
 func draw_weather() -> void:
 	if colony.rain_warning():
-		draw_string(font, Vector2(25, 211), tr("RAIN_APPROACHING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 11, Color("3e5350"))
+		draw_map_caption(Vector2(115, 211), tr("RAIN_APPROACHING"), 14, 180)
 	if not colony.rain_active():
 		return
 	var rain := Rect2(MapLayout.WORLD_LEFT, 196, MapLayout.WORLD_WIDTH, MapLayout.GROUND_Y - 196)
@@ -916,7 +951,7 @@ func draw_spider() -> void:
 		var remains := clampf(colony.carcass_remaining / 18.0, 0, 1)
 		draw_spider_body(colony.carcass_position, 0.12, true, SPIDER_SCALE * (0.7 + remains * 0.3), false)
 	if colony.danger_warning():
-		draw_string(font, Vector2(25, 240), tr("SURFACE_WARNING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 12, Color("683c2b"))
+		draw_map_caption(Vector2(115, 240), tr("SURFACE_WARNING"), 15, 180)
 	if not colony.danger_active() or colony.enemy_health <= 0:
 		return
 	var position_: Vector2 = colony.spider_position()
@@ -1008,7 +1043,7 @@ func draw_surface_sites() -> void:
 		var priority := int(site.get("priority",1))
 		var center: Vector2 = plant.pickup
 		var label_y := surface_label_y(site)
-		var marker := center+Vector2(69,label_y-8)
+		var marker := center+Vector2(SOURCE_MARKER_X,label_y-8)
 		var bounds: Rect2 = plant.bounds
 		if show_captions:
 			bounds = bounds.merge(surface_caption_rect(site))
@@ -1044,12 +1079,8 @@ func draw_surface_sites() -> void:
 			var text := tr("SURFACE_"+str(site.kind).to_upper())+" · "+str(pieces)
 			if pieces == 0:
 				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(int(site.id))/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
-			var font_size := 14 if controller.interface_preferences.large_text else 12
-			var width := minf(130, ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x))
-			var baseline := (center + Vector2(-width / 2.0, label_y)).round()
-			var plate := Rect2(baseline - Vector2(4, font_size + 1), Vector2(width + 8, font_size + 5))
-			draw_rect(plate, Color("273723"))
-			draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, Color("f4e9cb"))
+			var caption_font_size := 17 if controller.interface_preferences.large_text else 15
+			draw_map_caption(center + Vector2(0, label_y), text, caption_font_size, 122 if priority != 1 else 130)
 			if priority != 1:
 				draw_rect(Rect2(marker - Vector2(8, 8), Vector2(16, 16)), Color("273723"))
 			if priority == 2:

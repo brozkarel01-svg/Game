@@ -104,7 +104,7 @@ func run() -> void:
 	check(scene.inspector_kind == "surface" and scene.inspector_id == 1 and scene._surface_policy_panel.visible,"A harvesting ant covered the source caption controls")
 	scene._inspector_dialog.hide()
 	await process_frame
-	var marker := pickup+Vector2(69,NestRenderer.surface_label_y(scene.colony.surface_site_at(1))-8)
+	var marker := pickup+Vector2(NestRenderer.SOURCE_MARKER_X,NestRenderer.surface_label_y(scene.colony.surface_site_at(1))-8)
 	var marker_point: Vector2 = scene.world_view.world_to_view(marker)+Vector2(0,196)
 	await click(marker_point)
 	check(scene._inspector_dialog.visible and scene.inspector_kind == "surface" and scene.inspector_id == 1,"Priority marker tap did not open the busy source")
