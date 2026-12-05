@@ -316,8 +316,9 @@ func build_ui() -> void:
 		var style := quest_button.get_theme_stylebox(state).duplicate()
 		style.content_margin_left = 8
 		style.content_margin_right = 8
-		style.content_margin_top = 4
-		style.content_margin_bottom = 4
+		# Leave room for both progress lines inside the fixed HUD button.
+		style.content_margin_top = 2
+		style.content_margin_bottom = 2
 		quest_button.add_theme_stylebox_override(state,style)
 	label_at("resource_stock", Vector2(192, 103), 12, muted).hide()
 	fungus_button = button_at("CURRENCY_BALANCE",Rect2(170,84,112,44),func(_b): open_inspector("currency",0))
