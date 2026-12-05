@@ -45,6 +45,7 @@ const BROOD_SCALES := [0.74,0.86,0.88]
 # radii still build their own polygon, so this cache cannot grow with time.
 static var _ellipse_unit := PackedVector2Array()
 const CHAMBER_PROPS := preload("res://assets/generated/chamber_props.png")
+const NEST_ENTRANCE := preload("res://assets/generated/pixel_engine_nest_entrance.png")
 enum ChamberProp { BROOD, DRY_BED, SLAB, REST, POROUS, GRAVEL, ROOTS, CLAY, MYCELIUM }
 const PRIORITY_MARKER_PATH := "res://assets/generated/pixel_engine_priority.png"
 static var _priority_marker: Texture2D
@@ -259,9 +260,9 @@ func _draw() -> void:
 		elif tending:
 			var seed := position_ + direction * 10
 			ellipse(seed, Vector2(2, 1.1), Color("bcad72"))
+	draw_weather()
 	draw_surface_sites()
 	draw_spider()
-	draw_weather()
 	# Hints stay attached to the viewport while the world moves underneath.
 	draw_set_transform(Vector2.ZERO)
 	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16.0, 235.0)
@@ -426,9 +427,11 @@ func draw_stocks() -> void:
 			draw_clay_piece(piece, 2.1 + j % 3 * 0.3)
 
 func draw_clay_piece(point: Vector2, radius: float, alpha: float = 1.0) -> void:
-	var shape := PackedVector2Array([point + Vector2(-radius, -0.3), point + Vector2(-0.5, -radius), point + Vector2(radius, -radius * 0.5), point + Vector2(radius * 0.7, radius * 0.8), point + Vector2(-radius * 0.6, radius * 0.7)])
-	draw_colored_polygon(shape, Color("95775b", alpha))
-	draw_line(point + Vector2(-radius * 0.5, -radius * 0.4), point + Vector2(radius * 0.45, -radius * 0.6), Color("c6b08b", alpha), 0.9, true)
+	var center := point.round()
+	var spread := roundi(radius)
+	draw_rect(Rect2(center - Vector2(spread, 0), Vector2(spread * 2, 2)), Color("876c52", alpha))
+	draw_rect(Rect2(center - Vector2(spread - 1, spread - 1), Vector2(spread * 2 - 2, spread)), Color("a88c6a", alpha))
+	draw_rect(Rect2(center - Vector2(spread - 1, spread - 1), Vector2(spread - 1, 1)), Color("ccb992", alpha))
 
 func draw_resource_patches() -> void:
 	for patch in colony.resource_patches:
@@ -455,8 +458,7 @@ func draw_resource_patches() -> void:
 			# Buried insect remains use shell/rib shapes, never leaf pixels.
 			for j in mini(int(ceil(remaining)), 12):
 				var shell := point + Vector2(sin(j * 2.399 + float(patch.id)) * 12, cos(j * 1.7) * 4)
-				ellipse(shell, Vector2(3.4, 1.9), Color("745144"))
-				draw_arc(shell, 2.8, PI + 0.2, TAU - 0.2, 7, Color("b18868"), 1, true)
+				draw_protein_piece(shell.round(), false, j)
 			if remaining <= 0:
 				draw_polyline(PackedVector2Array([point + Vector2(-9, 2), point + Vector2(-3, -1), point + Vector2(4, 1), point + Vector2(10, -1)]), Color("725e49", 0.7), 1, true)
 
@@ -784,25 +786,25 @@ func draw_mound() -> void:
 	var shapes := [mound_outline(331 - profile.x, 331, profile.z), mound_outline(351, 351 + profile.y, shoulder_height)]
 	for i in shapes.size():
 		var shape: PackedVector2Array = shapes[i]
-		draw_colored_polygon(shape, Color("886747"))
-		var rim := shape.duplicate()
-		rim.remove_at(rim.size() - 1)
-		draw_polyline(rim, Color("b99a6d"), 1.5, true)
+		draw_colored_polygon(NestArt.pixel_edge(shape), Color("b49161"))
+		var face := shape.duplicate()
+		for j in range(1, face.size() - 1):
+			face[j].y = minf(face[j].y + 2.0, 266.0)
+		draw_colored_polygon(NestArt.pixel_edge(face), Color("886747"))
 		var low_x: float = shape[0].x
 		var span: float = shape[-1].x - low_x
 		for j in 38 if i == 0 else 23:
-			var point := Vector2(low_x + fmod(j * 31.7, span), 266 - fmod(j * 11.3, profile.z + 2))
-			if Geometry2D.is_point_in_polygon(point, shape):
-				ellipse(point, Vector2(1 + j % 3 * 0.4, 0.6 + j % 2 * 0.25), Color("c0a079", 0.65) if j % 3 else Color("674e35", 0.55))
+			var point := Vector2(low_x + fmod(j * 31.7, span), 265 - fmod(j * 11.3, profile.z + 2)).round()
+			if Geometry2D.is_point_in_polygon(point, face):
+				draw_rect(Rect2(point, Vector2(2, 1 + j % 2)), Color("b69269") if j % 3 else Color("674e35"))
 	# The founding tunnel and queen retain the same clear entrance saddle.
-	ellipse(Vector2(341, 264), Vector2(9, 3.5), Color("382d21"))
-	draw_arc(Vector2(341, 264), 9, PI, TAU, 16, Color("c6a471"), 2, true)
+	draw_texture_rect(NEST_ENTRANCE, Rect2(329, 254, 24, 15), false, Color("d7c6a9"))
 	if not colony.active_job().is_empty() and colony.diggers() > 0:
 		var crest := Vector2(331 - profile.x * 0.53, 267 - profile.z)
 		for j in 5:
 			var t := fmod(visual_time() * 0.7 + j * 0.2, 1.0)
 			var point := crest.lerp(Vector2(331 - profile.x, 266), t) + Vector2(0, -sin(t * PI) * 3)
-			ellipse(point, Vector2(1.2, 0.7), Color("d8bc8e", 1 - t * 0.5))
+			draw_rect(Rect2(point.round(), Vector2(2, 1)), Color("d8bc8e", 1 - t * 0.5))
 
 func draw_royal_chamber() -> void:
 	var growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
@@ -874,11 +876,19 @@ func draw_weather() -> void:
 		draw_string(font, Vector2(25, 211), tr("RAIN_APPROACHING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 11, Color("3e5350"))
 	if not colony.rain_active():
 		return
-	for i in 34:
+	var rain := Rect2(MapLayout.WORLD_LEFT, 196, MapLayout.WORLD_WIDTH, MapLayout.GROUND_Y - 196)
+	var visible := visible_world_rect(8).intersection(rain)
+	if not visible.has_area():
+		return
+	draw_rect(visible, Color("48656c", 0.12))
+	# Keep the draw count tied to screen width when the entire forest fits.
+	var stride := maxi(1, roundi(1.0 / view_zoom()))
+	var first := floori(visible.position.x / (14 * stride)) * stride
+	for i in range(first, ceili(visible.end.x / 14), stride):
 		var t := fposmod(visual_time() * 1.5 + i * 0.137, 1.0)
-		var point := Vector2(fposmod(i * 83.7 + t * 24, 480), 196 + t * 69)
-		draw_line(point, point + Vector2(-3, 9), Color("b8d2cc", 0.58), 1, true)
-	draw_rect(Rect2(0, 196, 480, 71), Color("48656c", 0.12))
+		var point := Vector2(i * 14 + fposmod(i * 7.3, 14) - t * 8, 196 + t * 62).round()
+		draw_rect(Rect2(point, Vector2(1, 3)), Color("a6c4bd", 0.55))
+		draw_rect(Rect2(point + Vector2(-1, 3), Vector2(1, 3)), Color("c8ddd2", 0.7))
 
 
 func draw_carcass_haul() -> void:

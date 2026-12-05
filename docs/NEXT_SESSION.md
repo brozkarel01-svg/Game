@@ -1,20 +1,22 @@
 # Under the Roots předání pro další konverzaci
 
-Aktualizováno 4. prosince 2026 při obnově zdrojů a dokončení uživatelem schváleného uploadu na veřejný GitHub. Hudební etapa je hotová; další grafická etapa zatím nezačala. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
+Aktualizováno 5. prosince 2026 po sjednocení grafiky mapy. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
 
 ## Stav a první krok
 
 - **Hudební etapa v0.16 music preview je implementovaná.** Navazuje na zveřejněnou v0.15. Uživatel výslovně vybral „Melodická 8bitová hudba“; jeho poslech finálních ukázek ještě neproběhl.
 - Veřejná hra: https://under-the-roots.agilesequoia2.chatgpt.site — stále **v0.15**, vydaná se souhlasem 29. listopadu 2026. Nová hudba zatím není nasazená. Souhlas s v0.15 neplatí pro další vydání.
-- Pracovní projekt `/workspace/Game`, větev `main`, **Godot 4.6.3**, GDScript. Vždy použít **Ponytail**, nejprve existující kód a nativní funkce; žádné zbytečné závislosti. Pravidla jsou v `AGENTS.md`.
+- Pracovní projekt `/workspace/Game`, větev `feature/8bit-art` z hudební verze na `main`, **Godot 4.6.3**, GDScript. Používat **Ponytail** a ověřené změny průběžně ukládat na GitHub. Pravidla jsou v `AGENTS.md`.
 - Uživatel chce řešit **jeden bod až do dokončení a ověření**, teprve poté další. Paralelní pomoc pouze v rámci téhož bodu.
 - Při navázání přečíst tento soubor, `AGENTS.md`, `git status --short --branch` a `git log -3 --oneline`; zachovat případné novější úpravy. Hudbu znovu neskládat bez zpětné vazby.
-- **Další implementační krok:** sjednocení ostatní herní grafiky do soudržného 8bitového stylu. Nejprve prohlédnout skutečný obraz hry a stávající assety; zachovat čitelnost na telefonu. Uživatel tímto handoffem nežádá přechod do Unity.
+- **Grafika mapy na pracovní větvi:** podrost ze SpriteCook (12 kreditů), stupňované skály, kořeny, zemina, tunely a násep, vstup z Pixel Engine (6 kreditů), upravené ložiskové částice a déšť napříč mapou. Popisky zdrojů mají vyšší kontrast a respektují větší text. Původ podkladů je v manifestech v `assets/generated/`.
+- **Ověření grafiky mapy:** 65/65 Godot sad, tři Node kontroly a deset snímků při 360 × 640 ze skutečného rendereru Godotu. Test rasterizace potvrdil shodu terénních dlaždic s původní vykreslovací vrstvou. Fyzický telefon a webový export této větve zbývají ověřit.
+- **Další implementační krok:** vzhled pavouka po ověření grafiky mapy, potom variabilita povrchových setkání.
 
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
-2. Sjednotit **veškerou herní grafiku** do 8bitového stylu. Tato nová etapa ještě nezačala; interiéry komor z v0.15 jsou už hotové a slouží jako základ.
+2. Sjednocená **8bitová grafika mapy** na pracovní větvi vychází z hotových interiérů komor v0.15.
 3. Upravit pavouka. Jeho nový návrh ještě nezačal.
 4. Zpestřit a více znáhodnit setkání na povrchu. Zatím žádná změna simulace/RNG; zachovat férové varování, kompatibilitu uložených her a bezpečný offline postup.
 5. Předložit konkrétní ukázky a rozhodnutí ano/ne. Před novým veřejným vydáním získat souhlas. Uživatel výslovně schválil nahrání zdrojů a handoffu na veřejný GitHub `brozkarel01-svg/Game`; souhlas s tímto uploadem není souhlas s novým nasazením hry.
@@ -58,16 +60,16 @@ Původní hudební webový export byl `exports/v016-music-preview`; exporty nejs
 
 ## Obnova v nové konverzaci
 
-Aktuální zdroje jsou v repozitáři https://github.com/brozkarel01-svg/Game, větev `main`. Při ztrátě prostředí použít tento repozitář a nejprve přečíst `AGENTS.md`, `HANDOFF.md` a tento soubor:
+Aktuální grafické změny jsou v repozitáři https://github.com/brozkarel01-svg/Game na větvi `feature/8bit-art`. Při ztrátě prostředí nejprve přečíst `AGENTS.md`, `HANDOFF.md` a tento soubor:
 
 ```sh
-git clone https://github.com/brozkarel01-svg/Game.git
+git clone --branch feature/8bit-art https://github.com/brozkarel01-svg/Game.git
 cd Game
 git status --short --branch
 git log -3 --oneline
 ```
 
-Tag `v0.16-music-preview` zachovává nynější hudební checkpoint, `v0.15-source` předchozí vydanou zdrojovou verzi. Pro další vývoj použít aktuální `main`, pokud už neobsahuje novější změny uživatele. Běžné stažení je GitHub → Code → Download ZIP. Originální archivy byly ověřeny včetně CRC a SHA-256; údaje o jejich původu jsou v `HANDOFF.md`.
+Tag `v0.16-music-preview` zachovává hudební checkpoint, `v0.15-source` předchozí vydanou zdrojovou verzi. Při stažení přes GitHub → Code → Download ZIP nejprve vybrat příslušnou větev. Původní archivy byly ověřeny včetně CRC a SHA-256. Údaje o jejich původu jsou v `HANDOFF.md`.
 
 Archivy neobsahovaly historii `.git`, takže staré lokální SHA nemusí být revizemi v nové historii. Generované `.godot/`, exporty, přihlašovací údaje a uživatelská data nejsou součástí zdrojů. MP3 poslechové ukázky byly samostatnou přílohou původního předání; v repozitáři jsou kompletní zdrojové WAV a jejich generátor.
 

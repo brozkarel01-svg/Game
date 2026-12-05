@@ -10,7 +10,7 @@ Repozitář obsahuje kompletní zdroje, grafiku, hudbu, testy a dokumentaci. Vě
 2. Zkontrolovat `git status --short --branch` a poslední commity. Zachovat případné novější úpravy.
 3. **Vždy používat Ponytail**: využít existující kód a nativní funkce Godotu, provádět malé cílené změny a ověřovat podstatné chování. Nezavádět závislosti a nové systémy bez konkrétní potřeby.
 4. **Jeden bod dokončit a ověřit, teprve potom začít další.** Souběžná pomoc se smí týkat stejné etapy.
-5. Navázat sjednocením ostatní grafiky do 8bitového stylu. Případná konkrétní zpětná vazba k hudbě má přednost. Hudbu znovu neskládat bez důvodu.
+5. Pro aktuální grafické změny pokračovat z `feature/8bit-art`. Případná konkrétní zpětná vazba k hudbě má přednost.
 
 Uživatel výslovně schválil nahrání zdrojů a handoff poznámek do tohoto GitHub repozitáře. **To není souhlas s nasazením další verze veřejné hry.** Hotové herní změny předložit k ověření ano/ne a před novým veřejným vydáním získat souhlas. Přechod do Unity není aktuálním úkolem.
 
@@ -65,7 +65,7 @@ Web export používá preset `Web` a následné `python3 tools/prepare_web.py <s
 2. Upravit vzhled pavouka.
 3. Zpestřit a více znáhodnit setkání na povrchu při zachování férového varování, kompatibility uložených her a bezpečného offline postupu.
 
-Tyto tři nové etapy **ještě nezačaly**. Neimplementovat je současně ani přidávat dříve navržené funkce automaticky.
+Grafika mapy je na pracovní větvi `feature/8bit-art`. Aktuální výčet změn je v [docs/NEXT_SESSION.md](docs/NEXT_SESSION.md). Následuje návrh pavouka a potom povrchová setkání.
 
 ## Limity simulace
 
