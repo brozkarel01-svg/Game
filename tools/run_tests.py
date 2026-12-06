@@ -20,10 +20,9 @@ def run(name):
                XDG_CONFIG_HOME=str(folder / 'config'),
                XDG_CACHE_HOME=str(folder / 'cache'))
     try:
-        # The 1800-second colony journey competes with three other suites in
-        # this batch. Preserve its full survival coverage with a larger wall-
-        # clock budget; standalone completion is substantially faster.
-        deadline = 90 if name == 'test_first_playable_journey' else 45
+        # The colony journey and the per-room animation checks run much more
+        # simulated time, including complete excavation with soil trips.
+        deadline = 90 if name in {'test_first_playable_journey', 'test_motion_quality'} else 45
         result = subprocess.run([GODOT, '--headless', '--path', str(ROOT), '--script', f'tests/{name}.gd'],
                                 env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=deadline)
         output = result.stdout
