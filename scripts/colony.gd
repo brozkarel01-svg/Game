@@ -13,7 +13,7 @@ const CASTE_COSTS := {"worker": 2.0, "nurse": 3.0, "soldier": 4.0, "digger": 3.0
 const CASTE_DURATIONS := {"worker": [8.0, 12.0, 10.0], "nurse": [8.0, 12.0, 11.0], "soldier": [8.0, 15.0, 14.0], "digger": [8.0, 13.0, 11.0], "carrier": [8.0, 12.0, 12.0], "miner": [8.0, 15.0, 14.0]}
 var selected_brood_caste := "worker"
 const SAVE_PATH := "user://colony.json"
-const SAVE_VERSION := 19
+const SAVE_VERSION := 20
 const FOUNDING_APPROACH_DURATION := 3.0
 const FOUNDING_TUNNEL_DURATION := 9.0
 const FOUNDING_CHAMBER_DURATION := 8.0
@@ -39,6 +39,11 @@ var _assignment_counts: Dictionary = {}
 var _supply_cache: Dictionary = {}
 var accumulator := 0.0
 const ROOM_TYPES := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "PROCESSING_ROOM", "VENTILATION_ROOM", "REFUSE_ROOM", "REARING_ROOM", "GUARD_ROOM", "MINE_ROOM", "FUNGUS_FARM"]
+const ROOT_HOLLOW := "ROOT_HOLLOW"
+const ROOT_HOLLOW_CENTER := Vector2(490, 363)
+const ROOT_SEED_CACHE_ID := 64
+const ROOT_SEED_AMOUNT := 8.0
+const ROOT_SEED_PATCH := {"id": ROOT_SEED_CACHE_ID, "kind": "seed", "x": ROOT_HOLLOW_CENTER.x, "y": ROOT_HOLLOW_CENTER.y, "remaining": ROOT_SEED_AMOUNT, "discovered": false, "access_slot": -1, "access_path": []}
 const MAX_ROOMS := 64
 const MAX_POPULATION := 150
 const QUESTS := [
@@ -69,7 +74,8 @@ const DEFAULT_RESOURCE_PATCHES := [
 	{"id": 1, "kind": "protein", "x": 670.0, "y": 780.0, "remaining": 24.0, "discovered": false, "access_slot": -1, "access_path": []},
 	{"id": 2, "kind": "clay", "x": 50.0, "y": 1100.0, "remaining": 48.0, "discovered": false, "access_slot": -1, "access_path": []},
 	{"id": 3, "kind": "protein", "x": 1140.0, "y": 680.0, "remaining": 30.0, "discovered": false, "access_slot": -1, "access_path": []},
-	{"id": 4, "kind": "clay", "x": -600.0, "y": 900.0, "remaining": 54.0, "discovered": false, "access_slot": -1, "access_path": []}]
+	{"id": 4, "kind": "clay", "x": -600.0, "y": 900.0, "remaining": 54.0, "discovered": false, "access_slot": -1, "access_path": []},
+	ROOT_SEED_PATCH]
 var resource_patches: Array = DEFAULT_RESOURCE_PATCHES.duplicate(true)
 var rooms: Array = []
 var connections: Array = []
@@ -416,6 +422,8 @@ static func is_removing(room: Dictionary) -> bool:
 	return room.get("removing", false)
 
 static func room_volume(kind: String) -> float:
+	if kind == ROOT_HOLLOW:
+		return 0.25
 	if kind == "PANTRY_ROOM":
 		return 1.15
 	if kind == "LIVING_ROOM":
@@ -772,7 +780,10 @@ func room_fungus_cost(kind: String) -> int:
 	return int(ROOM_FUNGUS_COSTS.get(kind,0))
 
 func placement_error(kind: String, point: Vector2, parent: int = -2) -> String:
-	if kind not in ROOM_TYPES:
+	if kind == ROOT_HOLLOW:
+		if point != ROOT_HOLLOW_CENTER or not root_hollow_hint_visible():
+			return "kind"
+	elif kind not in ROOM_TYPES:
 		return "kind"
 	if fungus < room_fungus_cost(kind):
 		return "fungus"
@@ -1313,6 +1324,8 @@ func _assign_manual(agent: Dictionary) -> bool:
 		_start_station(agent,"farming",slot,8.0)
 	elif kind == "MINE_ROOM" and _start_mining(agent,slot):
 		pass
+	elif kind == "PANTRY_ROOM" and _start_seed_trip(agent, slot):
+		pass
 	elif kind == "PANTRY_ROOM" and not sheltering() and departure_clock <= 0 and _plant_food_needed():
 		agent.phase = "outbound"
 		agent.slot = slot
@@ -1361,7 +1374,9 @@ func work_role(agent: Dictionary) -> String:
 		"outbound", "collect", "return", "deliver", "carcass_outbound", "carcass_collect":
 			return "guarding" if agent.get("expedition", false) else "foraging"
 		"haul_outbound", "haul_wait", "haul_return": return "foraging"
-		"processing", "cleaning", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming": return "processing"
+		"mining_outbound", "mining_collect", "mining_return":
+			return "foraging" if int(agent.get("resource_id", -1)) == ROOT_SEED_CACHE_ID else "processing"
+		"processing", "cleaning", "tending_stock", "room_service", "farming": return "processing"
 		"nursing": return "nursing"
 		"guarding", "combat": return "guarding"
 	return "idle"
@@ -1517,9 +1532,9 @@ func _incoming_plant_food() -> float:
 	for agent in agents:
 		if agent.get("expedition", false) or agent.get("cargo_kind", "plant") != "plant":
 			continue
-		if agent.phase in ["return", "deliver"]:
+		if agent.phase in ["return", "deliver", "mining_return"]:
 			amount += float(agent.cargo)
-		elif agent.phase in ["outbound", "collect"]:
+		elif agent.phase in ["outbound", "collect", "mining_outbound", "mining_collect"]:
 			amount += cargo_capacity(agent)
 	return amount
 
@@ -1605,7 +1620,7 @@ func _role_available(role: String) -> bool:
 		"digging": return not active_job().is_empty() and diggers() < 2
 		"nursing": return not brood.is_empty()
 		"guarding": return chamber_ready
-		"foraging": return not sheltering() and departure_clock <= 0 and (_plant_food_needed() or _protein_needed())
+		"foraging": return _seed_cache_available() or (not sheltering() and departure_clock <= 0 and (_plant_food_needed() or _protein_needed()))
 		"processing":
 			return farming_slot() >= 0 or _mine_available() or (waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1) or (raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2) or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0)
 	return false
@@ -1629,26 +1644,27 @@ func _assign_role(agent: Dictionary, role: String) -> void:
 			else:
 				_start_station(agent, "tending_stock", _nearest_room_slot("PANTRY_ROOM", int(agent.slot)), 5.0)
 		"foraging":
-			if _protein_needed() and not (food_warning() and _plant_food_needed()) and _task_count(["carcass_outbound", "carcass_collect"]) < 2:
-				agent.phase = "carcass_outbound"
-				agent.slot = _nearest_room_slot("PROCESSING_ROOM", int(agent.slot))
-				agent.cargo_kind = "protein"
-				agent.carcass_x = carcass_position.x
-				agent.carcass_y = carcass_position.y
-			else:
-				agent.phase = "outbound"
-				agent.slot = _nearest_room_slot("PANTRY_ROOM", int(agent.slot))
-				agent.cargo_kind = "plant"
-			if agent.cargo_kind == "plant":
-				agent.forage_site = _choose_surface_site(agent)
-				if agent.forage_site < 0:
-					agent.phase = "idle"
-					return
-			agent.travel = 0.0
-			departure_clock = DEPARTURE_INTERVAL
-			if agent.cargo_kind == "plant" and not _supply_cache.is_empty():
-				_supply_cache.surface -= cargo_capacity(agent)
-				_supply_cache.space -= cargo_capacity(agent)
+			if not _start_seed_trip(agent, storage_slot()):
+				if _protein_needed() and not (food_warning() and _plant_food_needed()) and _task_count(["carcass_outbound", "carcass_collect"]) < 2:
+					agent.phase = "carcass_outbound"
+					agent.slot = _nearest_room_slot("PROCESSING_ROOM", int(agent.slot))
+					agent.cargo_kind = "protein"
+					agent.carcass_x = carcass_position.x
+					agent.carcass_y = carcass_position.y
+				else:
+					agent.phase = "outbound"
+					agent.slot = _nearest_room_slot("PANTRY_ROOM", int(agent.slot))
+					agent.cargo_kind = "plant"
+				if agent.cargo_kind == "plant":
+					agent.forage_site = _choose_surface_site(agent)
+					if agent.forage_site < 0:
+						agent.phase = "idle"
+						return
+				agent.travel = 0.0
+				departure_clock = DEPARTURE_INTERVAL
+				if agent.cargo_kind == "plant" and not _supply_cache.is_empty():
+					_supply_cache.surface -= cargo_capacity(agent)
+					_supply_cache.space -= cargo_capacity(agent)
 	if not _assignment_counts.is_empty():
 		_assignment_counts[role] += 1
 		_assignment_counts.idle = maxi(0, int(_assignment_counts.idle) - 1)
@@ -1761,6 +1777,12 @@ func resource_at(id: int) -> Dictionary:
 			return patch
 	return {}
 
+func root_hollow_hint_visible() -> bool:
+	var patch := resource_at(ROOT_SEED_CACHE_ID)
+	if not chamber_ready or patch.is_empty() or patch.discovered or float(patch.remaining) <= 0.0:
+		return false
+	return not rooms.any(func(room): return room.kind == ROOT_HOLLOW)
+
 func resource_position(id: int) -> Vector2:
 	var patch := resource_at(id)
 	return Vector2(float(patch.get("x",0)),float(patch.get("y",0)))
@@ -1794,9 +1816,9 @@ func _discover_resources() -> void:
 				break
 			# A patch touched by the already opened branch can also be reached
 			# along that floor; its endpoint stays inside the 12px passage.
-			if _discover_on_path(patch,room_access_path(slot),slot):
+			if patch.kind != "seed" and _discover_on_path(patch,room_access_path(slot),slot):
 				break
-		if patch.discovered and not patch.access_path.is_empty():
+		if patch.kind == "seed" or (patch.discovered and not patch.access_path.is_empty()):
 			continue
 		# A completed optional loop may expose a resource even when it is not
 		# part of any room's shortest access route.
@@ -1855,8 +1877,14 @@ func _between_access_paths(origin: PackedVector2Array, destination: PackedVector
 		path.append(destination[i])
 	return path
 
-func mining_route(agent: Dictionary) -> PackedVector2Array:
+func mining_origin_path(agent: Dictionary) -> PackedVector2Array:
 	var origin := room_access_path(int(agent.slot))
+	if int(agent.slot) == -1 and int(agent.get("resource_id", -1)) == ROOT_SEED_CACHE_ID:
+		origin.append(storage_position(-1))
+	return origin
+
+func mining_route(agent: Dictionary) -> PackedVector2Array:
+	var origin := mining_origin_path(agent)
 	var destination := resource_access_path(int(agent.get("resource_id",-1)))
 	return _between_access_paths(origin,destination) if not destination.is_empty() else PackedVector2Array([room_center(int(agent.slot))])
 
@@ -1869,7 +1897,7 @@ func _mine_resource(slot: int) -> int:
 	var chosen := -1
 	var best := INF
 	for patch in resource_patches:
-		if not patch.discovered or patch.get("access_path",[]).is_empty() or not room_is_open(int(patch.get("access_slot",-2))) or float(patch.remaining) <= 0:
+		if patch.kind == "seed" or not patch.discovered or patch.get("access_path",[]).is_empty() or not room_is_open(int(patch.get("access_slot",-2))) or float(patch.remaining) <= 0:
 			continue
 		var reserved := 0.0
 		for other in agents:
@@ -1891,14 +1919,39 @@ func _start_mining(agent: Dictionary, slot: int) -> bool:
 	var resource := _mine_resource(slot)
 	if resource < 0:
 		return false
+	_start_resource_trip(agent, slot, resource, str(resource_at(resource).kind))
+	return true
+
+func _seed_cache_available() -> bool:
+	var patch := resource_at(ROOT_SEED_CACHE_ID)
+	if not patch.get("discovered", false) or float(patch.remaining) <= 0.000001:
+		return false
+	var space := float(_supply_cache.space) if not _supply_cache.is_empty() else food_capacity() - food - _incoming_plant_food()
+	if space <= 0.25:
+		return false
+	var reserved := 0.0
+	for agent in agents:
+		if int(agent.get("resource_id", -1)) == ROOT_SEED_CACHE_ID and agent.phase in ["mining_outbound", "mining_collect"]:
+			reserved += cargo_capacity(agent)
+	return float(patch.remaining) > reserved + 0.000001
+
+func _start_seed_trip(agent: Dictionary, slot: int) -> bool:
+	if not _seed_cache_available():
+		return false
+	_start_resource_trip(agent, slot, ROOT_SEED_CACHE_ID, "plant")
+	agent.forage_site = -1
+	if not _supply_cache.is_empty():
+		_supply_cache.space -= cargo_capacity(agent)
+	return true
+
+func _start_resource_trip(agent: Dictionary, slot: int, resource: int, cargo_kind: String) -> void:
 	agent.task_delay = _station_delay(int(agent.slot),slot)
 	agent.slot = slot
 	agent.resource_id = resource
 	agent.phase = "mining_outbound"
-	agent.cargo_kind = str(resource_at(resource).kind)
+	agent.cargo_kind = cargo_kind
 	agent.travel = 0.0
 	agent.timer = 0.0
-	return true
 
 func _tick_mining(agent: Dictionary) -> void:
 	var patch := resource_at(int(agent.resource_id))
@@ -1920,6 +1973,10 @@ func _tick_mining(agent: Dictionary) -> void:
 		if agent.travel <= 0:
 			if agent.cargo_kind == "clay":
 				clay_stock += float(agent.cargo)
+			elif agent.cargo_kind == "plant":
+				_deposit_plant_food(agent)
+				if float(agent.cargo) > 0.0:
+					return
 			else:
 				raw_protein += float(agent.cargo)
 			agent.cargo = 0.0
@@ -2025,13 +2082,7 @@ func tick_workers() -> void:
 						raw_protein += agent.cargo
 						agent.cargo = 0.0
 					else:
-						var amount := minf(agent.cargo, maxf(0.0, food_capacity() - food))
-						food += amount
-						if amount > 0:
-							var kind := carried_plant_kind(agent)
-							plant_food[kind] = float(plant_food.get(kind, 0.0)) + amount
-						delivered += amount
-						agent.cargo -= amount
+						_deposit_plant_food(agent)
 					if agent.cargo <= 0:
 						agent.phase = "idle"
 			"farming":
@@ -2159,6 +2210,8 @@ func work_duration() -> float:
 	if job.is_empty():
 		return 24.0
 	if job.type == "room":
+		if job.kind == ROOT_HOLLOW and not job.removing:
+			return maxf(10.0, _path_length(room_segment(int(job.slot))) / 12.0)
 		if int(job.slot) >= MapLayout.SLOT_COUNT:
 			return maxf(24.0,_path_length(room_segment(int(job.slot))) / 5.0)
 		return maxf(24.0, _path_length(room_segment(int(job.slot))) / 11.25) if job.removing else 24.0
@@ -2535,6 +2588,16 @@ func tick() -> void:
 				_append_agent(str(item.get("caste", "worker")))
 				brood.remove_at(i)
 	_observe_quests()
+
+func _deposit_plant_food(agent: Dictionary) -> void:
+	var amount := minf(float(agent.cargo), maxf(0.0, food_capacity() - food))
+	if amount <= 0.0:
+		return
+	var kind := carried_plant_kind(agent)
+	plant_food[kind] = float(plant_food.get(kind, 0.0)) + amount
+	food += amount
+	delivered += amount
+	agent.cargo -= amount
 
 func _consume_food(amount: float) -> void:
 	var consumed := minf(food, maxf(0.0, amount))
@@ -3029,6 +3092,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			site.priority = 1.0
 	if data.version < 19:
 		data.spoil_pending = 0.0
+	if data.version < 20:
+		if not data.get("resource_patches") is Array:
+			return false
+		if not data.resource_patches.any(func(patch): return patch is Dictionary and patch.get("id") == ROOT_SEED_CACHE_ID):
+			var patch := ROOT_SEED_PATCH.duplicate(true)
+			patch.id = float(patch.id)
+			patch.access_slot = float(patch.access_slot)
+			data.resource_patches.append(patch)
 	if not data.has("plant_food"):
 		data["plant_food"] = {}
 	for key in snapshot(false):
@@ -3119,7 +3190,11 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if not room.get("rock_cut",false) is bool:
 			return false
-		if room.kind not in ROOM_TYPES or not room.slot is float or not is_finite(room.slot) or room.slot != floor(room.slot) or room.slot < 0 or room.slot >= MAX_ROOM_ID or room.slot in occupied:
+		if room.kind not in ROOM_TYPES and room.kind != ROOT_HOLLOW:
+			return false
+		if room.kind == ROOT_HOLLOW and (data.version < 20 or room.slot < MapLayout.SLOT_COUNT or Vector2(room.x, room.y) != ROOT_HOLLOW_CENTER):
+			return false
+		if room.slot in occupied:
 			return false
 		if not room.progress is float or not is_finite(room.progress) or room.progress < 0 or room.progress > 1:
 			return false
@@ -3212,7 +3287,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			if encoded < 0 or source >= target or not _saved_can_connect(source,target,data.rooms,allow_rock):
 				return false
 		if agent.phase in ["processing", "cleaning", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming", "haul_outbound", "haul_wait", "haul_return"] and agent.slot < 0:
-			return false
+			if agent.phase not in ["mining_outbound", "mining_collect", "mining_return"] or agent.resource_id != ROOT_SEED_CACHE_ID:
+				return false
 		if agent.forage_site < -1 or agent.forage_site >= 6 or agent.forage_site != floor(agent.forage_site) or agent.farming_input not in [0.0,2.0] or (agent.farming_input > 0 and agent.phase != "farming") or (data.version < 14 and agent.phase == "farming"):
 			return false
 		if agent.has("farming_food") and (agent.farming_input <= 0 or not _valid_plant_food(agent.farming_food, agent.farming_input)):
@@ -3239,7 +3315,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				elif agent.phase == "room_service":
 					valid_slot = true
 				elif agent.phase in ["mining_outbound","mining_collect","mining_return"]:
-					valid_slot = room.kind == "MINE_ROOM"
+					valid_slot = room.kind == ("PANTRY_ROOM" if agent.resource_id == ROOT_SEED_CACHE_ID else "MINE_ROOM")
 				else:
 					valid_slot = agent.phase in ["idle", "digging"] or room.kind == "PANTRY_ROOM" or (agent.cargo_kind == "protein" and room.kind == "PROCESSING_ROOM")
 			if not valid_slot:
@@ -3380,17 +3456,24 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	for key in ["clay_stock","lining_spent"]:
 		if not data[key] is float or not is_finite(data[key]) or data[key] < 0 or data[key] > 10000:
 			return false
-	if not data.resource_patches is Array or data.resource_patches.size() > 64:
+	if not data.resource_patches is Array or data.resource_patches.size() > 65:
 		return false
 	var resource_ids: Array = []
 	var saved_floors := _saved_floor_geometry(data.rooms,data.connections)
+	var remaining_seeds := -1.0
 	for patch in data.resource_patches:
 		if not patch is Dictionary or not patch.has_all(["id","kind","x","y","remaining","discovered","access_slot","access_path"]):
 			return false
 		for key in ["id","x","y","remaining","access_slot"]:
 			if not patch[key] is float or not is_finite(patch[key]):
 				return false
-		if patch.id < 0 or patch.id >= 64 or patch.id != floor(patch.id) or patch.id in resource_ids or patch.kind not in ["clay","protein"] or patch.remaining < 0 or patch.remaining > 10000 or not patch.discovered is bool or patch.x < MapLayout.WORLD_LEFT or patch.x > MapLayout.WORLD_RIGHT or patch.y < 280 or patch.y > MapLayout.WORLD_BOTTOM or patch.access_slot < -1 or patch.access_slot >= MAX_ROOM_ID or patch.access_slot != floor(patch.access_slot):
+		if patch.id < 0 or patch.id > ROOT_SEED_CACHE_ID or patch.id != floor(patch.id) or patch.id in resource_ids or patch.remaining < 0 or patch.remaining > 10000 or not patch.discovered is bool or patch.x < MapLayout.WORLD_LEFT or patch.x > MapLayout.WORLD_RIGHT or patch.y < 280 or patch.y > MapLayout.WORLD_BOTTOM or patch.access_slot < -1 or patch.access_slot >= MAX_ROOM_ID or patch.access_slot != floor(patch.access_slot):
+			return false
+		if patch.id == ROOT_SEED_CACHE_ID:
+			if patch.kind != "seed" or Vector2(patch.x, patch.y) != ROOT_HOLLOW_CENTER or patch.remaining > ROOT_SEED_AMOUNT:
+				return false
+			remaining_seeds = patch.remaining
+		elif patch.kind not in ["clay", "protein"]:
 			return false
 		resource_ids.append(patch.id)
 		if not _valid_path_points(patch.access_path):
@@ -3399,6 +3482,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if not patch.discovered and (not patch.access_path.is_empty() or patch.access_slot != -1):
 			return false
+	if remaining_seeds < 0.0:
+		return false
 	for agent in data.agents:
 		if agent.assigned_room >= 0:
 			var found := false
@@ -3409,13 +3494,21 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				return false
 		if agent.phase in ["mining_outbound","mining_collect","mining_return"]:
 			var found := false
+			var kind: String = agent.cargo_kind
+			if agent.resource_id == ROOT_SEED_CACHE_ID:
+				if kind != "plant" or agent.forage_site != -1 or agent.expedition or (agent.phase != "mining_return" and agent.cargo > 0) or data.version < 20:
+					return false
+				remaining_seeds += agent.cargo
+				kind = "seed"
 			for patch in data.resource_patches:
-				if patch.id == agent.resource_id and patch.discovered and patch.kind == agent.cargo_kind:
+				if patch.id == agent.resource_id and patch.discovered and patch.kind == kind:
 					found = true
 			if not found:
 				return false
 		elif agent.resource_id != -1 or (agent.cargo_kind == "clay" and agent.cargo > 0):
 			return false
+	if remaining_seeds > ROOT_SEED_AMOUNT + 0.000001:
+		return false
 	if not _valid_haul_data(data,saved_floors):
 		return false
 	assignment_manual = data.assignment_manual

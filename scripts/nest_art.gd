@@ -39,6 +39,9 @@ static func outline(kind: String, center: Vector2, growth: float = 1.0) -> Packe
 				# sheltered mineral bay, rather than a regular built workshop.
 				scallop = 0.92 + 0.065 * cos(angle * 3 - 0.7) + 0.055 * sin(angle)
 				radius = Vector2(61, 30)
+			"ROOT_HOLLOW":
+				scallop = 0.94 + 0.09 * cos(angle * 3 - 0.7) + 0.05 * sin(angle * 5)
+				radius = Vector2(35, 18)
 			"PANTRY_ROOM":
 				scallop = 0.91 + 0.075 * cos(angle * 4) + 0.02 * sin(angle * 3)
 				radius = Vector2(65, 28)
@@ -61,6 +64,7 @@ static func tint(kind: String) -> Color:
 		"REARING_ROOM": return Color("d0bd99")
 		"GUARD_ROOM": return Color("a3a184")
 		"MINE_ROOM": return Color("c0a78c")
+		"ROOT_HOLLOW": return Color("aa8757")
 		"PANTRY_ROOM": return Color("c8aa70")
 		"PROCESSING_ROOM": return Color("b69b84")
 		"VENTILATION_ROOM": return Color("a8b5a3")

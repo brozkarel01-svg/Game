@@ -280,7 +280,9 @@ CARGO_CLAY,clay
 RESOURCE_STOCK,Clay %.0f · Nutrients %.0f
 RESOURCE_CLAY,Clay deposit
 RESOURCE_PROTEIN,Nutrient deposit
+RESOURCE_SEED,Buried seeds
 RESOURCE_DETAILS,Material remaining: %.1f
+RESOURCE_SEED_HELP,Foragers carry these seeds to storage once the soil opens. The supply is finite.
 RESOURCE_CLAY_HELP,A mining chamber sends ants along opened passages to gather clay. Stored clay is used to line excavations and adds up to 20% digging speed while supplies last.
 RESOURCE_PROTEIN_HELP,A mining chamber sends ants along opened passages to gather nutrients. A processing chamber turns these raw nutrients into protein food.
 MINE_ROOM,Mining chamber
@@ -352,6 +354,12 @@ START_PLACEMENT,Place room
 BUILD_ROOM_COST,Build cost: %d fungus
 DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. No fungus is spent until you confirm."
 DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
+ROOT_HOLLOW,Root hollow
+ROOT_HOLLOW_HINT,Cracked soil
+ROOT_HOLLOW_DRAFT,Confirm to dig toward the crack.
+ROOT_HOLLOW_HELP,Foragers bring the seeds from this natural hollow back to storage.
+ROOT_HOLLOW_PLACEMENT,Tap the crack under the root while in Build to plan a passage.
+ROOT_HOLLOW_STOCK,Seeds remaining: %.1f
 DRAFT_CANCELLED,Draft cancelled. No fungus was spent.
 CASTE_MINER,Miner
 CASTE_MINER_HELP,Stone specialist. Slowly chips through rock after reaching the work front. Other ants can help with soil.

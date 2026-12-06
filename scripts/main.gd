@@ -626,6 +626,15 @@ func handle_map_tap(point: Vector2) -> void:
 	if active_tab == "build" and remove_mode and Rect2(85, 345, 310, 150).has_point(point):
 		show_notice("ROYAL_PROTECTED")
 		return
+	if active_tab == "build" and not remove_mode and not connect_mode and selected_room in ["", Colony.ROOT_HOLLOW] and colony.root_hollow_hint_visible():
+		var offset := point - Colony.ROOT_HOLLOW_CENTER
+		var on_crack := offset.length() <= maxf(24, 18.0 / world_view.view_zoom())
+		var on_caption := world_view.view_zoom() >= 0.7 and Rect2(-72, 10, 96, 22).has_point(offset)
+		if on_crack or on_caption:
+			selected_room = Colony.ROOT_HOLLOW
+			build_source = -2
+			update_placement_preview(Colony.ROOT_HOLLOW_CENTER)
+			return
 	if active_tab == "build" and selected_room != "" and Rect2(85, 345, 310, 150).has_point(point):
 		build_source = -1
 		clear_placement_preview()
@@ -717,9 +726,11 @@ func update_placement_preview(point: Vector2) -> void:
 	if selected_room == "" or active_tab != "build" or not map_input_allowed():
 		clear_placement_preview()
 		return
+	if selected_room == Colony.ROOT_HOLLOW:
+		point = Colony.ROOT_HOLLOW_CENTER
 	var error := colony.placement_error(selected_room, point, build_source)
 	placement_preview = {"kind": selected_room, "center": point, "valid": error == "", "error": error, "source": colony.placement_source(selected_room, point, build_source), "path": colony.placement_path(selected_room, point, build_source), "wallet": colony.fungus, "miners": colony.can_excavate_rock()}
-	show_notice("DRAFT_READY" if error == "" else "PLACE_ERROR_"+error.to_upper())
+	show_notice(("ROOT_HOLLOW_DRAFT" if selected_room == Colony.ROOT_HOLLOW else "DRAFT_READY") if error == "" else "PLACE_ERROR_" + error.to_upper())
 	refresh_placement_controls()
 	world_view.queue_redraw()
 
@@ -736,6 +747,8 @@ func confirm_placement() -> bool:
 		show_notice("SITE_ACCESS")
 		return false
 	world_view.cancel_gesture()
+	if selected_room == Colony.ROOT_HOLLOW:
+		selected_room = ""
 	clear_placement_preview()
 	build_source = -2
 	show_notice("PLAN_ADDED")
@@ -744,6 +757,8 @@ func confirm_placement() -> bool:
 
 func cancel_placement() -> void:
 	world_view.cancel_gesture()
+	if selected_room == Colony.ROOT_HOLLOW:
+		selected_room = ""
 	clear_placement_preview()
 	show_notice("DRAFT_CANCELLED")
 
@@ -1052,6 +1067,8 @@ func refresh_inspector() -> void:
 					body += "\n" + tr("FARM_DETAILS") % colony.fungus
 				if room.kind == "MINE_ROOM":
 					body += "\n" + tr("MINE_STOCK") % [colony.clay_stock, colony.raw_protein, colony.lining_spent]
+				if room.kind == Colony.ROOT_HOLLOW and room.progress >= 1.0:
+					body += "\n" + tr("ROOT_HOLLOW_STOCK") % float(colony.resource_at(Colony.ROOT_SEED_CACHE_ID).get("remaining", 0.0))
 	if title == "":
 		title = tr("INSPECT_TITLE")
 		body = tr("INSPECT_GONE")

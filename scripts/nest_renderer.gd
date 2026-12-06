@@ -458,10 +458,24 @@ func draw_clay_piece(point: Vector2, radius: float, alpha: float = 1.0) -> void:
 	draw_rect(Rect2(center - Vector2(spread - 1, spread - 1), Vector2(spread - 1, 1)), Color("ccb992", alpha))
 
 func draw_resource_patches() -> void:
+	var visible := visible_world_rect()
+	var hollow: Vector2 = Colony.ROOT_HOLLOW_CENTER
+	if room_in_view(hollow, visible) and colony.root_hollow_hint_visible():
+		var crack := PackedVector2Array([hollow + Vector2(-14, 2), hollow + Vector2(-8, -3), hollow + Vector2(-2, -3), hollow + Vector2(2, 2), hollow + Vector2(9, 2), hollow + Vector2(14, -2)])
+		draw_polyline(crack, Color("51371f"), 4, false)
+		draw_polyline(crack, Color("aa8757"), 1, false)
+		draw_line(crack[3], hollow + Vector2(1, 7), Color("51371f"), 2, false)
+		if view_zoom() >= 0.7:
+			var caption_size := 17 if controller.interface_preferences.large_text else 15
+			draw_map_caption(hollow + Vector2(-24, 27), tr("ROOT_HOLLOW_HINT"), caption_size)
 	for patch in colony.resource_patches:
 		var point := Vector2(float(patch.x), float(patch.y))
 		var discovered: bool = patch.get("discovered", false)
 		var remaining := maxf(0, float(patch.remaining))
+		if int(patch.id) == Colony.ROOT_SEED_CACHE_ID:
+			if discovered and room_in_view(point, visible):
+				draw_plant_heap(point, Colony.PLANT_FOOD_KINDS.find("seed"), remaining, 9)
+			continue
 		var clay: bool = patch.kind == "clay"
 		if not discovered:
 			# An unexposed clay seam is a quiet geological trace. Food caches

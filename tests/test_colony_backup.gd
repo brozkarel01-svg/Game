@@ -55,7 +55,7 @@ func _initialize() -> void:
 		result = Backup.decode(invalid)
 		check(not result.ok and result.error == "BACKUP_INVALID", "Malformed JSON accepted")
 	var future := original.snapshot(false)
-	future.version = 20
+	future.version = Colony.SAVE_VERSION + 1
 	result = Backup.decode(encode(future))
 	check(not result.ok and result.error == "BACKUP_UNSUPPORTED", "Future format was not identified")
 	result = Backup.decode("ě".repeat(Backup.MAX_BYTES / 2 + 1))

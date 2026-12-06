@@ -223,9 +223,9 @@ func _mining_branch(colony: Colony, agent: Dictionary) -> Dictionary:
 	# ancestor chamber; it never creates a straight walk through intact soil.
 	var slot := int(agent.slot)
 	var resource_id := int(agent.get("resource_id", -1))
-	var branch := MINING_BRANCH_BASE + maxi(0, resource_id) * 128 + maxi(0, slot)
+	var branch := MINING_BRANCH_BASE + maxi(0, resource_id) * (Colony.MAX_ROOM_ID + 1) + slot + 1
 	if not _paths.has(branch) or int(_mining_revisions.get(branch, -1)) != _topology_revision:
-		var entry := colony.room_access_path(slot)
+		var entry := colony.mining_origin_path(agent)
 		var route := entry.duplicate()
 		var trip := colony.mining_route(agent)
 		for position_ in trip:
