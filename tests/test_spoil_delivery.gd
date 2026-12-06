@@ -1,11 +1,11 @@
 extends SceneTree
 
-func _initialize() -> void:
+func verify_hauling(workers: int) -> void:
 	var colony := Colony.new()
 	colony.chamber_ready = true
 	colony.founding_elapsed = Colony.FOUNDING_DURATION
 	colony.founding_progress = 1.0
-	colony.workers = 8
+	colony.workers = workers
 	colony.sync_agents()
 	colony.set_work_priority("foraging", 0)
 	assert(colony.plan_room("PANTRY_ROOM", 0))
@@ -16,7 +16,9 @@ func _initialize() -> void:
 	var crossed_mouth := false
 	var saved_trip := false
 	var delta := 1.0 / 30.0
-	for frame in 3600:
+	for frame in 5400:
+		# Keep the solo case solo so the same digger must resume digging.
+		colony.lay_clock = 0.0
 		var before := colony.mound_volume()
 		var waiting_at_pile: Array[int] = []
 		for agent in colony.agents:
@@ -47,7 +49,12 @@ func _initialize() -> void:
 				saved_trip = true
 		if colony.completed("PANTRY_ROOM") == 1 and is_equal_approx(colony.excavated_volume(), colony.mound_volume()):
 			break
-	assert(loaded and crossed_mouth and saved_trip and deliveries >= 2, "A new room did not send repeated, saveable soil trips through the opening")
+	assert(loaded and crossed_mouth and saved_trip and deliveries >= 4, "A new room did not send at least four saveable soil trips through the opening")
 	assert(is_equal_approx(colony.mound_volume() - initial, Colony.room_volume("PANTRY_ROOM")), "Room soil was lost or counted twice")
-	print("PASS: visible soil transport, arrival-based mound growth, repeated trips and mid-trip restore")
+	assert(colony.completed("PANTRY_ROOM") == 1 and colony.workers == workers)
+
+func _initialize() -> void:
+	verify_hauling(8)
+	verify_hauling(1)
+	print("PASS: more visible soil trips, arrival-based mound growth, solo excavation and mid-trip restore")
 	quit()

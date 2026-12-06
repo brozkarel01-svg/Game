@@ -137,7 +137,7 @@ var delivered := 0.0
 # Excavation remains on the surface after a room is cancelled or backfilled.
 var retired_excavation := 0.0
 var spoil_pending := 0.0
-const SPOIL_BATCH := 0.48
+const SPOIL_BATCH := 0.24
 const SPOIL_PILE := Vector2(322, 261)
 var lost_workers := 0
 var attacked_cycle := -1

@@ -51,7 +51,7 @@ func _initialize() -> void:
 	assert(same_state(restored.snapshot(), c.snapshot()))
 	assert(is_equal_approx(restored.excavated_volume(), c.excavated_volume()))
 	# Loaded workers pause excavation while carrying soil to the surface.
-	for i in 720:
+	for i in 1200:
 		c.advance(Sim.STEP)
 		restored.advance(Sim.STEP)
 		if c.completed("LIVING_ROOM") == 1:
