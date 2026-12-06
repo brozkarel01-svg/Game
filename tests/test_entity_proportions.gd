@@ -66,6 +66,15 @@ func _initialize() -> void:
 	var royal_art := NestArt.royal_outline(NestRenderer.ROYAL_ART_SCALE)
 	check(royal_art[0].x > royal[0].x and NestRenderer.PASSAGE_RADIUS < 8.5 and NestRenderer.ENTRANCE_RADIUS < 12.0,
 		"The royal chamber and passages lost their intended visual proportions")
+	var entrance_route := NestArt.founding_tunnel()
+	var mouth := NestArt.SURFACE_OPENING
+	check(entrance_route[0] == mouth and NestArt.surface_tunnel()[-1] == mouth and mouth.y == MapLayout.GROUND_Y,
+		"The excavated opening and the shared worker route do not meet at the ground surface")
+	var near_mouth := NestArt.point_along(entrance_route, 0.07) - mouth
+	check(near_mouth.y > 10.0 and absf(near_mouth.x) < near_mouth.y * 0.33, "The shaft opens diagonally across the surface")
+	var entrance_floor := TunnelArt.floor_outline(entrance_route, NestRenderer.ENTRANCE_RADIUS, 17)
+	for fraction in [0.025, 0.05, 0.07, 0.12, 0.2]:
+		check(Geometry2D.is_point_in_polygon(NestArt.point_along(entrance_route, fraction), entrance_floor), "The entrance and its bend separate from the walking route")
 	for point in royal_art:
 		check(((point - MapLayout.ROYAL_CENTER) / MapLayout.ROYAL_ENVELOPE).length_squared() < 1.0,
 			"The enlarged royal chamber leaves its reserved footprint")

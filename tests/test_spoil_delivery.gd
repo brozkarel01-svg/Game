@@ -13,6 +13,7 @@ func _initialize() -> void:
 	var initial := colony.mound_volume()
 	var deliveries := 0
 	var loaded := false
+	var crossed_mouth := false
 	var saved_trip := false
 	var delta := 1.0 / 30.0
 	for frame in 3600:
@@ -36,6 +37,7 @@ func _initialize() -> void:
 			var pose: Dictionary = motion.poses[int(agent.id)]
 			assert(pose.cargo and pose.cargo_kind == "soil" and not pose.working, "A travelling carrier has no soil or still digs")
 			loaded = loaded or Vector2(pose.position).y > MapLayout.GROUND_Y
+			crossed_mouth = crossed_mouth or Vector2(pose.position).distance_to(NestArt.SURFACE_OPENING) < 3.0
 			if not saved_trip and agent.travel > 0.15 and agent.travel < 0.8:
 				var backup := ColonyBackup.decode(ColonyBackup.encode(colony, true, 0.0))
 				assert(backup.ok)
@@ -45,7 +47,7 @@ func _initialize() -> void:
 				saved_trip = true
 		if colony.completed("PANTRY_ROOM") == 1 and is_equal_approx(colony.excavated_volume(), colony.mound_volume()):
 			break
-	assert(loaded and saved_trip and deliveries >= 2, "A new room did not send repeated, saveable soil trips")
+	assert(loaded and crossed_mouth and saved_trip and deliveries >= 2, "A new room did not send repeated, saveable soil trips through the opening")
 	assert(is_equal_approx(colony.mound_volume() - initial, Colony.room_volume("PANTRY_ROOM")), "Room soil was lost or counted twice")
 	print("PASS: visible soil transport, arrival-based mound growth, repeated trips and mid-trip restore")
 	quit()

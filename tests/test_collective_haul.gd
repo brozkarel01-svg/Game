@@ -30,6 +30,31 @@ func checkpoint(c: Colony, label_: String) -> Colony:
 	if not c.carcass_haul.is_empty():
 		check(loaded.haul_position().distance_to(c.haul_position()) < 0.001,"Reload moved a shared carcass during "+label_)
 	return loaded
+
+func check_previous_entrance(c: Colony) -> void:
+	var route := c.haul_path()
+	var start := Colony._haul_surface_start(route, NestArt.surface_tunnel())
+	assert(start >= 1)
+	var old_route := route.slice(0, start)
+	old_route.append_array(NestArt.legacy_surface_tunnel())
+	old_route.append(route[-1])
+	var data := c.snapshot(false)
+	data.carcass_haul.path = Colony._save_path(old_route)
+	var path := "user://old-haul-entrance.json"
+	assert(Colony.write_snapshot_file(path, JSON.stringify(data)) == OK)
+	var restored := Colony.new()
+	check(restored.load_game(path),"An active haul from the previous entrance could not be loaded")
+	if restored.carcass_haul.is_empty():
+		return
+	check(restored.haul_path() == route and restored.carcass_haul.ids == c.carcass_haul.ids, "The old haul did not reconnect to the new entrance")
+	check(is_equal_approx(restored.carcass_haul.progress, c.carcass_haul.progress), "The entrance update lost saved hauling progress")
+	for i in c.agents.size():
+		check(is_equal_approx(restored.agents[i].travel, c.agents[i].travel), "The entrance update moved the saved escorts relative to the load")
+	checkpoint(restored,"converted entrance route")
+	data.carcass_haul.path[start][0] += 3.0
+	assert(Colony.write_snapshot_file(path, JSON.stringify(data)) == OK)
+	check(not Colony.new().load_game(path), "A modified old haul route bypassed validation")
+
 func lone_worker_recovers() -> void:
 	var c := fixture()
 	c.workers = 1
@@ -145,6 +170,7 @@ func _initialize() -> void:
 			last_body = body
 			if current < 0.65 and current > 0.3 and not saved_midway:
 				checkpoint(c,"moving whole spider")
+				check_previous_entrance(c)
 				saved_midway = true
 		else:
 			break

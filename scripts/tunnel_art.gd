@@ -9,6 +9,7 @@ const SAMPLE_STEP := 3.5
 const WALL_COLOR := Color("c4a071")
 const TUNNEL_WALL_COLOR := Color("977b56")
 const FLOOR_COLOR := Color("ac8f68")
+const OPENING_SHADE := Color("35281c")
 
 static func draw(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
 	draw_outer(canvas, path, radius, seed, progress)
@@ -21,14 +22,14 @@ static func draw(canvas: CanvasItem, path: PackedVector2Array, radius: float = 1
 static func draw_outer(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
 	var visible := _visible_geometry(path, radius, seed, progress)
 	if not visible.is_empty():
-		_draw_strip(canvas, visible.outer, visible.samples.size(), visible.partial, TUNNEL_WALL_COLOR, TUNNEL_WALL_COLOR)
+		_draw_strip(canvas, visible.outer, visible.samples.size(), visible.partial, TUNNEL_WALL_COLOR)
 
 static func draw_floor(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
 	var visible := _visible_geometry(path, radius, seed, progress)
 	if not visible.is_empty():
 		# Indexed triangles remain valid where an inner bank doubles back at a
 		# tight bend; a polygon triangulator would fold that bank.
-		_draw_strip(canvas, visible.floor, visible.samples.size(), visible.partial, FLOOR_COLOR, FLOOR_COLOR)
+		_draw_strip(canvas, visible.floor, visible.samples.size(), visible.partial, FLOOR_COLOR, path[0] == NestArt.SURFACE_OPENING)
 
 static func draw_details(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0, openings: Array = [], visible_rect: Rect2 = Rect2()) -> void:
 	var visible := _visible_geometry(path, radius, seed, progress)
@@ -37,12 +38,13 @@ static func draw_details(canvas: CanvasItem, path: PackedVector2Array, radius: f
 	var samples: Array = visible.samples
 	var end: float = visible.end
 	var floor_shape: PackedVector2Array = visible.floor
+	var first_detail := 22.0 if path[0] == NestArt.SURFACE_OPENING else 6.0
 	# Wall chips and severed roots belong only on exposed soil. Their old
 	# positions inside a connecting chamber looked like a second door frame.
 	for i in range(1, samples.size() - 1):
 		var sample: Dictionary = samples[i]
 		var d: float = sample.distance
-		if d < 6 or d > end - 9:
+		if d < first_detail or d > end - 9:
 			continue
 		var p: Vector2 = sample.point
 		if visible_rect.has_area() and not visible_rect.has_point(p):
@@ -108,10 +110,10 @@ static func _visible_geometry(path: PackedVector2Array, radius: float, seed: int
 	data.visible = visible
 	return visible
 
-static func _draw_strip(canvas: CanvasItem, polygon: PackedVector2Array, count: int, partial: bool, top_color: Color, bottom_color: Color) -> void:
+static func _draw_strip(canvas: CanvasItem, polygon: PackedVector2Array, count: int, partial: bool, color: Color, shade_entrance: bool = false) -> void:
 	var colors := PackedColorArray()
-	for i in polygon.size():
-		colors.append(top_color if i < count else bottom_color)
+	for point in polygon:
+		colors.append(OPENING_SHADE.lerp(color, smoothstep(0.0, 29.0, point.y - MapLayout.GROUND_Y)) if shade_entrance else color)
 	var indices := PackedInt32Array()
 	for i in count - 1:
 		var low := polygon.size() - 1 - i
@@ -161,6 +163,8 @@ static func _position(path: PackedVector2Array, distance: float) -> Vector2:
 
 static func _section(path: PackedVector2Array, distance: float, total: float, radius: float, seed: int) -> Dictionary:
 	var point := _position(path, distance)
+	if path[0] == NestArt.SURFACE_OPENING:
+		radius *= lerpf(0.82, 1.0, smoothstep(0.0, 32.0, distance))
 	var tangent := (_position(path, minf(total, distance + 4)) - _position(path, maxf(0.0, distance - 4))).normalized()
 	if tangent.is_zero_approx():
 		tangent = Vector2.DOWN

@@ -71,18 +71,32 @@ static func tint(kind: String) -> Color:
 # the same curved cavities. Cached baked curves remain stable as digging grows.
 const SURFACE_OPENING := Vector2(340, MapLayout.GROUND_Y)
 static var _surface_path := PackedVector2Array()
+static var _legacy_surface_path := PackedVector2Array()
 static var _room_paths: Dictionary = {}
 
 static func surface_tunnel() -> PackedVector2Array:
 	if _surface_path.is_empty():
-		var curve := Curve2D.new()
-		curve.bake_interval = 5.0
-		curve.add_point(Vector2(350, 391), Vector2.ZERO, Vector2(23, -12))
-		curve.add_point(Vector2(387, 361), Vector2(0, 17), Vector2(0, -17))
-		curve.add_point(Vector2(371, 313), Vector2(10, 15), Vector2(-10, -15))
-		curve.add_point(Vector2(340, 269), Vector2(9, 14), Vector2.ZERO)
-		_surface_path = curve.get_baked_points()
+		_surface_path = _surface_curve(false)
 	return _surface_path
+
+static func legacy_surface_tunnel() -> PackedVector2Array:
+	if _legacy_surface_path.is_empty():
+		_legacy_surface_path = _surface_curve(true)
+	return _legacy_surface_path
+
+static func _surface_curve(legacy: bool) -> PackedVector2Array:
+	var curve := Curve2D.new()
+	curve.bake_interval = 5.0
+	curve.add_point(Vector2(350, 391), Vector2.ZERO, Vector2(23, -12))
+	curve.add_point(Vector2(387, 361), Vector2(0, 17), Vector2(0, -17))
+	curve.add_point(Vector2(371, 313), Vector2(10, 15), Vector2(-10, -15))
+	if legacy:
+		# Active hauling saved the baked points of this route.
+		curve.add_point(Vector2(340, 269), Vector2(9, 14), Vector2.ZERO)
+	else:
+		curve.add_point(Vector2(344, 289), Vector2(6, 9), Vector2(-4, -6))
+		curve.add_point(SURFACE_OPENING, Vector2(0, 8), Vector2.ZERO)
+	return curve.get_baked_points()
 
 static func room_tunnel(center: Vector2) -> PackedVector2Array:
 	var slot := MapLayout.slot_at_center(center)

@@ -839,7 +839,7 @@ func draw_surface_opening() -> void:
 	draw_colored_polygon(lip, Color("916e47"))
 	draw_texture(NEST_ENTRANCE, mouth - Vector2(12, 3))
 	var opening := PackedVector2Array([mouth + Vector2(-7, 0), mouth + Vector2(-3, -1), mouth + Vector2(4, -1), mouth + Vector2(7, 1), mouth + Vector2(5, 5), mouth + Vector2(-5, 5)])
-	draw_colored_polygon(opening, Color("35281c"))
+	draw_colored_polygon(opening, TunnelArt.OPENING_SHADE)
 
 func draw_royal_chamber() -> void:
 	var growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0
@@ -876,8 +876,11 @@ func draw_queen() -> void:
 	if phase == "tunnel":
 		var fraction := colony.founding_tunnel_progress(time)
 		var face := NestArt.point_along(route, fraction)
-		var heading := (NestArt.point_along(route, minf(fraction + 0.006, 1)) - NestArt.point_along(route, maxf(0, fraction - 0.006))).normalized()
-		var position_ := face - heading * QUEEN_MOUTH_REACH + heading * sin(visual_time() * 18) * 0.8
+		var length := Colony._path_length_static(route)
+		var body_distance := fraction * length - QUEEN_MOUTH_REACH
+		var body := NestArt.point_along(route, body_distance / length) if body_distance >= 0 else first + entry_heading * body_distance
+		var heading := (face - body).normalized()
+		var position_ := body + heading * sin(visual_time() * 18) * 0.8
 		ant(position_, QUEEN_SCALE, heading.angle(), true, true, 0, false, fmod(visual_time() * 1.5, 1) > 0.75)
 		draw_founding_dust(face)
 		return

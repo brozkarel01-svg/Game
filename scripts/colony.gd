@@ -2756,15 +2756,11 @@ static func _valid_haul_data(data: Dictionary, floors: Dictionary) -> bool:
 	if not processor or not haul.ids is Array or haul.ids.size() > HAUL_TEAM_SIZE or haul.ids.size() != hauling_agents.size() or not _valid_path_points(haul.path) or haul.path.size() > 4096:
 		return false
 	var path := _pack_path(haul.path)
-	var surface := NestArt.surface_tunnel()
-	var surface_start := path.size()-surface.size()-1
+	var surface_start := _haul_surface_start(path, NestArt.surface_tunnel())
+	if surface_start < 0:
+		surface_start = _haul_surface_start(path, NestArt.legacy_surface_tunnel())
 	if surface_start < 1 or path[0].distance_to(MapLayout.position_for(int(haul.slot),data.rooms)) > 0.01 or path[-1].distance_to(Vector2(data.carcass_x,data.carcass_y)) > 0.01 or _path_length_static(path) > 10000:
 		return false
-	if path[surface_start-1].distance_to(MapLayout.HUB) > 0.01:
-		return false
-	for index in surface.size():
-		if path[surface_start+index].distance_to(surface[index]) > 0.01:
-			return false
 	# A new shortcut may have changed the current best route; the saved old
 	# route is accepted only while every underground point is still open floor.
 	for index in range(1,surface_start):
@@ -2794,6 +2790,15 @@ static func _valid_haul_data(data: Dictionary, floors: Dictionary) -> bool:
 		if not found:
 			return false
 	return haul.phase != "moving" or pulling >= HAUL_MIN_ANTS
+
+static func _haul_surface_start(path: PackedVector2Array, surface: PackedVector2Array) -> int:
+	var start := path.size() - surface.size() - 1
+	if start < 1 or path[start - 1].distance_to(MapLayout.HUB) > 0.01:
+		return -1
+	for index in surface.size():
+		if path[start + index].distance_to(surface[index]) > 0.01:
+			return -1
+	return start
 
 static func _path_length_static(path: PackedVector2Array) -> float:
 	var distance := 0.0
@@ -3441,7 +3446,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		carcass_haul.serial = int(carcass_haul.serial)
 		# Geometry is a packed 32-bit Vector2 route. Normalize JSON's parsed
 		# 64-bit decimals back to that geometry so checkpoints remain exact.
-		carcass_haul.path = _save_path(_pack_path(carcass_haul.path))
+		var haul_route := _pack_path(carcass_haul.path)
+		var legacy_start := _haul_surface_start(haul_route, NestArt.legacy_surface_tunnel())
+		if legacy_start >= 1:
+			var endpoint := haul_route[-1]
+			haul_route.resize(legacy_start)
+			haul_route.append_array(NestArt.surface_tunnel())
+			haul_route.append(endpoint)
+		carcass_haul.path = _save_path(haul_route)
 		for index in carcass_haul.ids.size():
 			carcass_haul.ids[index] = int(carcass_haul.ids[index])
 	carcasses_delivered = int(data.carcasses_delivered)
