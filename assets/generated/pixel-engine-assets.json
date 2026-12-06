@@ -5,8 +5,8 @@
     "label": "Pixel Engine priority forage marker"
   },
   "nest_entrance": {
-    "job_id": "0edc4831-83fb-4237-8450-e09a4d67a316",
-    "sha12": "cee17817d5ae",
-    "label": "Pixel Engine ant burrow entrance (pixel_engine_nest_entrance.png)"
+    "job_id": "e44fabd9-a2ed-4c7f-a4fa-70e40d05c39c",
+    "sha12": "8a1c4f7c16c9",
+    "label": "Pixel Engine soil grains cropped for the flush nest entrance (pixel_engine_nest_entrance.png)"
   }
 }

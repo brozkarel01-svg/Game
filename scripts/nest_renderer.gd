@@ -204,6 +204,7 @@ func _draw() -> void:
 	_environment.scale = Vector2.ONE * view_zoom()
 	draw_mound()
 	draw_cavities()
+	draw_surface_opening()
 	draw_resource_patches()
 	draw_royal_chamber()
 	draw_rooms()
@@ -823,14 +824,22 @@ func draw_mound() -> void:
 			var point := Vector2(low_x + fmod(j * 31.7, span), 265 - fmod(j * 11.3, profile.z + 2)).round()
 			if Geometry2D.is_point_in_polygon(point, face):
 				draw_rect(Rect2(point, Vector2(2, 1 + j % 2)), Color("b69269") if j % 3 else Color("674e35"))
-	# The founding tunnel and queen retain the same clear entrance saddle.
-	draw_texture_rect(NEST_ENTRANCE, Rect2(329, 254, 24, 15), false, Color("d7c6a9"))
 	for agent in colony.agents:
 		if agent.phase == "spoil" and agent.travel >= 1.0 and agent.timer < 1.0:
 			var fall := 1.0 - float(agent.timer)
 			for j in 3:
 				var point := Colony.SPOIL_PILE + Vector2(-4 - j * 2, -3 + fall * (5 + j))
 				draw_rect(Rect2(point.round(), Vector2(2, 2)), Color("d8bc8e", 1 - fall * 0.5))
+
+func draw_surface_opening() -> void:
+	if not colony.chamber_ready and colony.founding_tunnel_progress(visual_founding_time()) <= 0:
+		return
+	var mouth := NestArt.SURFACE_OPENING
+	var lip := PackedVector2Array([mouth + Vector2(-10, 0), mouth + Vector2(-8, -2), mouth + Vector2(-4, -2), mouth + Vector2(-2, -3), mouth + Vector2(4, -2), mouth + Vector2(8, -1), mouth + Vector2(10, 2), mouth + Vector2(6, 5), mouth + Vector2(-7, 4)])
+	draw_colored_polygon(lip, Color("916e47"))
+	draw_texture(NEST_ENTRANCE, mouth - Vector2(12, 3))
+	var opening := PackedVector2Array([mouth + Vector2(-7, 0), mouth + Vector2(-3, -1), mouth + Vector2(4, -1), mouth + Vector2(7, 1), mouth + Vector2(5, 5), mouth + Vector2(-5, 5)])
+	draw_colored_polygon(opening, Color("35281c"))
 
 func draw_royal_chamber() -> void:
 	var growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0

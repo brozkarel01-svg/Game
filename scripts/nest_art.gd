@@ -69,6 +69,7 @@ static func tint(kind: String) -> Color:
 
 # Shared centre lines keep walking ants and the exposed excavation face inside
 # the same curved cavities. Cached baked curves remain stable as digging grows.
+const SURFACE_OPENING := Vector2(340, MapLayout.GROUND_Y)
 static var _surface_path := PackedVector2Array()
 static var _room_paths: Dictionary = {}
 

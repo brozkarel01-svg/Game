@@ -58,8 +58,8 @@ func verify_actual_assets() -> void:
 		check(marker.get_image().detect_alpha() != Image.ALPHA_NONE,"Source marker lost its transparent cutout")
 		check(marker == NestRenderer.priority_marker(),"Source marker texture is recreated during redraw")
 	var entrance := NestRenderer.NEST_ENTRANCE.get_image()
-	check(entrance.get_size() == Vector2i(32, 24) and entrance.detect_alpha() == Image.ALPHA_BIT,
-		"Pixel Engine entrance lost its native dimensions or transparent pixel edges")
+	check(entrance.get_size() == Vector2i(24, 6) and entrance.detect_alpha() == Image.ALPHA_BIT and entrance.get_region(Rect2i(10, 0, 4, 6)).is_invisible(),
+		"Entrance grains block the open center or lost their transparent pixel edges")
 	check(PixelAnt.has_action("worker","dig"),"The actual SpriteCook digging sheet is missing or invalid")
 	if not PixelAnt.has_action("worker","dig"):
 		return
