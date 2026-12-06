@@ -13,7 +13,7 @@ const CASTE_COSTS := {"worker": 2.0, "nurse": 3.0, "soldier": 4.0, "digger": 3.0
 const CASTE_DURATIONS := {"worker": [8.0, 12.0, 10.0], "nurse": [8.0, 12.0, 11.0], "soldier": [8.0, 15.0, 14.0], "digger": [8.0, 13.0, 11.0], "carrier": [8.0, 12.0, 12.0], "miner": [8.0, 15.0, 14.0]}
 var selected_brood_caste := "worker"
 const SAVE_PATH := "user://colony.json"
-const SAVE_VERSION := 20
+const SAVE_VERSION := 21
 const FOUNDING_APPROACH_DURATION := 3.0
 const FOUNDING_TUNNEL_DURATION := 9.0
 const FOUNDING_CHAMBER_DURATION := 8.0
@@ -132,6 +132,8 @@ var surface_food: float:
 			site.regrow_clock = SITE_REGROW_DELAY if site.remaining <= 0 else 0.0
 const MAX_FUNGUS := 9999
 const ROOM_FUNGUS_COSTS := {"NURSERY_ROOM":2,"PANTRY_ROOM":2,"LIVING_ROOM":3,"PROCESSING_ROOM":3,"VENTILATION_ROOM":3,"REFUSE_ROOM":2,"REARING_ROOM":4,"GUARD_ROOM":3,"MINE_ROOM":3,"FUNGUS_FARM":0}
+const ROOM_FOOD_COSTS := {"REFUSE_ROOM": 2.0, "PROCESSING_ROOM": 4.0, "VENTILATION_ROOM": 4.0, "GUARD_ROOM": 4.0, "REARING_ROOM": 6.0, "MINE_ROOM": 6.0}
+const ROOM_FOOD_PER_MINUTE := {"REFUSE_ROOM": 0.6, "PROCESSING_ROOM": 1.2, "VENTILATION_ROOM": 1.2, "GUARD_ROOM": 1.2, "REARING_ROOM": 1.8, "MINE_ROOM": 1.8}
 var fungus := 12
 var delivered := 0.0
 # Excavation remains on the surface after a room is cancelled or backfilled.
@@ -206,9 +208,11 @@ func rain_active() -> bool:
 	return age >= RAIN_WARNING and age < RAIN_WARNING + RAIN_DURATION
 
 func food_upkeep() -> float:
-	# Shared stores keep the extended population compatible with the woodland's
-	# finite recovery. The first playable colony retains its original balance.
-	return 0.018 + mini(workers,50)*0.004 + maxi(0,workers-50)*0.001
+	var room_food := 0.0
+	for room in rooms:
+		if room.progress >= 1.0 and not is_removing(room):
+			room_food += room_food_upkeep(room.kind)
+	return 0.018 + mini(workers, 50) * 0.004 + maxi(0, workers - 50) * 0.001 + room_food / 60.0
 
 func food_warning() -> bool:
 	return food < maxf(3.0, food_upkeep() * 45.0) or (surface_food < 2 and food < 20)
@@ -779,6 +783,19 @@ func can_excavate_rock() -> bool:
 func room_fungus_cost(kind: String) -> int:
 	return int(ROOM_FUNGUS_COSTS.get(kind,0))
 
+static func room_food_cost(kind: String) -> float:
+	return ROOM_FOOD_COSTS.get(kind, 0.0)
+
+static func room_food_upkeep(kind: String) -> float:
+	return ROOM_FOOD_PER_MINUTE.get(kind, 0.0)
+
+func _reserve_room_food(room: Dictionary) -> void:
+	var amount := room_food_cost(room.kind)
+	if amount > 0.0:
+		var reservation := {}
+		_consume_food(amount, reservation)
+		room["food_paid"] = reservation
+
 func placement_error(kind: String, point: Vector2, parent: int = -2) -> String:
 	if kind == ROOT_HOLLOW:
 		if point != ROOT_HOLLOW_CENTER or not root_hollow_hint_visible():
@@ -787,6 +804,8 @@ func placement_error(kind: String, point: Vector2, parent: int = -2) -> String:
 		return "kind"
 	if fungus < room_fungus_cost(kind):
 		return "fungus"
+	if food < room_food_cost(kind):
+		return "food"
 	if rooms.size() >= MAX_ROOMS:
 		return "limit"
 	if not is_finite(point.x) or not is_finite(point.y):
@@ -822,7 +841,9 @@ func plan_room_at(kind: String, point: Vector2, parent: int = -2) -> int:
 	while slot < MAX_ROOM_ID and not room_at(slot).is_empty():
 		slot += 1
 	var path := MapLayout.route_between(room_center(parent), point, rooms, [parent], can_excavate_rock())
-	rooms.append({"kind": kind, "slot": slot, "parent": parent, "x": point.x, "y": point.y, "path": _save_path(path), "progress": 0.0, "fungus_paid": room_fungus_cost(kind), "rock_cut": can_excavate_rock()})
+	var room := {"kind": kind, "slot": slot, "parent": parent, "x": point.x, "y": point.y, "path": _save_path(path), "progress": 0.0, "fungus_paid": room_fungus_cost(kind), "rock_cut": can_excavate_rock()}
+	_reserve_room_food(room)
+	rooms.append(room)
 	fungus -= room_fungus_cost(kind)
 	refresh_topology()
 	return slot
@@ -1095,7 +1116,13 @@ func request_removal(slot: int) -> bool:
 		if room.progress < 1.0:
 			# Unfinished plans have no room benefits or active storage destination.
 			retired_excavation += room.progress * room_volume(room.kind)
-			fungus = mini(MAX_FUNGUS, fungus + int(floor(float(room.get("fungus_paid",0)) * (1.0-float(room.progress)))))
+			var unfinished := 1.0 - float(room.progress)
+			fungus = mini(MAX_FUNGUS, fungus + floori(float(room.get("fungus_paid", 0)) * unfinished))
+			if room.has("food_paid"):
+				var reservation: Dictionary = room.food_paid
+				food += float(reservation.amount) * unfinished
+				protein_food += float(reservation.protein) * unfinished
+				_restore_plant_food(reservation.plants, unfinished)
 			_release_cancelled_diggers(slot)
 			rooms.remove_at(i)
 		else:
@@ -2125,11 +2152,15 @@ func tick_workers() -> void:
 func plan_room(kind: String, slot: int, parent: int = -2) -> bool:
 	if kind not in ROOM_TYPES or rooms.size() >= MAX_ROOMS or slot < 0 or slot >= MapLayout.SLOT_COUNT or not room_at(slot).is_empty():
 		return false
+	if food < room_food_cost(kind):
+		return false
 	if parent == -2:
 		parent = _choose_parent(slot)
 	if parent == -2 or not room_is_open(parent) or not MapLayout.can_connect(parent, slot):
 		return false
-	rooms.append({"kind": kind, "slot": slot, "parent": parent, "progress": 0.0, "rock_cut": false})
+	var room := {"kind": kind, "slot": slot, "parent": parent, "progress": 0.0, "rock_cut": false}
+	_reserve_room_food(room)
+	rooms.append(room)
 	refresh_topology()
 	return true
 
@@ -2527,6 +2558,8 @@ func tick() -> void:
 				var dug := _excavation_amount(STEP * available * condition_speed() / work_duration(), 1.0 - room.progress, volume)
 				var progress := minf(1.0, room.progress + dug)
 				completed_job = progress >= 1.0
+				if completed_job:
+					room.erase("food_paid")
 				spoil_pending += dug * volume
 				if spoil_pending >= SPOIL_BATCH or completed_job:
 					_load_spoil(progress)
@@ -2599,13 +2632,19 @@ func _deposit_plant_food(agent: Dictionary) -> void:
 	delivered += amount
 	agent.cargo -= amount
 
-func _consume_food(amount: float) -> void:
+func _consume_food(amount: float, reservation: Variant = null) -> void:
 	var consumed := minf(food, maxf(0.0, amount))
 	var protein_share := protein_food / maxf(food, 0.000001)
+	var plants: Dictionary = {}
 	if not plant_food.is_empty():
-		_take_plant_food(consumed * (1.0 - protein_share))
+		plants = _take_plant_food(consumed * (1.0 - protein_share))
 	food -= consumed
-	protein_food = clampf(protein_food - consumed * protein_share, 0.0, food)
+	var remaining_protein := clampf(protein_food - consumed * protein_share, 0.0, food)
+	if reservation != null:
+		reservation["amount"] = consumed
+		reservation["protein"] = protein_food - remaining_protein
+		reservation["plants"] = plants
+	protein_food = remaining_protein
 
 func plant_food_stocks() -> Dictionary:
 	var known := 0.0
@@ -2630,11 +2669,13 @@ func _take_plant_food(amount: float) -> Dictionary:
 
 func _refund_farming_food(agent: Dictionary) -> void:
 	food += float(agent.get("farming_input", 0))
-	var used: Dictionary = agent.get("farming_food", {})
-	for kind in used:
-		plant_food[kind] = float(plant_food.get(kind, 0.0)) + float(used[kind])
+	_restore_plant_food(agent.get("farming_food", {}))
 	agent.farming_input = 0.0
 	agent.erase("farming_food")
+
+func _restore_plant_food(used: Dictionary, fraction: float = 1.0) -> void:
+	for kind in used:
+		plant_food[kind] = float(plant_food.get(kind, 0.0)) + float(used[kind]) * fraction
 
 static func _valid_plant_food(stock: Variant, available: float) -> bool:
 	if not stock is Dictionary:
@@ -2646,6 +2687,16 @@ static func _valid_plant_food(stock: Variant, available: float) -> bool:
 			return false
 		known += amount
 	return known <= available + 0.000001
+
+static func _valid_room_food_payment(receipt: Variant, kind: String) -> bool:
+	if not receipt is Dictionary or not receipt.has_all(["amount", "protein", "plants"]):
+		return false
+	var amount := room_food_cost(kind)
+	if amount <= 0.0 or not receipt.amount is float or receipt.amount != amount:
+		return false
+	if not receipt.protein is float or not is_finite(receipt.protein) or receipt.protein < 0.0 or receipt.protein > amount:
+		return false
+	return _valid_plant_food(receipt.plants, amount - receipt.protein)
 
 func count_stage(stage: int) -> int:
 	var count := 0
@@ -3220,6 +3271,10 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				return false
 		var paid = room.get("fungus_paid",0.0)
 		if typeof(paid) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(paid)) or paid < 0 or paid != floor(paid) or paid > room_fungus_cost(room.kind):
+			return false
+		if data.version < 21:
+			room.erase("food_paid")
+		elif room.has("food_paid") and not _valid_room_food_payment(room.food_paid, room.kind):
 			return false
 		occupied.append(room.slot)
 	if not data.agents is Array or data.agents.size() > int(data.workers):

@@ -147,13 +147,14 @@ func run() -> void:
 	check(c.rooms[0].progress > 0, "Autonomous workers never began the off-center chamber")
 	scene.paused = true
 	c.rooms[0].progress = 1
-	for agent in c.agents:
-		agent.phase = "idle"
-		agent.slot = -1
-		agent.work_job = -1
-		agent.work_delay = 0
 	for role in Colony.WORK_ROLES:
 		c.set_work_priority(role, 0)
+	# Complete active soil trips before arranging the next placement fixture.
+	for i in 200:
+		c.tick_workers()
+		if not c.agents.any(func(agent): return agent.phase == "spoil"):
+			break
+	check(not c.agents.any(func(agent): return agent.phase == "spoil"), "Fixture still had an active soil carrier")
 	# The opposite side uses a real native touch after two horizontal drags.
 	await choose_room("MINE_ROOM")
 	for i in 2:

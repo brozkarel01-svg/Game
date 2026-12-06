@@ -88,6 +88,22 @@ func run() -> void:
 	await touch(screen(third),true); await touch(screen(third),false)
 	scene.select_tab("colony")
 	check(scene.placement_preview.is_empty() and not scene.confirm_placement_button.visible,"Changing tabs left an active draft")
+	scene.select_tab("build")
+	scene.choose_room(Colony.ROOM_TYPES.find("REARING_ROOM") + 1, false)
+	var reserves: float = scene.colony.food
+	scene.colony.food = 6.0
+	scene.update_placement_preview(third)
+	check(scene.placement_preview.valid and scene.build_catalog_button.text.contains("6 food")
+		and scene.build_catalog_button.text.contains("1.8"), "Draft price or upkeep was missing at the exact cost threshold")
+	scene.colony.food = 5.9
+	scene._process(0)
+	check(scene.placement_preview.error == "food" and scene.confirm_placement_button.disabled,
+		"A food drop did not invalidate the open draft")
+	scene.colony.food = reserves
+	scene._process(0)
+	check(scene.placement_preview.valid and not scene.confirm_placement_button.disabled,
+		"Replenishing food did not make the open draft affordable")
+	scene.select_tab("colony")
 	# The added sixth caste remains reachable inside the existing scroll area.
 	check(scene.colony.plan_room("REARING_ROOM",0),"Could not prepare specialist UI")
 	scene.colony.room_at(0).progress = 1

@@ -12,6 +12,13 @@ func settle() -> void:
 	for frame in 4:
 		await process_frame
 
+func expected_cost(kind: String) -> String:
+	var fungus := tr("COST_FUNGUS") % scene.colony.room_fungus_cost(kind)
+	var food := Colony.room_food_cost(kind)
+	if food <= 0.0:
+		return fungus
+	return tr("COST_ROOM_FOOD") % [fungus, food, Colony.room_food_upkeep(kind)]
+
 func check_reader(dialog: AcceptDialog, scroll: TouchScroll, action: Button) -> void:
 	var body: Label = scroll.get_child(0)
 	check(dialog.size.x <= 420 and dialog.size.y <= 620, "Chamber dialog %s expanded to %s" % [dialog.title, dialog.size])
@@ -39,6 +46,7 @@ func run() -> void:
 	scene.paused = true
 	scene.colony.chamber_ready = true
 	scene.colony.fungus = 100
+	scene.colony.food = scene.colony.food_capacity()
 	for index in Colony.ROOM_TYPES.size():
 		check(scene.colony.plan_room(Colony.ROOM_TYPES[index],index), "Could not prepare chamber inspector")
 		scene.colony.rooms[-1].progress = 1.0
@@ -60,10 +68,17 @@ func run() -> void:
 			await settle()
 			for kind in scene.build_catalog_cards:
 				var card: Button = scene.build_catalog_cards[kind]
+				var cost := expected_cost(kind)
+				var next_y := 0.0
+				var shows_cost := false
 				for child in card.get_children():
 					if child is Label:
+						shows_cost = shows_cost or child.text == cost
+						check(child.position.y >= next_y, "Catalog rows overlap for "+kind)
+						next_y = child.get_rect().end.y
 						check(child.get_visible_line_count() == child.get_line_count(), "Catalog hides a purpose line for "+kind)
 						check(child.get_rect().end.y <= card.size.y and child.get_rect().end.x <= card.size.x, "Catalog purpose escapes its card")
+				check(shows_cost, "Catalog price or upkeep is missing for "+kind)
 			scene._build_catalog_dialog.hide()
 			for index in Colony.ROOM_TYPES.size():
 				var kind: String = Colony.ROOM_TYPES[index]
@@ -73,6 +88,7 @@ func run() -> void:
 				await settle()
 				check(scene._build_info_dialog.dialog_text.contains(tr(kind+"_HELP")), "Build details lack purpose for "+kind)
 				check(scene._build_info_dialog.dialog_text.contains(tr("ROOM_PLACEMENT_TITLE")) and scene._build_info_dialog.dialog_text.contains(tr(kind+"_PLACEMENT")), "Build details lack placement for "+kind)
+				check(scene._build_info_dialog.dialog_text.contains(expected_cost(kind)), "Build details lack price or upkeep for "+kind)
 				check(scene._build_info_scroll.scroll_vertical == 0,"Reopening build details retained old scroll")
 				await check_reader(scene._build_info_dialog,scene._build_info_scroll,scene._build_info_dialog.get_ok_button())
 				scene._build_info_dialog.hide()

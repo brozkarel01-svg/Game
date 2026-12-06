@@ -297,17 +297,19 @@ GUIDE_TITLE,Field guide
 CURRENCY_BALANCE,Fungus: %d
 FUNGUS_CURRENCY,Fungus · building currency
 COST_FUNGUS,%d fungus
+COST_ROOM_FOOD,%s + %d food · %.1f food/min upkeep
 ROOM_WITH_COST,%s · %d fungus
 CURRENCY_DETAILS,"Stored fungus: %d
 
 Fungus pays for new chambers. Build a Fungus farm for 0 fungus, then let a worker turn 2 plant food into 1 fungus. A batch takes about 32 seconds at 1× in good conditions.
 
-Previewing costs nothing. Cancelling an unfinished plan returns the unused share of its cost; completed chambers give no refund."
+Previewing costs nothing. Cancelling an unfinished plan refunds the unused share of the fungus and food paid. Completed chambers give no refund."
 FUNGUS_FARM,Fungus farm
 FUNGUS_FARM_HELP,A gardener uses 2 plant food to grow 1 fungus for building. The farm costs 0 fungus but needs excavation and workers. Auto grows toward a reserve of 24 fungus.
 FARM_DETAILS,"Fungus stored: %d
 Use Handling or assign one worker here in Manual. Automatic farming targets 24 fungus and pauses when food is low. Each farm supports one gardener."
 PLACE_ERROR_FUNGUS,"Not enough fungus. Build a free Fungus farm and assign a gardener, or wait for the next harvest."
+PLACE_ERROR_FOOD,Not enough food to build this chamber.
 TASK_FARMING,Tending the fungus garden
 SUPPLIES_TITLE,Food and materials
 SUPPLIES_DETAILS,"Plant food: %.1f
@@ -331,7 +333,7 @@ SURFACE_DETAILS,Available: %.1f / %.1f plant food
 SURFACE_WAIT,This site is empty. Next growth: %s
 SURFACE_HARVEST_HELP,"Workers reserve a source and walk to it. Each pickup removes that amount here; food reaches the colony only after delivery. Choose Rest, Normal or Priority for future trips. Empty sources recover slowly."
 GUIDE_CONTROLS_TITLE,Explore and build
-GUIDE_CONTROLS,"Drag the map in any direction. Pinch or use − / + to zoom; Overview shows the woodland. Choose a chamber in Build to browse room cards with purpose and cost. Swipe anywhere in a list, or drag its scrollbar. Tap a card, then tap soil to draft it; drag the draft to adjust and Confirm build or Cancel. No fungus is spent until confirmation. Tap a finished chamber or Queen room first to choose its tunnel origin. Connect rooms also accepts Queen room. Pause to plan; Speed offers 1×, 2×, 4×, 8× and 16×. What next? explains the current goal and waiting conditions, with an action to inspect or resolve them."
+GUIDE_CONTROLS,"Drag the map in any direction. Pinch or use − / + to zoom; Overview shows the woodland. Choose a chamber in Build to browse room cards with purpose and cost. Swipe anywhere in a list, or drag its scrollbar. Tap a card, then tap soil to draft it; drag the draft to adjust and Confirm build or Cancel. You pay only when you confirm. Tap a finished chamber or Queen room first to choose its tunnel origin. Connect rooms also accepts Queen room. Pause to plan; Speed offers 1×, 2×, 4×, 8× and 16×. What next? explains the current goal and waiting conditions, with an action to inspect or resolve them."
 GUIDE_RESOURCES_TITLE,Read your supplies
 GUIDE_RESOURCES,"Tap Queen, Ants, Food or Fungus in the header for explanations. Food includes plant food and prepared protein. Raw nutrients from prey or underground deposits need a Processing chamber. Clay from underground deposits is spent on faster excavation. Fungus is a separate building currency."
 GUIDE_FUNGUS_TITLE,Grow your building currency
@@ -339,7 +341,7 @@ GUIDE_FUNGUS,"New colonies start with 12 fungus. Existing wallets are preserved 
 GUIDE_SURFACE_TITLE,Living surface sources
 GUIDE_SURFACE,"Seeds, leaves, berries and fallen fruit grow at six different locations. Tap a source to choose Rest, Normal or Priority. Rest skips new trips while the plant recovers; ants already travelling finish their deliveries. Priority sends new collectors here before Normal sources when stock is available. Foraging controls automatic collection; an ant manually assigned to a Food store may still collect when it is Off. Both follow source priorities, need free storage and shelter from predators. Watch edible pieces disappear as they are collected. Empty sources recover up to 8 units after about 5 minutes at 1×; speeding the game shortens that wait."
 GUIDE_ROOMS_TITLE,What each chamber does
-GUIDE_ROOMS,"Read each chamber’s purpose and cost when choosing what to build. A chamber starts working when excavation finishes. Drafts can be moved freely and cost nothing until confirmed. Tap a finished room to inspect its benefits and workers. The first Living chamber supports 50 adults, and four more raise housing to 150. Remove uses two taps; occupied mining routes and rooms that support children must be freed first."
+GUIDE_ROOMS,"Advanced chambers cost food as well as fungus. Food upkeep is listed per game minute. It starts when excavation finishes and stops when you queue removal. Cancelling an unfinished plan refunds the unused share of the food and fungus paid. Tap a finished room to inspect its benefits and workers. The first Living chamber supports 50 adults, and four more raise housing to 150. Remove uses two taps; occupied mining routes and rooms that support children must be freed first."
 GUIDE_CASTES_TITLE,Ants and brood
 GUIDE_CASTES,"Worker, Nurse, Soldier, Digger, Carrier and Miner belong to one colony. A completed Rearing hall unlocks specialist eggs. Diggers excavate soil faster; only adult Miners chip through solid rock. Carrier transports larger loads. Tap an ant to inspect its current work. Choose Follow ant in its details to watch its journey and current activity. Stop, drag or zoom the map to return to manual camera control."
 GUIDE_WORK_TITLE,Automatic or manual work
@@ -351,8 +353,8 @@ GUIDE_SAVING,"The game saves automatically and offers Save / Load. While away, t
 ROOM_DETAILS,Room details
 CONFIRM_PLACEMENT,Confirm build
 START_PLACEMENT,Place room
-BUILD_ROOM_COST,Build cost: %d fungus
-DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. No fungus is spent until you confirm."
+BUILD_ROOM_COST,Build: %s
+DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. You pay only when you confirm."
 DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
 ROOT_HOLLOW,Root hollow
 ROOT_HOLLOW_HINT,Cracked soil
@@ -360,7 +362,7 @@ ROOT_HOLLOW_DRAFT,Confirm to dig toward the crack.
 ROOT_HOLLOW_HELP,Foragers bring the seeds from this natural hollow back to storage.
 ROOT_HOLLOW_PLACEMENT,Tap the crack under the root while in Build to plan a passage.
 ROOT_HOLLOW_STOCK,Seeds remaining: %.1f
-DRAFT_CANCELLED,Draft cancelled. No fungus was spent.
+DRAFT_CANCELLED,Draft cancelled.
 CASTE_MINER,Miner
 CASTE_MINER_HELP,Stone specialist. Slowly chips through rock after reaching the work front. Other ants can help with soil.
 WAIT_MINER,Waiting for a Miner at the rock face.

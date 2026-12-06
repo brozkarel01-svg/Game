@@ -604,7 +604,11 @@ func _process(delta: float) -> void:
 		refresh_assignments()
 	if _quest_dialog.visible:
 		refresh_quests()
-	if not placement_preview.is_empty() and (placement_preview.get("wallet") != colony.fungus or placement_preview.get("miners") != colony.can_excavate_rock()):
+	if not placement_preview.is_empty() and (
+		placement_preview.wallet != colony.fungus
+		or placement_preview.affordable_food != (colony.food >= Colony.room_food_cost(selected_room))
+		or placement_preview.miners != colony.can_excavate_rock()
+	):
 		update_placement_preview(placement_preview.center)
 	refresh_placement_controls()
 	world_view.queue_redraw()
@@ -692,7 +696,6 @@ func handle_map_tap(point: Vector2) -> void:
 			return
 	elif active_tab == "build" and selected_room != "":
 		update_placement_preview(point)
-		show_notice("PLACE_ERROR_" + String(placement_preview.error).to_upper() if not placement_preview.valid else "DRAFT_READY")
 		return
 	for rock in EnvironmentArt.rocks():
 		var relative: Vector2 = (point - rock.center) / rock.radius
@@ -729,8 +732,18 @@ func update_placement_preview(point: Vector2) -> void:
 	if selected_room == Colony.ROOT_HOLLOW:
 		point = Colony.ROOT_HOLLOW_CENTER
 	var error := colony.placement_error(selected_room, point, build_source)
-	placement_preview = {"kind": selected_room, "center": point, "valid": error == "", "error": error, "source": colony.placement_source(selected_room, point, build_source), "path": colony.placement_path(selected_room, point, build_source), "wallet": colony.fungus, "miners": colony.can_excavate_rock()}
-	show_notice(("ROOT_HOLLOW_DRAFT" if selected_room == Colony.ROOT_HOLLOW else "DRAFT_READY") if error == "" else "PLACE_ERROR_" + error.to_upper())
+	placement_preview = {
+		"kind": selected_room, "center": point, "valid": error == "", "error": error,
+		"source": colony.placement_source(selected_room, point, build_source),
+		"path": colony.placement_path(selected_room, point, build_source),
+		"wallet": colony.fungus, "affordable_food": colony.food >= Colony.room_food_cost(selected_room),
+		"quote": room_cost_text(selected_room) if Colony.room_food_cost(selected_room) > 0 else "",
+		"miners": colony.can_excavate_rock(),
+	}
+	if error != "":
+		show_notice("PLACE_ERROR_" + error.to_upper())
+	else:
+		show_notice("ROOT_HOLLOW_DRAFT" if selected_room == Colony.ROOT_HOLLOW else "DRAFT_READY")
 	refresh_placement_controls()
 	world_view.queue_redraw()
 
@@ -740,7 +753,6 @@ func confirm_placement() -> bool:
 	var point: Vector2 = placement_preview.center
 	update_placement_preview(point)
 	if not placement_preview.valid:
-		show_notice("PLACE_ERROR_"+String(placement_preview.error).to_upper())
 		return false
 	var slot := colony.plan_room_at(selected_room,point,build_source)
 	if slot < 0:
@@ -773,6 +785,8 @@ func refresh_placement_controls() -> void:
 	room_info_button.visible = active_tab == "build" and not drafting and selected_room != ""
 	labels.BUILD_HINT.visible = active_tab == "build" and not drafting and selected_room == ""
 	build_catalog_button.text = tr("CONNECT_ROOMS") if connect_mode else tr("BUILD_SELECTED") % tr(selected_room) if selected_room != "" else tr("CHOOSE_CHAMBER")
+	if drafting and not placement_preview.quote.is_empty():
+		build_catalog_button.text = placement_preview.quote
 
 func clear_placement_preview() -> void:
 	placement_preview.clear()
@@ -808,10 +822,17 @@ func open_build_info() -> void:
 		return
 	world_view.cancel_gesture()
 	_build_info_dialog.title = tr(selected_room)
-	_build_info_dialog.dialog_text = room_help(selected_room)+"\n\n"+tr("BUILD_ROOM_COST") % colony.room_fungus_cost(selected_room)+"\n\n"+tr("DRAFT_INSTRUCTIONS")
+	_build_info_dialog.dialog_text = tr("BUILD_ROOM_COST") % room_cost_text(selected_room)+"\n\n"+room_help(selected_room)+"\n\n"+tr("DRAFT_INSTRUCTIONS")
 	_build_info_scroll.get_child(0).text = _build_info_dialog.dialog_text
 	_build_info_scroll.scroll_vertical = 0
 	_build_info_dialog.popup_centered(Vector2i(420,620))
+
+func room_cost_text(kind: String) -> String:
+	var fungus_cost := tr("COST_FUNGUS") % colony.room_fungus_cost(kind)
+	var food_cost := Colony.room_food_cost(kind)
+	if food_cost <= 0:
+		return fungus_cost
+	return tr("COST_ROOM_FOOD") % [fungus_cost, food_cost, Colony.room_food_upkeep(kind)]
 
 func room_help(kind: String, include_current: bool = true) -> String:
 	var explanation := tr(kind+"_HELP")
@@ -1828,7 +1849,7 @@ func build_guide_dialog() -> void:
 		explanation.text = tr("GUIDE_"+topic)
 		if topic == "ROOMS":
 			for kind in Colony.ROOM_TYPES:
-				explanation.text += "\n\n"+tr(kind)+" · "+tr("COST_FUNGUS") % colony.room_fungus_cost(kind)+"\n"+room_help(kind,false)
+				explanation.text += "\n\n"+tr(kind)+"\n"+room_cost_text(kind)+"\n"+room_help(kind,false)
 		if topic == "CASTES":
 			for kind in Colony.CASTES:
 				explanation.text += "\n\n"+tr("CASTE_"+kind.to_upper())+"\n"+tr("CASTE_"+kind.to_upper()+"_HELP")
@@ -2034,17 +2055,17 @@ func build_catalog_dialog() -> void:
 		cards.add_child(card)
 		build_catalog_cards[kind] = card
 		var title := quest_label(16,260)
-		title.position = Vector2(14,12)
+		title.position = Vector2(14,4)
 		title.text = tr(kind)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(title)
-		var cost := quest_label(13,90)
-		cost.position = Vector2(280,14)
-		cost.text = tr("COST_FUNGUS") % colony.room_fungus_cost(kind)
+		var cost := quest_label(13,340)
+		cost.position = Vector2(14,32)
+		cost.text = room_cost_text(kind)
 		cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(cost)
 		var description := quest_label(13,340)
-		description.position = Vector2(14,44)
+		description.position = Vector2(14,56)
 		description.size = Vector2(340,90)
 		description.text = tr(kind+"_HELP")
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE

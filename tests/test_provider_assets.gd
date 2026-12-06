@@ -108,7 +108,8 @@ func verify_real_work_arrival() -> void:
 	var approached := false
 	var worked := false
 	var delta := Colony.BASE_TEMPO/60.0
-	for frame in int(ceil(60.0/delta)):
+	for frame in int(ceil(120.0/delta)):
+		c.lay_clock = 0.0
 		c.advance(delta)
 		motion.update(c,c.agents,c.elapsed+c.accumulator,delta)
 		var pose: Dictionary = motion.poses[int(worker.id)]

@@ -163,7 +163,8 @@ func verify_live_excavation(kind: String, removing: bool) -> void:
 	var max_gap := 0.0
 	var walked := 0.0
 	var delta := Colony.BASE_TEMPO / 30.0
-	for frame in int(ceil(35.0 / delta)):
+	var observation_time := 35.0 if removing else 100.0
+	for frame in int(ceil(observation_time / delta)):
 		c.advance(delta)
 		var job := c.active_job()
 		if job.is_empty():

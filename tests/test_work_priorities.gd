@@ -116,6 +116,7 @@ func care_and_priority_changes() -> void:
 func material_and_handling() -> void:
 	var c := fixture(1)
 	complete(c, "PROCESSING_ROOM", 0)
+	var food_before := c.food
 	disable(c)
 	var agent: Dictionary = c.agents[0]
 	agent.phase = "return"
@@ -126,7 +127,7 @@ func material_and_handling() -> void:
 	c = restore(c, "loaded recalled protein carrier")
 	for i in 20:
 		c.tick_workers()
-	check(c.raw_protein == 2 and c.agents[0].cargo == 0 and c.food == 30, "Foraging Off lost protein or converted cargo directly to food")
+	check(c.raw_protein == 2 and c.agents[0].cargo == 0 and c.food == food_before, "Foraging Off lost protein or converted cargo directly to food")
 	c.raw_protein = 4
 	c.set_work_priority("processing", 2)
 	c.tick_workers()
@@ -135,7 +136,7 @@ func material_and_handling() -> void:
 	c = restore(c, "reserved processing after priority Off")
 	for i in 160:
 		c.tick_workers()
-	check(c.food == 32 and c.protein_food == 2 and c.raw_protein == 2 and c.agents[0].processing_amount == 0, "Priority change lost, duplicated or repeated reserved protein")
+	check(c.food == food_before + 2.0 and c.protein_food == 2 and c.raw_protein == 2 and c.agents[0].processing_amount == 0, "Priority change lost, duplicated or repeated reserved protein")
 	var cleaner := fixture(1)
 	complete(cleaner, "REFUSE_ROOM", 0)
 	disable(cleaner)

@@ -14,6 +14,7 @@ func fixture() -> Colony:
 	c.founding_progress = 1.0
 	c.elapsed = 90
 	c.workers = 2
+	c.food = c.food_capacity()
 	c.sync_agents()
 	var kinds := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "VENTILATION_ROOM", "NURSERY_ROOM", "REFUSE_ROOM", "LIVING_ROOM", "PANTRY_ROOM", "PROCESSING_ROOM", "REARING_ROOM", "GUARD_ROOM", "PANTRY_ROOM"]
 	for slot in MapLayout.SLOT_COUNT:

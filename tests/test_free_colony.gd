@@ -296,12 +296,13 @@ func nutrient_mining_pipeline() -> void:
 			break
 	check(checked_cargo and c.raw_protein == 5.0,"Mine did not deliver its finite nutrient stock")
 	c.assign_agent_to_room(c.agents[0].id,1)
+	var food_before: float = c.food
 	for i in 600:
 		c.tick_workers()
 		check(is_equal_approx(c.raw_protein + c.protein_food + float(c.agents[0].processing_amount),5.0),"Processing underground nutrients broke conservation")
 		if c.protein_food == 5.0:
 			break
-	check(c.raw_protein == 0 and c.protein_food == 5.0 and c.food == 35.0,"Underground nutrients did not become actual usable food")
+	check(c.raw_protein == 0 and c.protein_food == 5.0 and c.food == food_before + 5.0,"Underground nutrients did not become actual usable food")
 	restore(c,"completed underground nutrient processing")
 
 func busy_optional_resource_access() -> void:

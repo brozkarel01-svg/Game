@@ -70,8 +70,8 @@ func unlock_cost_and_births() -> void:
 	c.lay_clock = 9.0
 	var old_food := c.food
 	var old_protein := c.protein_food
+	var consumed := Colony.STEP * c.food_upkeep() + 4.0
 	c.tick()
-	var consumed := Colony.STEP * (0.018 + 2 * 0.004) + 4.0
 	check(is_equal_approx(old_food - c.food, consumed), "Soldier egg did not consume its real food cost")
 	check(is_equal_approx(c.protein_food, old_protein * (c.food / old_food)), "Caste cost created or discarded protein outside food consumption")
 	check(c.brood.size() == 1 and c.brood[0].caste == "soldier" and c.workers == 2, "Selecting brood created free adults or lost caste")

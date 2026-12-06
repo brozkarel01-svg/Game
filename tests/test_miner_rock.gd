@@ -36,8 +36,9 @@ func _initialize() -> void:
 	birth.set_brood_caste("miner")
 	birth.lay_clock = 9
 	var old_food := birth.food
+	var consumed := 4.0 + Colony.STEP * birth.food_upkeep()
 	birth.tick()
-	check(birth.brood.size() == 1 and birth.brood[0].caste == "miner" and is_equal_approx(old_food-birth.food,4+Colony.STEP*(0.018+0.004)),"Miner egg did not consume its real four-food cost")
+	check(birth.brood.size() == 1 and birth.brood[0].caste == "miner" and is_equal_approx(old_food-birth.food,consumed),"Miner egg did not consume its real four-food cost")
 	birth.brood[0].stage = 2
 	birth.brood[0].age = 13.9
 	birth.tick()

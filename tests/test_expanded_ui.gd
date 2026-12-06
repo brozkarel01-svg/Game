@@ -56,6 +56,7 @@ func run() -> void:
 	scene.set_process(false)
 	scene.paused = true
 	scene.colony.fungus = 100
+	scene.colony.food = scene.colony.food_capacity()
 	await process_frame
 	check(scene.world_view.clip_contents and scene.world_view.size == Vector2(480, 399), "Map viewport does not clip to its mobile bounds")
 	check(scene.room_picker.item_count == Colony.ROOM_TYPES.size() + 2, "Every room type and passage tool must be selectable")

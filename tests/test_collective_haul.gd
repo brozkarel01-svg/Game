@@ -59,9 +59,9 @@ func lone_worker_recovers() -> void:
 	var c := fixture()
 	c.workers = 1
 	c.agents.resize(1)
-	c.food = 0.5
 	check(c.plan_room("PROCESSING_ROOM",0),"Could not prepare lone-worker processor")
 	c.room_at(0).progress = 1.0
+	c.food = 0.5
 	var fed_before_helper := false
 	for tick in 2400:
 		c.advance(Colony.STEP)
