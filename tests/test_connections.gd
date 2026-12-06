@@ -33,7 +33,7 @@ func round_trip(colony: Colony, description: String) -> Colony:
 	save_data(colony.snapshot())
 	var restored := Colony.new()
 	check(restored.load_game("user://connection_test.json"), "Save failed to restore: " + description)
-	check(restored.snapshot() == colony.snapshot(), "Save changed physical state: " + description)
+	check(JSON.stringify(restored.snapshot()) == JSON.stringify(colony.snapshot()), "Save changed physical state: " + description)
 	return restored
 
 func _initialize() -> void:

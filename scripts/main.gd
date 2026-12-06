@@ -1112,6 +1112,8 @@ func visual_agent(index: int) -> Dictionary:
 	if previous.is_empty() or previous.slot != current.slot:
 		return current
 	var view := current.duplicate()
+	if previous.phase == "spoil" and current.phase == "spoil":
+		view.travel = lerpf(previous.travel, current.travel, visual_alpha())
 	# Only travelling states share the meaning of the distance fraction. Idle,
 	# digging and a new trip must never interpolate a reset or a different job.
 	if previous.phase in ["outbound", "collect", "carcass_outbound", "carcass_collect", "return", "deliver"] and current.phase in ["outbound", "collect", "carcass_outbound", "carcass_collect", "return", "deliver"] and previous.get("cargo_kind", "plant") == current.get("cargo_kind", "plant"):

@@ -157,7 +157,7 @@ func free_excavation(speed: int) -> void:
 			break
 		if progress > 0.03 and c.working_diggers() > 0:
 			for ant in c.agents:
-				if ant.phase != "digging":
+				if ant.phase != "digging" or ant.work_delay > 0:
 					continue
 				samples += 1
 				var pose: Dictionary = motion.poses[int(ant.id)]

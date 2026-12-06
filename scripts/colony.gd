@@ -13,6 +13,7 @@ const CASTE_COSTS := {"worker": 2.0, "nurse": 3.0, "soldier": 4.0, "digger": 3.0
 const CASTE_DURATIONS := {"worker": [8.0, 12.0, 10.0], "nurse": [8.0, 12.0, 11.0], "soldier": [8.0, 15.0, 14.0], "digger": [8.0, 13.0, 11.0], "carrier": [8.0, 12.0, 12.0], "miner": [8.0, 15.0, 14.0]}
 var selected_brood_caste := "worker"
 const SAVE_PATH := "user://colony.json"
+const SAVE_VERSION := 19
 const FOUNDING_APPROACH_DURATION := 3.0
 const FOUNDING_TUNNEL_DURATION := 9.0
 const FOUNDING_CHAMBER_DURATION := 8.0
@@ -127,6 +128,9 @@ var fungus := 12
 var delivered := 0.0
 # Excavation remains on the surface after a room is cancelled or backfilled.
 var retired_excavation := 0.0
+var spoil_pending := 0.0
+const SPOIL_BATCH := 0.48
+const SPOIL_PILE := Vector2(322, 261)
 var lost_workers := 0
 var attacked_cycle := -1
 # Away progress is a bounded resource simulation, never a source of casualties.
@@ -229,6 +233,8 @@ func _lose_worker(index: int) -> void:
 	if away_mode or index < 0 or index >= agents.size():
 		return
 	var lost_id := int(agents[index].id)
+	if agents[index].phase == "spoil":
+		spoil_pending += float(agents[index].cargo)
 	agents.remove_at(index)
 	if not carcass_haul.is_empty():
 		carcass_haul.ids.erase(lost_id)
@@ -1049,6 +1055,8 @@ func _reroute_storage(slot: int) -> void:
 			agent.timer = 0.0
 
 func _release_cancelled_diggers(job: int) -> void:
+	if spoil_pending > 0 and work_key() == job:
+		_load_spoil(float(active_job().progress))
 	for agent in agents:
 		if int(agent.get("work_job", -1)) == job:
 			agent.phase = "idle"
@@ -1339,11 +1347,13 @@ func set_work_priority(role: String, level: int) -> bool:
 	work_priorities[role] = level
 	if role == "foraging":
 		gather_priority = level > 0
+	elif role == "digging" and level == 0 and spoil_pending > 0:
+		_load_spoil(float(active_job().get("progress", 0.0)))
 	return true
 
 func work_role(agent: Dictionary) -> String:
 	match str(agent.phase):
-		"digging": return "digging"
+		"digging", "spoil": return "digging"
 		"outbound", "collect", "return", "deliver", "carcass_outbound", "carcass_collect":
 			return "guarding" if agent.get("expedition", false) else "foraging"
 		"haul_outbound", "haul_wait", "haul_return": return "foraging"
@@ -1975,6 +1985,8 @@ func tick_workers() -> void:
 		if agent.phase not in ["processing", "cleaning", "nursing", "guarding", "tending_stock", "room_service", "mining_outbound", "farming"]:
 			agent["task_delay"] = 0.0
 		match agent.phase:
+			"spoil":
+				_tick_spoil(agent)
 			"outbound", "carcass_outbound":
 				agent.travel = roundf(minf(1.0, agent.travel + WALK_SPEED * condition_speed() * STEP / worker_route_length(agent)) * 1000000.0) / 1000000.0
 				if agent.travel >= 1:
@@ -2260,6 +2272,79 @@ func excavated_volume() -> float:
 		volume += connection.progress * 0.25
 	return volume
 
+func mound_volume() -> float:
+	var loose := spoil_pending
+	for agent in agents:
+		if agent.phase == "spoil":
+			loose += float(agent.cargo)
+	return maxf(0, excavated_volume() - loose)
+
+static func spoil_surface_path() -> PackedVector2Array:
+	var route := PackedVector2Array([MapLayout.HUB])
+	route.append_array(NestArt.surface_tunnel())
+	route.append(SPOIL_PILE)
+	return route
+
+func _load_spoil(progress: float) -> void:
+	var job := active_job()
+	if job.is_empty() or job.removing or spoil_pending <= 0.000001:
+		return
+	var key := work_key()
+	for agent in agents:
+		if agent.phase != "digging" or agent.work_job != key or agent.work_delay > 0:
+			continue
+		var route := work_path()
+		var length := _path_length(route)
+		var entry := work_entry_distance()
+		var fraction := clampf(progress / 0.45 if job.type == "room" else progress, 0, 1)
+		var pickup := maxf(entry, lerpf(entry, length, fraction) - 10.0) if fraction < 1.0 or job.type == "connection" else length
+		var prefix := PackedVector2Array([route[0]])
+		for i in range(1, route.size()):
+			var step := route[i - 1].distance_to(route[i])
+			if pickup < step:
+				prefix.append(route[i - 1].lerp(route[i], pickup / step))
+				break
+			prefix.append(route[i])
+			pickup -= step
+		agent["spoil_path"] = _save_path(prefix)
+		agent.cargo = minf(cargo_capacity(agent), spoil_pending)
+		spoil_pending -= float(agent.cargo)
+		agent.cargo_kind = "soil"
+		agent.phase = "spoil"
+		agent.travel = 0.0
+		agent.timer = 1.0
+		agent.work_job = -1
+		agent.work_delay = 0.0
+		agent.slot = -1
+		return
+
+func _tick_spoil(agent: Dictionary) -> void:
+	var surface := _path_length(spoil_surface_path())
+	var distance := surface + _path_length(_pack_path(agent.spoil_path))
+	if agent.travel < 1.0:
+		var limit := 1.0 - 34.0 / distance if sheltering() else 1.0
+		var next := roundf((agent.travel + WALK_SPEED * condition_speed() * STEP / distance) * 1000000.0) / 1000000.0
+		agent.travel = maxf(agent.travel, minf(limit, next))
+		return
+	if sheltering():
+		return
+	agent.timer = maxf(0, agent.timer - STEP)
+	if agent.timer <= 0.0:
+		agent.cargo = 0.0
+		agent.cargo_kind = "plant"
+		agent.erase("spoil_path")
+		agent.phase = "idle"
+		var job := active_job()
+		if not job.is_empty() and work_priority("digging") > 0 and diggers() < 2 and (not work_hits_rock() or agent.caste == "miner"):
+			agent.phase = "digging"
+			agent.work_job = work_key()
+			var entry := work_entry_distance()
+			var fraction := clampf(float(job.progress) / 0.45 if job.type == "room" else float(job.progress), 0, 1)
+			var route := lerpf(entry, _path_length(work_path()), fraction)
+			if job.type == "room" and fraction >= 1.0:
+				route += room_center(int(job.slot)).distance_to(work_front())
+			agent.work_delay = roundf(((surface + route) / WALK_SPEED + 1.5) * 1000000.0) / 1000000.0
+
 func food_capacity() -> float:
 	return 40.0 + completed("PANTRY_ROOM") * 80.0
 
@@ -2377,8 +2462,14 @@ func tick() -> void:
 					rooms.remove_at(active)
 					completed_job = true
 			else:
-				room.progress = minf(1.0, room.progress + _excavation_amount(STEP * available * condition_speed() / work_duration(),1.0-room.progress,room_volume(room.kind)))
-				completed_job = room.progress >= 1
+				var volume := room_volume(room.kind)
+				var dug := _excavation_amount(STEP * available * condition_speed() / work_duration(), 1.0 - room.progress, volume)
+				var progress := minf(1.0, room.progress + dug)
+				completed_job = progress >= 1.0
+				spoil_pending += dug * volume
+				if spoil_pending >= SPOIL_BATCH or completed_job:
+					_load_spoil(progress)
+				room.progress = progress
 		else:
 			for connection_index in connections.size():
 				var connection: Dictionary = connections[connection_index]
@@ -2393,8 +2484,13 @@ func tick() -> void:
 						connections.remove_at(connection_index)
 						completed_job = true
 				else:
-					connection.progress = minf(1.0, connection.progress + _excavation_amount(amount,1.0-connection.progress,0.25))
-					completed_job = connection.progress >= 1
+					var dug := _excavation_amount(amount, 1.0 - connection.progress, 0.25)
+					var progress := minf(1.0, connection.progress + dug)
+					completed_job = progress >= 1.0
+					spoil_pending += dug * 0.25
+					if spoil_pending >= SPOIL_BATCH or completed_job:
+						_load_spoil(progress)
+					connection.progress = progress
 				break
 		if completed_job:
 			# The next trip begins where the worker actually finished this job,
@@ -2471,14 +2567,14 @@ func _cut_snapshot(items: Array) -> Array:
 func snapshot(observe_quests: bool = true) -> Dictionary:
 	if observe_quests:
 		_observe_quests()
-	return {"version": 18, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
+	return {"version": SAVE_VERSION, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
 		"selected_brood_caste": selected_brood_caste,
 		"assignment_manual": assignment_manual, "resource_patches": resource_patches.duplicate(true), "clay_stock": clay_stock, "lining_spent": lining_spent,
 		"brood": _caste_snapshot(brood), "chamber_ready": chamber_ready,
 		"founding_progress": founding_progress, "founding_elapsed": founding_elapsed, "lay_clock": lay_clock,
 		"gather_priority": gather_priority, "work_priorities": work_priorities.duplicate(), "stock_tended_at": stock_tended_at, "departure_clock": departure_clock, "rooms": _cut_snapshot(rooms), "connections": _cut_snapshot(connections),
 		"agents": _caste_snapshot(agents), "next_agent_id": next_agent_id, "surface_food": surface_food, "delivered": delivered,
-		"retired_excavation": retired_excavation, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle,
+		"retired_excavation": retired_excavation, "spoil_pending": spoil_pending, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle,
 		"saved_at": saved_at, "saved_paused": saved_paused, "hunger_time": hunger_time, "humidity": humidity,
 		"starvation_clock": starvation_clock, "contact_time": contact_time,
 		"enemy_health": enemy_health, "enemy_cycle": enemy_cycle, "defeated_predators": defeated_predators,
@@ -2689,7 +2785,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	if not data is Dictionary:
 		return false
 	var version = data.get("version")
-	if not version is float or not is_finite(version) or version != floor(version) or version < 1 or version > 18:
+	if not version is float or not is_finite(version) or version != floor(version) or version < 1 or version > SAVE_VERSION:
 		return false
 	if not data.get("brood") is Array:
 		return false
@@ -2875,6 +2971,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			if not site is Dictionary:
 				return false
 			site.priority = 1.0
+	if data.version < 19:
+		data.spoil_pending = 0.0
 	for key in snapshot(false):
 		if not data.has(key):
 			return false
@@ -3005,7 +3103,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		if agent.caste not in CASTES or (data.version < 13 and agent.caste not in CASTES.slice(0,3)):
 			return false
 
-		if agent.phase not in ["idle", "digging", "outbound", "collect", "return", "deliver", "combat", "carcass_outbound", "carcass_collect", "processing", "cleaning", "nursing", "guarding", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming", "haul_outbound", "haul_wait", "haul_return"] or not agent.expedition is bool:
+		if agent.phase not in ["idle", "digging", "spoil", "outbound", "collect", "return", "deliver", "combat", "carcass_outbound", "carcass_collect", "processing", "cleaning", "nursing", "guarding", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming", "haul_outbound", "haul_wait", "haul_return"] or not agent.expedition is bool:
 			return false
 		if data.version < 17 and agent.phase in ["haul_outbound","haul_wait","haul_return"]:
 			return false
@@ -3022,7 +3120,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if (data.version < 12 and agent.slot >= 9) or (data.version < 13 and (agent.slot >= MapLayout.SLOT_COUNT or agent.cargo > 2)):
 			return false
-		if agent.cargo_kind not in ["plant", "protein", "clay"] or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
+		if agent.cargo_kind not in ["plant", "protein", "clay", "soil"] or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
+			return false
+		if agent.phase == "spoil":
+			if data.version < 19 or agent.cargo_kind != "soil" or agent.cargo <= 0 or agent.expedition or agent.slot != -1 or agent.work_job != -1 or agent.timer > 1.0 or not _valid_path_points(agent.get("spoil_path")) or agent.spoil_path.is_empty() or agent.spoil_path.size() > 4096:
+				return false
+			if _pack_path(agent.spoil_path)[0] != MapLayout.HUB:
+				return false
+		elif agent.cargo_kind == "soil" or agent.has("spoil_path"):
 			return false
 		var queen_work: bool = agent.work_job >= QUEEN_CONNECTION_JOB_BASE
 		if agent.work_job < -1 or agent.work_job >= (QUEEN_CONNECTION_JOB_BASE + MAX_ROOM_ID if queen_work else CONNECTION_JOB_BASE + MAX_ROOM_ID * MAX_ROOM_ID) or agent.work_job != floor(agent.work_job) or agent.work_delay < 0 or agent.work_delay > 1000 or agent.task_delay < 0 or agent.task_delay > 1000:
@@ -3085,6 +3190,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		if not data[key] is float or not is_finite(data[key]):
 			return false
 	if data.retired_excavation < 0 or data.lost_workers < 0 or data.lost_workers != floor(data.lost_workers) or data.attacked_cycle < -1 or data.attacked_cycle != floor(data.attacked_cycle):
+		return false
+	if not data.spoil_pending is float or not is_finite(data.spoil_pending) or data.spoil_pending < 0:
 		return false
 	# A save cannot claim an attack from a visit that has not started yet.
 	var latest_cycle := int(floor((data.elapsed - DANGER_START) / DANGER_INTERVAL)) if data.elapsed >= DANGER_START else -1
@@ -3186,6 +3293,17 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				endpoints += 1
 		if endpoints != 2 or (connection.has("removing") and not connection.removing is bool):
 			return false
+	var unsurfaced: float = data.spoil_pending
+	var excavated: float = data.founding_progress * 0.3 + data.retired_excavation
+	for agent in data.agents:
+		if agent.phase == "spoil":
+			unsurfaced += float(agent.cargo)
+	for room in data.rooms:
+		excavated += float(room.progress) * room_volume(room.kind)
+	for connection in data.connections:
+		excavated += float(connection.progress) * 0.25
+	if unsurfaced > excavated + 0.000001:
+		return false
 	if not data.work_priorities is Dictionary or data.work_priorities.size() != WORK_ROLES.size():
 		return false
 	for role in WORK_ROLES:
@@ -3289,6 +3407,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	expedition_size = int(data.expedition_size)
 	away_mode = false
 	retired_excavation = data.retired_excavation
+	spoil_pending = data.spoil_pending
 	lost_workers = int(data.lost_workers)
 	attacked_cycle = int(data.attacked_cycle)
 	agents = data.agents
@@ -3300,6 +3419,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		agent.assigned_room = int(agent.assigned_room)
 		agent.resource_id = int(agent.resource_id)
 		agent.forage_site = int(agent.forage_site)
+		if agent.phase == "spoil":
+			agent["spoil_path"] = _save_path(_pack_path(agent.spoil_path))
 	quest_progress = data.quest_progress
 	for index in quest_progress.size():
 		quest_progress[index] = int(quest_progress[index])

@@ -33,6 +33,7 @@ var _junctions: Dictionary = {}
 var _protein_branch := -3
 var _protein_endpoint := Vector2.INF
 var _protein_routes: Dictionary = {}
+var _spoil_branches: Dictionary = {}
 var _next_protein_branch := -3
 var _work_view: Dictionary = {}
 
@@ -43,6 +44,7 @@ func clear() -> void:
 	_distances.clear()
 	_junctions.clear()
 	_protein_routes.clear()
+	_spoil_branches.clear()
 	_protein_endpoint = Vector2.INF
 	_protein_branch = -3
 	_next_protein_branch = -3
@@ -263,7 +265,22 @@ func _goal(colony: Colony, agent: Dictionary, time: float) -> Dictionary:
 	var hauling := false
 	var look_at: Variant = null
 	var kind: String = agent.get("cargo_kind", "plant")
-	if agent.phase in ["haul_outbound","haul_wait","haul_return"] and not colony.carcass_haul.is_empty():
+	if agent.phase == "spoil":
+		var id := int(agent.id)
+		if not _paths.has(_spoil_branches.get(id, -1)) or not _spoil_branches.has(id):
+			_spoil_branches[id] = _next_retained_branch
+			_next_retained_branch += 1
+			_cache_path(_spoil_branches[id], Colony._pack_path(agent.spoil_path))
+		branch = int(_spoil_branches[id])
+		distance = length(branch)
+		var surface_branch := _protein_route(Colony.SPOIL_PILE)
+		var walked := float(agent.travel) * (distance + length(surface_branch))
+		if walked <= distance:
+			distance -= walked
+		else:
+			branch = surface_branch
+			distance = walked - distance
+	elif agent.phase in ["haul_outbound","haul_wait","haul_return"] and not colony.carcass_haul.is_empty():
 		branch = _haul_processor_branch(colony)
 		distance = length(branch)
 		var surface_branch := _protein_route(Vector2(agent.carcass_x,agent.carcass_y))
@@ -500,13 +517,16 @@ func _render_motion(pose: Dictionary, agent: Dictionary, delta: float, previous_
 	var target: Vector2 = pose.position
 	# Two narrow lanes are presentation only. Logical navigation remains on
 	# the shared excavated centre line, and stations taper smoothly to zero.
-	if not pose.local and agent.phase in ["outbound", "return", "carcass_outbound", "collect", "carcass_collect", "deliver", "mining_outbound", "mining_collect", "mining_return"]:
+	if not pose.local and agent.phase in ["outbound", "return", "carcass_outbound", "collect", "carcass_collect", "deliver", "mining_outbound", "mining_collect", "mining_return", "spoil"]:
 		target = _lane_target(pose, sign_)
 	var before: Vector2 = pose.render_position
 	pose.render_position = before.move_toward(target, SPEED * delta)
 	return before.distance_to(pose.render_position)
 
 func _initial_angle(agent: Dictionary, branch: int, distance: float) -> float:
+	if agent.phase == "spoil":
+		var forward := point(branch, distance + 2.0) - point(branch, distance - 2.0)
+		return (forward if branch <= -2 else -forward).angle()
 	if agent.phase not in ["outbound", "collect", "return", "deliver", "digging", "combat", "carcass_outbound", "carcass_collect", "processing", "cleaning", "nursing", "guarding", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming", "haul_outbound","haul_wait","haul_return"]:
 		return 0.0
 	if agent.phase == "combat":
@@ -532,8 +552,11 @@ func update(colony: Colony, agents: Array, time: float, delta: float, work_view:
 	for id in poses.keys():
 		if not live.has(id):
 			poses.erase(id)
+			_spoil_branches.erase(id)
 	for agent in agents:
 		var id := int(agent.id)
+		if agent.phase != "spoil":
+			_spoil_branches.erase(id)
 		var goal := _goal(colony, agent, time)
 		if not poses.has(id):
 			# Existing trips restore their route coordinate. Newly emerged workers
@@ -638,7 +661,13 @@ func update(colony: Colony, agents: Array, time: float, delta: float, work_view:
 		# Show food after the visible worker has reached the pickup area and
 		# keep it until that same worker visibly arrives back at storage.
 		var mining_pickup: bool = int(pose.branch) >= MINING_BRANCH_BASE and int(pose.branch) < RETAINED_BRANCH_BASE and pose.distance >= length(int(pose.branch)) - 24
-		if agent.cargo > 0 and (pose.cargo or (pose.branch <= -2 and pose.distance >= length(int(pose.branch)) - 24) or mining_pickup):
+		if agent.phase == "spoil":
+			pose.cargo = true
+			pose.cargo_kind = "soil"
+		elif pose.cargo_kind == "soil":
+			pose.cargo = false
+			pose.cargo_kind = agent.get("cargo_kind", "plant")
+		elif agent.cargo > 0 and (pose.cargo or (pose.branch <= -2 and pose.distance >= length(int(pose.branch)) - 24) or mining_pickup):
 			pose.cargo = true
 			pose.cargo_kind = agent.get("cargo_kind", "plant")
 			if pose.cargo_kind == "plant":

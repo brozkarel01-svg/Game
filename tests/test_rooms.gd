@@ -50,8 +50,12 @@ func _initialize() -> void:
 	assert(restored.load_game("user://room_test.json"))
 	assert(same_state(restored.snapshot(), c.snapshot()))
 	assert(is_equal_approx(restored.excavated_volume(), c.excavated_volume()))
-	c.advance(80)
-	restored.advance(80)
+	# Loaded workers pause excavation while carrying soil to the surface.
+	for i in 720:
+		c.advance(Sim.STEP)
+		restored.advance(Sim.STEP)
+		if c.completed("LIVING_ROOM") == 1:
+			break
 	assert(same_state(restored.snapshot(), c.snapshot()))
 	assert(c.completed("PANTRY_ROOM") == 1)
 	assert(c.completed("NURSERY_ROOM") == 1)

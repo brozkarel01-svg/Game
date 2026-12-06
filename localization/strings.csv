@@ -130,6 +130,7 @@ WORKER_TASK,Current task: %s
 WORKER_CARGO,Carrying: %.1f %s
 WORKER_PATROL,Part of the surface expedition. You can reinforce or retreat from the Expedition tab.
 CARGO_PLANT,plant food
+CARGO_SOIL,excavated soil
 CARGO_PROTEIN,spider protein
 QUEEN_DETAILS,"Ants: %d · Brood: %d
 Next egg: %s"
@@ -143,6 +144,7 @@ PROTEIN_STOCK,Raw protein: %.1f · Prepared protein: %.1f
 WASTE_STOCK,Nest waste: %.1f
 TASK_IDLE,Resting in the nest
 TASK_DIGGING,Excavating or backfilling
+TASK_SPOIL,Carrying soil to the surface
 TASK_OUTBOUND,Heading to the seed patch
 TASK_COLLECT,Gathering plant food
 TASK_RETURN,Carrying supplies home

@@ -167,7 +167,7 @@ func ant(position_: Vector2, scale_: float, angle: float, queen: bool = false, w
 		frame = PixelAnt.action_frame(caste,action,clock,offset)
 	draw_actor_transform(position_, angle, scale_)
 	draw_texture(textures[frame], Vector2(-20, -14))
-	if cargo:
+	if cargo and cargo_kind != "soil":
 		if cargo_kind == "protein":
 			draw_colored_polygon(PackedVector2Array([Vector2(14, -3), Vector2(20, -5), Vector2(23, 0), Vector2(20, 4), Vector2(15, 3)]), Color("563a34"))
 			draw_rect(Rect2(16, -2, 5, 4), Color("ba7f6a"))
@@ -186,7 +186,7 @@ func ant(position_: Vector2, scale_: float, angle: float, queen: bool = false, w
 			draw_rect(Rect2(14, -4, 7, 7), Color("4c5931"))
 			draw_rect(Rect2(15, -3, 5, 5), Color("b5c767"))
 			draw_rect(Rect2(16, -2, 2, 2), Color("d6df91"))
-	if dirt:
+	if (cargo and cargo_kind == "soil") or (dirt and not cargo):
 		draw_rect(Rect2(14, -4, 8, 7), Color("563a29"))
 		draw_rect(Rect2(15, -3, 6, 5), Color("bc8b52"))
 		draw_rect(Rect2(16, -3, 2, 2), Color("e0ba78"))
@@ -813,7 +813,7 @@ static func mound_outline(start_x: float, end_x: float, height: float) -> Packed
 func draw_mound() -> void:
 	if not colony.chamber_ready and colony.founding_tunnel_progress(visual_founding_time()) <= 0:
 		return
-	var volume := colony.excavated_volume()
+	var volume := colony.mound_volume()
 	var profile := mound_profile(volume)
 	# A low right shoulder leaves the established surface foraging trail
 	# clear, while the main left spoil heap keeps gaining height and width.
@@ -834,12 +834,12 @@ func draw_mound() -> void:
 				draw_rect(Rect2(point, Vector2(2, 1 + j % 2)), Color("b69269") if j % 3 else Color("674e35"))
 	# The founding tunnel and queen retain the same clear entrance saddle.
 	draw_texture_rect(NEST_ENTRANCE, Rect2(329, 254, 24, 15), false, Color("d7c6a9"))
-	if not colony.active_job().is_empty() and colony.diggers() > 0:
-		var crest := Vector2(331 - profile.x * 0.53, 267 - profile.z)
-		for j in 5:
-			var t := fmod(visual_time() * 0.7 + j * 0.2, 1.0)
-			var point := crest.lerp(Vector2(331 - profile.x, 266), t) + Vector2(0, -sin(t * PI) * 3)
-			draw_rect(Rect2(point.round(), Vector2(2, 1)), Color("d8bc8e", 1 - t * 0.5))
+	for agent in colony.agents:
+		if agent.phase == "spoil" and agent.travel >= 1.0 and agent.timer < 1.0:
+			var fall := 1.0 - float(agent.timer)
+			for j in 3:
+				var point := Colony.SPOIL_PILE + Vector2(-4 - j * 2, -3 + fall * (5 + j))
+				draw_rect(Rect2(point.round(), Vector2(2, 2)), Color("d8bc8e", 1 - fall * 0.5))
 
 func draw_royal_chamber() -> void:
 	var growth := colony.founding_chamber_progress(visual_founding_time()) if not colony.chamber_ready else 1.0

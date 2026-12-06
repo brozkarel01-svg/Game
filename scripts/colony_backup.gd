@@ -4,7 +4,7 @@ extends RefCounted
 
 
 const MAX_BYTES: = 2 * 1024 * 1024
-const MAX_VERSION: = 18
+const MAX_VERSION: = Colony.SAVE_VERSION
 static var _validation_serial: = 0
 
 static func encode(colony: Colony, paused: bool, now: float) -> String:

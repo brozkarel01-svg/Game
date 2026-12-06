@@ -42,7 +42,7 @@ func verify_model_arrival(speed: int, connection: bool) -> void:
 		var pose: Dictionary = motion.poses[int(worker.id)]
 		if worker.phase == "digging" and float(worker.work_delay) > 0:
 			saw_approach = true
-			check(progress == 0.0, "Construction advanced while its only worker was still approaching")
+			check(is_equal_approx(progress, previous_progress), "Construction advanced while its only worker was still approaching")
 		if progress > previous_progress and not saw_work:
 			saw_work = true
 			check(pose.working and int(pose.work_key) == colony.work_key(), "Construction advanced before its worker visibly arrived at %dx" % speed)
