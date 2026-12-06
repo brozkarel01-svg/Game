@@ -51,6 +51,8 @@ const BROOD_SCALES := [0.74,0.86,0.88]
 # radii still build their own polygon, so this cache cannot grow with time.
 static var _ellipse_unit := PackedVector2Array()
 const CHAMBER_PROPS := preload("res://assets/generated/chamber_props.png")
+const FORAGE_FOOD := preload("res://assets/generated/forage_food.png")
+const FOOD_CELL := Vector2(16, 16)
 const NEST_ENTRANCE := preload("res://assets/generated/pixel_engine_nest_entrance.png")
 enum ChamberProp { BROOD, DRY_BED, SLAB, REST, POROUS, GRAVEL, ROOTS, CLAY, MYCELIUM }
 const PRIORITY_MARKER_PATH := "res://assets/generated/pixel_engine_priority.png"
@@ -176,16 +178,8 @@ func ant(position_: Vector2, scale_: float, angle: float, queen: bool = false, w
 			draw_colored_polygon(PackedVector2Array([Vector2(14, -3), Vector2(18, -5), Vector2(23, -2), Vector2(22, 3), Vector2(16, 4)]), Color("7d5540"))
 			draw_colored_polygon(PackedVector2Array([Vector2(15, -2), Vector2(18, -3), Vector2(21, -1), Vector2(20, 2), Vector2(16, 2)]), Color("b38c66"))
 			draw_line(Vector2(17, -2), Vector2(20, -1), Color("d1b18a"), 1)
-		elif cargo_style in ["berry","fruit"]:
-			draw_circle(Vector2(18,-1),4,Color("7b3f58") if cargo_style == "berry" else Color("ab6243"))
-			draw_circle(Vector2(17,-2),1.2,Color("dda488"))
-		elif cargo_style == "seed":
-			for j in 3:
-				ellipse(Vector2(17+j%2*3,-2+j*2),Vector2(2.6,1.4),Color("d2bb7c"))
 		else:
-			draw_rect(Rect2(14, -4, 7, 7), Color("4c5931"))
-			draw_rect(Rect2(15, -3, 5, 5), Color("b5c767"))
-			draw_rect(Rect2(16, -2, 2, 2), Color("d6df91"))
+			draw_plant_piece(Vector2(20, -1), maxi(0, Colony.PLANT_FOOD_KINDS.find(cargo_style)), 0.84)
 	if (cargo and cargo_kind == "soil") or (dirt and not cargo):
 		draw_rect(Rect2(14, -4, 8, 7), Color("563a29"))
 		draw_rect(Rect2(15, -3, 6, 5), Color("bc8b52"))
@@ -414,17 +408,16 @@ func draw_stocks() -> void:
 		return
 	# Inventory is pooled by the simulation. Show equal visual shares at every
 	# eligible site, without inventing per-room stock or multiplying icon cost.
-	var plant_amount := maxf(0.0, colony.food - colony.protein_food)
-	var pantries := _stock_shares("PANTRY_ROOM", plant_amount)
-	var seed_budget := maxi(1, 48 / pantries.size())
+	var plant_stock := colony.plant_food_stocks()
+	var pantries := _stock_shares("PANTRY_ROOM", 0.0)
+	var heap_budget := maxi(1, 10 / pantries.size())
 	for slot in pantries:
-		var amount: float = pantries[slot]
-		if int(slot) >= 0:
-			var stock := room_center(int(slot))
-			draw_seed_heap(stock + Vector2(-34, 6), amount * 0.58, 3 + int(slot), seed_budget)
-			draw_seed_heap(stock + Vector2(33, 6), amount * 0.42, 7 + int(slot), seed_budget)
-		else:
-			draw_seed_heap(Vector2(172, 441), amount, 4)
+		var pantry := int(slot) >= 0
+		var center := room_center(int(slot)) + Vector2(0, 4) if pantry else Vector2(183, 441)
+		var spacing := 24.0 if pantry else 17.0
+		for kind_index in Colony.PLANT_FOOD_KINDS.size():
+			var amount := float(plant_stock.get(Colony.PLANT_FOOD_KINDS[kind_index], 0.0)) / pantries.size()
+			draw_plant_heap(center + Vector2((kind_index - 1.5) * spacing, 0), kind_index, amount, heap_budget)
 	var raw := _stock_shares("PROCESSING_ROOM", colony.raw_protein)
 	var raw_budget := maxi(1, 22 / raw.size())
 	for slot in raw:
@@ -439,7 +432,7 @@ func draw_stocks() -> void:
 		var prepared := _stock_shares("PANTRY_ROOM", colony.protein_food)
 		var protein_budget := maxi(1, 16 / prepared.size())
 		for slot in prepared:
-			var origin := room_center(int(slot)) + Vector2(0, 10) if int(slot) >= 0 else Vector2(198, 452)
+			var origin := room_center(int(slot)) + Vector2(0, 15) if int(slot) >= 0 else Vector2(198, 452)
 			draw_protein_heap(origin, prepared[slot], true, int(slot), protein_budget)
 	var refuse := _stock_shares("REFUSE_ROOM", colony.waste)
 	var waste_budget := maxi(1, 24 / refuse.size())
@@ -498,21 +491,19 @@ func draw_protein_heap(center: Vector2, amount: float, processed: bool, variatio
 		var piece := center + Vector2((i % 5 - 2) * (4.5 if processed else 5.0) + sin(i * 1.8), -layer * 3.0)
 		draw_protein_piece(piece, processed, i + variation)
 
-func draw_seed_heap(center: Vector2, amount: float, variation: int, budget: int = 48) -> void:
-	var count := mini(int(ceil(amount * 1.2)), budget)
+func draw_plant_piece(center: Vector2, kind_index: int, scale_: float) -> void:
+	var source := Rect2(Vector2(kind_index % 2, kind_index / 2) * FOOD_CELL, FOOD_CELL)
+	var size_ := FOOD_CELL * scale_
+	draw_texture_rect_region(FORAGE_FOOD, Rect2(center - size_ * 0.5, size_), source)
+
+func draw_plant_heap(center: Vector2, kind_index: int, amount: float, budget: int) -> void:
+	var count := mini(ceili(amount), budget)
 	if count <= 0:
 		return
-	ellipse(center + Vector2(0, 3), Vector2(15, 4), Color("775f3e", 0.24))
-	# Layers taper toward the top, making stocks look piled rather than gridded.
-	for i in count:
-		var layer := i / 9
-		var spread := maxf(5, 14 - layer * 1.6)
-		var jitter := sin(i * 2.8 + variation)
-		var grain := center + Vector2(sin(i * 2.399 + variation) * spread, 2 - layer * 2.6 + jitter * 1.6)
-		var color := Color("b8aa6a") if i % 3 else Color("d1bd81")
-		var seed := PackedVector2Array([grain + Vector2(-2, 0), grain + Vector2(-1, -2), grain + Vector2(2, -1), grain + Vector2(3, 1), grain + Vector2(0, 2)])
-		draw_colored_polygon(seed, Color("6a6037"))
-		draw_line(grain + Vector2(-0.5, -0.8), grain + Vector2(1.5, 0), color, 1.2)
+	ellipse(center + Vector2(0, 3), Vector2(7, 2.5), Color("775f3e", 0.24))
+	for i in range(count - 1, -1, -1):
+		var piece := center + Vector2(sin(i * 2.4) * 5, -sqrt(i) * 2.4)
+		draw_plant_piece(piece, kind_index, 0.54)
 
 func draw_protein_piece(position_: Vector2, processed: bool, variation: int) -> void:
 	var points := PackedVector2Array([position_ + Vector2(-2, -2), position_ + Vector2(2, -3), position_ + Vector2(4, 0), position_ + Vector2(1, 2), position_ + Vector2(-3, 1)])

@@ -986,6 +986,8 @@ func refresh_inspector() -> void:
 				var cargo_key := "CARGO_" + str(agent.get("cargo_kind", "plant")).to_upper()
 				if agent.phase in ["mining_outbound", "mining_collect", "mining_return"] and agent.get("cargo_kind", "") == "protein":
 					cargo_key = "CARGO_NUTRIENTS"
+				elif agent.cargo > 0 and agent.get("cargo_kind", "plant") == "plant" and int(agent.get("forage_site", -1)) >= 0:
+					cargo_key = "SURFACE_" + colony.carried_plant_kind(agent).to_upper()
 				body += "\n" + tr("WORKER_CARGO") % [agent.cargo, tr(cargo_key)]
 				var assigned_kind := colony.assignment_room_kind(agent)
 				body += "\n" + tr("ANT_RESERVED") % tr(assigned_kind) if assigned_kind != "" else "\n" + tr("ANT_UNRESERVED")

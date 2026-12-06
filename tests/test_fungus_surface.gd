@@ -20,8 +20,73 @@ func persisted(c: Colony) -> void:
 	var restored := Colony.new()
 	check(restored.load_game("user://economy.json"),"Economy/foraging save could not reload")
 	check(restored.fungus == c.fungus and is_equal_approx(restored.surface_food,c.surface_food),"Wallet or total surface stock changed on reload")
+func check_typed_food() -> void:
+	var c := fixture(4)
+	c.food = 10.0
+	c.set_work_priority("foraging", 1)
+	assert(c.plan_room("PANTRY_ROOM", 0))
+	c.room_at(0).progress = 1.0
+	c.refresh_topology()
+	var selected := [0, 1, 2, 5]
+	for i in selected.size():
+		var agent: Dictionary = c.agents[i]
+		agent.phase = "outbound"
+		agent.forage_site = selected[i]
+		agent.travel = 0.92
+		agent.slot = 0
+	var motion := AntMotion.new()
+	var cargo_seen := {}
+	var received := {}
+	var step := 1.0 / 30.0
+	for frame in 1440:
+		if frame % 8 == 0:
+			c.tick_workers()
+		motion.update(c, c.agents, frame * step, step)
+		for i in selected.size():
+			var agent: Dictionary = c.agents[i]
+			var kind: String = Colony.PLANT_FOOD_KINDS[i]
+			if agent.forage_site == selected[i] and agent.phase == "return" and motion.poses[agent.id].cargo:
+				check(motion.poses[agent.id].cargo_style == kind,"The carried sprite does not match the food source")
+				cargo_seen[kind] = true
+			if c.plant_food.has(kind) and not received.has(kind):
+				check(cargo_seen.has(kind),"The pantry showed food before it was visibly carried")
+				check(Vector2(motion.poses[agent.id].position).distance_to(c.worker_route_position(agent, 0.0)) < 18.0,"Food was stored before the carrier reached the pantry")
+				received[kind] = true
+		if c.plant_food.size() == selected.size():
+			break
+	check(cargo_seen.size() == 4 and c.plant_food.size() == 4,"Not every plant food kept its identity from pickup to pantry")
+	var old_berries := float(c.plant_food.get("berry", 0.0))
+	var eaten := c.food * 0.25
+	c._consume_food(eaten)
+	check(is_equal_approx(float(c.plant_food.get("berry", 0.0)), old_berries * 0.75),"Consuming food left phantom berries in storage")
+	var restored := ColonyBackup.decode(ColonyBackup.encode(c, true, 0.0))
+	check(restored.ok,"Typed food and ongoing trips failed to restore")
+	if restored.ok:
+		for kind in c.plant_food:
+			check(is_equal_approx(float(restored.candidate.plant_food[kind]), float(c.plant_food[kind])),"Saving changed a pantry food amount")
+	var corrupt := c.snapshot()
+	corrupt.plant_food.berry = 100.0
+	var path := "user://pantry-validation.json"
+	assert(Colony.write_snapshot_file(path, JSON.stringify(corrupt)) == OK)
+	check(not Colony.new().load_game(path),"A save added more berries than the whole food inventory")
+	corrupt.erase("plant_food")
+	assert(Colony.write_snapshot_file(path, JSON.stringify(corrupt)) == OK)
+	var old := Colony.new()
+	check(old.load_game(path) and is_equal_approx(old.plant_food_stocks().seed, c.food),"An older save lost its untyped supplies")
+	var atlas := preload("res://assets/generated/forage_food.png").get_image()
+	var silhouettes := []
+	for i in 4:
+		var mask := atlas.get_region(Rect2i(i % 2 * 16, i / 2 * 16, 16, 16))
+		var opaque := PackedByteArray()
+		for row in 16:
+			for column in 16:
+				opaque.append(1 if mask.get_pixel(column, row).a > 0 else 0)
+		check(opaque.count(1) > 20 and opaque not in silhouettes,"A food sprite is missing or reuses another food's shape")
+		silhouettes.append(opaque)
 func _initialize() -> void:
+	check_typed_food()
 	var c := fixture()
+	c.plant_food = {"leaf": 5.0, "fruit": 5.0}
 	var start := c.fungus
 	var point := Vector2(-140,620)
 	check(c.placement_error("NURSERY_ROOM",point) == "" and c.fungus == start,"Preview spent currency")
@@ -59,8 +124,11 @@ func _initialize() -> void:
 		if c.agents[0].get("farming_input",0) == 2:
 			break
 	var before := c.food
+	var before_fruit := float(c.plant_food.fruit)
+	var reserved_fruit := float(c.agents[0].farming_food.fruit)
 	check(c.request_removal(farm),"Could not remove farm")
 	check(is_equal_approx(c.food,before+2) and c.agents[0].farming_input == 0,"Farm removal lost or duplicated reserved input")
+	check(is_equal_approx(float(c.plant_food.fruit), before_fruit + reserved_fruit),"Farm removal lost the reserved food's kind")
 	var f := fixture(12)
 	f.food = 10
 	f.set_work_priority("foraging",2)

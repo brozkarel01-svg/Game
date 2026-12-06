@@ -29,6 +29,11 @@ func run() -> void:
 	scene.pause_button.pressed.emit()
 	assert(scene.paused)
 	scene.colony.advance(90)
+	for i in 480:
+		if scene.colony.room_is_open(placed_slot):
+			break
+		scene.colony.advance(Colony.STEP)
+	assert(scene.colony.room_is_open(placed_slot))
 	assert(scene.save_current() == OK)
 	var expected: int = scene.colony.workers
 	scene.colony.workers = 0

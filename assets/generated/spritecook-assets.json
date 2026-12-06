@@ -33,5 +33,15 @@
     "asset_id": "888d9af6-86d3-493b-9fd7-8d4729f6b356",
     "sha12": "52ee33ec618f",
     "label": "Under the Roots — normalized nine-piece forest floor atlas, 32x24 cells, 24 colors (forest_floor.png)"
+  },
+  {
+    "asset_id": "557f445d-61b7-4086-a2a3-3fc01cf1b503",
+    "sha12": "8a505e3f1507",
+    "label": "Under the Roots — raw four-piece forage sheet (spritecook_forage_food.png)"
+  },
+  {
+    "asset_id": "557f445d-61b7-4086-a2a3-3fc01cf1b503",
+    "sha12": "a1aeed5da0c6",
+    "label": "Under the Roots — normalized forage atlas, seed, leaf, berry, fruit, 16x16 cells (forage_food.png)"
   }
 ]

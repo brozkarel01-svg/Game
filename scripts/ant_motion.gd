@@ -573,6 +573,8 @@ func update(colony: Colony, agents: Array, time: float, delta: float, work_view:
 			elif parked:
 				position = goal.local
 			poses[id] = {"position": position, "render_position": position, "speed": 0.0, "travel_sign": 1.0, "turning": false, "angle": _initial_angle(agent, branch, distance), "branch": branch, "distance": distance, "local": parked, "walking": false, "working": false, "work_key": -1, "fighting": false, "processing": false, "cleaning": false, "nursing": false, "guarding": false, "tending_stock": false, "role": colony.work_role(agent), "cargo_kind": agent.get("cargo_kind", "plant"), "attack_phase": 0.0, "cargo": agent.cargo > 0, "dirt": false, "gait": 0.0}
+			if agent.cargo > 0 and poses[id].cargo_kind == "plant":
+				poses[id]["cargo_style"] = colony.carried_plant_kind(agent)
 		var pose: Dictionary = poses[id]
 		if not pose.has("hauling"):
 			pose.hauling = false
@@ -671,7 +673,7 @@ func update(colony: Colony, agents: Array, time: float, delta: float, work_view:
 			pose.cargo = true
 			pose.cargo_kind = agent.get("cargo_kind", "plant")
 			if pose.cargo_kind == "plant":
-				pose["cargo_style"] = colony.surface_site_at(int(agent.get("forage_site",-1))).get("kind","leaf")
+				pose["cargo_style"] = colony.carried_plant_kind(agent)
 			if agent.phase in ["mining_outbound", "mining_collect", "mining_return"]:
 				pose["cargo_home"] = colony.storage_position(int(agent.slot))
 		elif agent.cargo <= 0 and pose.cargo and pose.has("cargo_home") and pose.position.distance_to(pose.cargo_home) <= 24:

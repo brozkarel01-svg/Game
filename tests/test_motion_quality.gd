@@ -175,15 +175,24 @@ func verify_live_excavation(kind: String, removing: bool) -> void:
 		var view := {"key": c.work_key(), "progress": progress, "front": front}
 		var previous: Vector2 = motion.poses[1].position
 		motion.update(c, c.agents, c.elapsed - Colony.STEP + c.accumulator, delta, view)
-		var pose: Dictionary = motion.poses[1]
-		var step: float = pose.position.distance_to(previous)
+		var step: float = motion.poses[1].position.distance_to(previous)
 		walked += step
 		check(step <= AntMotion.SPEED * delta + 0.02, "Real excavation exceeded movement budget")
-		if progress > 0.55 and progress < 0.95 and c.working_diggers() > 0:
+		if progress <= 0.55 or progress >= 0.95:
+			continue
+		var gap := INF
+		var contact := false
+		for worker in c.agents:
+			if worker.phase != "digging" or worker.work_job != view.key or worker.work_delay > 0:
+				continue
+			var pose: Dictionary = motion.poses[worker.id]
+			var goal := motion._goal(c, worker, c.elapsed - Colony.STEP + c.accumulator)
+			gap = minf(gap, Vector2(pose.position).distance_to(goal.local))
+			contact = contact or pose.working
+		if is_finite(gap):
 			tracked += 1
-			var goal := motion._goal(c, c.agents[0], c.elapsed - Colony.STEP + c.accumulator)
-			max_gap = maxf(max_gap, pose.position.distance_to(goal.local))
-			if pose.working:
+			max_gap = maxf(max_gap, gap)
+			if contact:
 				in_contact += 1
 	var ratio := float(in_contact) / maxi(1, tracked)
 	print("Excavation ", kind, " removing=", removing, " contact=", snappedf(ratio, 0.001), " max gap=", snappedf(max_gap, 0.01))

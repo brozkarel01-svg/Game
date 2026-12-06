@@ -21,6 +21,8 @@ const FOUNDING_SETTLE_DURATION := 2.0
 const FOUNDING_DURATION := FOUNDING_APPROACH_DURATION + FOUNDING_TUNNEL_DURATION + FOUNDING_CHAMBER_DURATION + FOUNDING_SETTLE_DURATION
 var elapsed := 0.0
 var food := 18.0
+const PLANT_FOOD_KINDS := ["seed", "leaf", "berry", "fruit"]
+var plant_food := {}
 var workers := 0
 var brood: Array = []
 var chamber_ready := false
@@ -1037,8 +1039,7 @@ func _reroute_storage(slot: int) -> void:
 		var position := worker_route_position(agent, agent.travel)
 		agent.slot = processing_slot() if agent.get("cargo_kind", "plant") == "protein" else destination
 		if agent.phase == "farming":
-			food += float(agent.get("farming_input",0))
-			agent.farming_input = 0.0
+			_refund_farming_food(agent)
 			agent.phase = "idle"
 		if agent.phase == "processing":
 			raw_protein += float(agent.get("processing_amount", 0.0))
@@ -1129,6 +1130,9 @@ func surface_site_at(id: int) -> Dictionary:
 		if int(site.id) == id:
 			return site
 	return {}
+
+func carried_plant_kind(agent: Dictionary) -> String:
+	return surface_site_at(int(agent.get("forage_site", -1))).get("kind", "seed")
 
 func surface_site_position(id: int) -> Vector2:
 	var site := surface_site_at(id)
@@ -1582,6 +1586,7 @@ func _tick_farming(agent: Dictionary) -> void:
 		if food_warning() or food - protein_food < 2 or food < 6 or fungus >= MAX_FUNGUS:
 			agent.phase = "idle"
 			return
+		agent["farming_food"] = _take_plant_food(2.0)
 		food -= 2.0
 		agent.farming_input = 2.0
 	agent.timer = maxf(0, float(agent.timer) - STEP * condition_speed())
@@ -1589,9 +1594,10 @@ func _tick_farming(agent: Dictionary) -> void:
 		if fungus < MAX_FUNGUS:
 			fungus += 1
 			fungus_harvested = mini(1000000000,fungus_harvested+1)
+			agent.farming_input = 0.0
+			agent.erase("farming_food")
 		else:
-			food += float(agent.farming_input)
-		agent.farming_input = 0.0
+			_refund_farming_food(agent)
 		agent.phase = "idle"
 
 func _role_available(role: String) -> bool:
@@ -1950,8 +1956,7 @@ func tick_workers() -> void:
 		if agent.phase == "digging" and (active_job().is_empty() or work_priority("digging") == 0):
 			agent.phase = "idle"
 		if agent.phase == "farming" and not room_is_open(int(agent.slot)):
-			food += float(agent.get("farming_input",0))
-			agent.farming_input = 0.0
+			_refund_farming_food(agent)
 			agent.phase = "idle"
 		if agent.phase == "processing" and processing_slot() < 0:
 			raw_protein += float(agent.processing_amount)
@@ -2022,6 +2027,9 @@ func tick_workers() -> void:
 					else:
 						var amount := minf(agent.cargo, maxf(0.0, food_capacity() - food))
 						food += amount
+						if amount > 0:
+							var kind := carried_plant_kind(agent)
+							plant_food[kind] = float(plant_food.get(kind, 0.0)) + amount
 						delivered += amount
 						agent.cargo -= amount
 					if agent.cargo <= 0:
@@ -2531,8 +2539,50 @@ func tick() -> void:
 func _consume_food(amount: float) -> void:
 	var consumed := minf(food, maxf(0.0, amount))
 	var protein_share := protein_food / maxf(food, 0.000001)
+	if not plant_food.is_empty():
+		_take_plant_food(consumed * (1.0 - protein_share))
 	food -= consumed
 	protein_food = clampf(protein_food - consumed * protein_share, 0.0, food)
+
+func plant_food_stocks() -> Dictionary:
+	var known := 0.0
+	var stocks := plant_food.duplicate()
+	for amount in stocks.values():
+		known += float(amount)
+	# Founding supplies and old saves keep their familiar seed-heap appearance.
+	stocks["seed"] = float(stocks.get("seed", 0.0)) + maxf(0.0, food - protein_food - known)
+	return stocks
+
+func _take_plant_food(amount: float) -> Dictionary:
+	var used := {}
+	var ratio := clampf(amount / maxf(food - protein_food, 0.000001), 0.0, 1.0)
+	for kind in plant_food.keys():
+		var portion := float(plant_food[kind]) * ratio
+		if portion > 0:
+			used[kind] = portion
+			plant_food[kind] = maxf(0.0, float(plant_food[kind]) - portion)
+			if plant_food[kind] <= 0.000001:
+				plant_food.erase(kind)
+	return used
+
+func _refund_farming_food(agent: Dictionary) -> void:
+	food += float(agent.get("farming_input", 0))
+	var used: Dictionary = agent.get("farming_food", {})
+	for kind in used:
+		plant_food[kind] = float(plant_food.get(kind, 0.0)) + float(used[kind])
+	agent.farming_input = 0.0
+	agent.erase("farming_food")
+
+static func _valid_plant_food(stock: Variant, available: float) -> bool:
+	if not stock is Dictionary:
+		return false
+	var known := 0.0
+	for kind in stock:
+		var amount: Variant = stock[kind]
+		if kind not in PLANT_FOOD_KINDS or not (amount is float or amount is int) or not is_finite(amount) or amount < 0:
+			return false
+		known += amount
+	return known <= available + 0.000001
 
 func count_stage(stage: int) -> int:
 	var count := 0
@@ -2569,6 +2619,7 @@ func snapshot(observe_quests: bool = true) -> Dictionary:
 		_observe_quests()
 	return {"version": SAVE_VERSION, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
 		"selected_brood_caste": selected_brood_caste,
+		"plant_food": plant_food.duplicate(),
 		"assignment_manual": assignment_manual, "resource_patches": resource_patches.duplicate(true), "clay_stock": clay_stock, "lining_spent": lining_spent,
 		"brood": _caste_snapshot(brood), "chamber_ready": chamber_ready,
 		"founding_progress": founding_progress, "founding_elapsed": founding_elapsed, "lay_clock": lay_clock,
@@ -2973,6 +3024,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			site.priority = 1.0
 	if data.version < 19:
 		data.spoil_pending = 0.0
+	if not data.has("plant_food"):
+		data["plant_food"] = {}
 	for key in snapshot(false):
 		if not data.has(key):
 			return false
@@ -3016,7 +3069,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				return false
 		if typeof(site.priority) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(site.priority)) or float(site.priority) != floor(float(site.priority)) or site.priority < 0 or site.priority > 2:
 			return false
-		if site.id != floor(site.id) or site.id < 0 or site.id >= 6 or site.id in site_ids or site.kind not in ["seed","leaf","berry","fruit"] or site.remaining < 0 or site.remaining > site.capacity or site.capacity < 1 or site.capacity > 64 or site.regrow_clock < 0 or site.regrow_clock > SITE_REGROW_DELAY:
+		if site.id != floor(site.id) or site.id < 0 or site.id >= 6 or site.id in site_ids or site.kind not in PLANT_FOOD_KINDS or site.remaining < 0 or site.remaining > site.capacity or site.capacity < 1 or site.capacity > 64 or site.regrow_clock < 0 or site.regrow_clock > SITE_REGROW_DELAY:
 			return false
 		var expected: Dictionary = DEFAULT_SURFACE_SITES[int(site.id)]
 		if site.x != expected.x or site.y != expected.y or site.kind != expected.kind or (site.remaining > 0 and site.regrow_clock != 0):
@@ -3157,6 +3210,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if agent.forage_site < -1 or agent.forage_site >= 6 or agent.forage_site != floor(agent.forage_site) or agent.farming_input not in [0.0,2.0] or (agent.farming_input > 0 and agent.phase != "farming") or (data.version < 14 and agent.phase == "farming"):
 			return false
+		if agent.has("farming_food") and (agent.farming_input <= 0 or not _valid_plant_food(agent.farming_food, agent.farming_input)):
+			return false
 		if agent.processing_amount > 0 and agent.phase != "processing":
 			return false
 		if agent.slot >= 0:
@@ -3225,6 +3280,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		if not data[key] is float or not is_finite(data[key]):
 			return false
 	if data.carcass_remaining < 0 or data.carcass_remaining > 18 or data.raw_protein < 0 or data.raw_protein > 10000 or data.protein_food < 0 or data.protein_food > data.food or data.waste < 0 or data.waste > 10000 or data.carcass_cycle < -1 or data.carcass_cycle != floor(data.carcass_cycle) or data.carcass_cycle > latest_cycle:
+		return false
+	if not _valid_plant_food(data.plant_food, data.food - data.protein_food):
 		return false
 	if data.carcass_x < 0 or data.carcass_x > 520 or data.carcass_y < 0 or data.carcass_y > 280:
 		return false
@@ -3394,6 +3451,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		body.cycle = int(body.cycle)
 	raw_protein = data.raw_protein
 	protein_food = data.protein_food
+	plant_food = data.plant_food
 	waste = data.waste
 	saved_at = data.saved_at
 	saved_paused = data.saved_paused
