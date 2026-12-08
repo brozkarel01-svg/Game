@@ -39,6 +39,7 @@ var _assignment_counts: Dictionary = {}
 var _supply_cache: Dictionary = {}
 var accumulator := 0.0
 const ROOM_TYPES := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "PROCESSING_ROOM", "VENTILATION_ROOM", "REFUSE_ROOM", "REARING_ROOM", "GUARD_ROOM", "MINE_ROOM", "FUNGUS_FARM"]
+const DAMP_FARM_SPEED := 1.25
 const ROOT_HOLLOW := "ROOT_HOLLOW"
 const ROOT_HOLLOW_CENTER := Vector2(490, 363)
 const ROOT_SEED_CACHE_ID := 64
@@ -1631,7 +1632,8 @@ func _tick_farming(agent: Dictionary) -> void:
 		agent["farming_food"] = _take_plant_food(2.0)
 		food -= 2.0
 		agent.farming_input = 2.0
-	agent.timer = maxf(0, float(agent.timer) - STEP * condition_speed())
+	var soil_speed := DAMP_FARM_SPEED if MapLayout.is_damp_soil(room_center(int(agent.slot))) else 1.0
+	agent.timer = maxf(0, float(agent.timer) - STEP * condition_speed() * soil_speed)
 	if agent.timer <= 0:
 		if fungus < MAX_FUNGUS:
 			fungus += 1

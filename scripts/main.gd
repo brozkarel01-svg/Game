@@ -742,6 +742,8 @@ func update_placement_preview(point: Vector2) -> void:
 	}
 	if error != "":
 		show_notice("PLACE_ERROR_" + error.to_upper())
+	elif selected_room == "FUNGUS_FARM" and MapLayout.is_damp_soil(point):
+		show_notice("DAMP_FARM_BONUS")
 	else:
 		show_notice("ROOT_HOLLOW_DRAFT" if selected_room == Colony.ROOT_HOLLOW else "DRAFT_READY")
 	refresh_placement_controls()
@@ -1086,6 +1088,8 @@ func refresh_inspector() -> void:
 					body += "\n" + tr("GUARD_POST_DETAILS")
 				if room.kind == "FUNGUS_FARM":
 					body += "\n" + tr("FARM_DETAILS") % colony.fungus
+					if MapLayout.is_damp_soil(colony.room_center(inspector_id)):
+						body += "\n" + tr("DAMP_FARM_BONUS")
 				if room.kind == "MINE_ROOM":
 					body += "\n" + tr("MINE_STOCK") % [colony.clay_stock, colony.raw_protein, colony.lining_spent]
 				if room.kind == Colony.ROOT_HOLLOW and room.progress >= 1.0:

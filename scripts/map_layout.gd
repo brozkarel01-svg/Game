@@ -14,6 +14,8 @@ const VIEW_HEIGHT := 399.0
 const MAX_SCROLL := WORLD_BOTTOM - WORLD_TOP - VIEW_HEIGHT
 const HUB := Vector2(280, 432)
 const ROYAL_CENTER := Vector2(240, 420)
+const DAMP_SOIL_CENTER := Vector2(-10, 405)
+const DAMP_SOIL_RADIUS := Vector2(40, 25)
 const CORRIDOR_CLEARANCE := 16.0 # 12 px passage plus its uneven bank.
 const ROOM_ENVELOPE := Vector2(81, 50)
 const ROYAL_ENVELOPE := Vector2(132, 76)
@@ -61,6 +63,9 @@ static var _clearance: Dictionary = {}
 
 static func room_center(slot: int) -> Vector2:
 	return CENTERS[slot] if slot >= 0 and slot < SLOT_COUNT else HUB
+
+static func is_damp_soil(point: Vector2) -> bool:
+	return ((point - DAMP_SOIL_CENTER) / DAMP_SOIL_RADIUS).length_squared() <= 1.0
 
 static func slot_at_center(center: Vector2) -> int:
 	for slot in SLOT_COUNT:

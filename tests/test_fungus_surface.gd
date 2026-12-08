@@ -83,8 +83,49 @@ func check_typed_food() -> void:
 				opaque.append(1 if mask.get_pixel(column, row).a > 0 else 0)
 		check(opaque.count(1) > 20 and opaque not in silhouettes,"A food sprite is missing or reuses another food's shape")
 		silhouettes.append(opaque)
+func farm_batch_ticks(point: Vector2, reload: bool) -> int:
+	var colony := fixture(1)
+	colony.food = 20.0
+	colony.plant_food = {"leaf": 10.0, "berry": 10.0}
+	var slot := colony.plan_room_at("FUNGUS_FARM", point)
+	check(slot >= 0, "Farm test could not place a room at " + str(point))
+	if slot < 0:
+		return -1
+	colony.room_at(slot).progress = 1.0
+	colony.set_assignment_mode(true)
+	check(colony.assign_agent_to_room(1, slot), "Farm test could not assign a gardener")
+	for tick in 200:
+		colony.tick_workers()
+		if colony.agents[0].farming_input == 2.0:
+			break
+	check(colony.agents[0].farming_input == 2.0 and colony.agents[0].task_delay == 0.0, "Gardener did not reserve a batch on arrival")
+	if reload:
+		var timer: float = colony.agents[0].timer
+		var result := ColonyBackup.decode(ColonyBackup.encode(colony, true, 0.0))
+		check(result.ok, "Damp farm batch could not reload")
+		if not result.ok:
+			return -1
+		colony = result.candidate
+		check(is_equal_approx(colony.agents[0].timer, timer), "Reload changed damp farm batch progress")
+	var harvests := colony.fungus_harvested
+	var wallet := colony.fungus
+	for tick in range(2, 41):
+		colony.tick_workers()
+		if colony.fungus_harvested > harvests:
+			check(colony.fungus_harvested == harvests + 1 and colony.fungus == wallet + 1,
+				"One farm batch did not produce exactly one fungus")
+			check(is_equal_approx(colony.food, 18.0) and is_equal_approx(colony.plant_food.leaf, 9.0)
+				and is_equal_approx(colony.plant_food.berry, 9.0), "Farm location changed the two-food typed ingredient cost")
+			return tick
+	check(false, "Farm batch did not finish")
+	return -1
+
 func _initialize() -> void:
 	check_typed_food()
+	var normal_ticks := farm_batch_ticks(Vector2(-140, 620), false)
+	var damp_ticks := farm_batch_ticks(MapLayout.DAMP_SOIL_CENTER, true)
+	check(normal_ticks == 32 and damp_ticks == ceili(float(normal_ticks) / Colony.DAMP_FARM_SPEED) and damp_ticks < normal_ticks,
+		"Damp soil did not speed up only the farm batch")
 	var c := fixture()
 	c.plant_food = {"leaf": 5.0, "fruit": 5.0}
 	var start := c.fungus

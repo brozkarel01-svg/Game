@@ -203,6 +203,7 @@ func _draw() -> void:
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	draw_mound()
+	draw_damp_soil()
 	draw_cavities()
 	draw_surface_opening()
 	draw_resource_patches()
@@ -761,7 +762,23 @@ func draw_path_marks(path: PackedVector2Array, from: float, color: Color) -> voi
 		if fraction >= from:
 			draw_circle(NestArt.point_along(path, fraction), 1.2, color)
 
+func draw_damp_soil() -> void:
+	var center := MapLayout.DAMP_SOIL_CENTER
+	var radius := MapLayout.DAMP_SOIL_RADIUS
+	if not room_in_view(center, visible_world_rect()):
+		return
+	draw_colored_polygon(NestArt.pixel_edge(_ellipse_points(center, radius)), Color("4d5148", 0.62))
+	draw_colored_polygon(EnvironmentArt._earth_pocket(center, radius * 0.93, 647), Color("485e54", 0.76))
+	for i in 12:
+		var grain := center + Vector2(sin(i * 2.4) * 0.7, cos(i * 3.8) * 0.52) * radius
+		draw_rect(Rect2(grain.snapped(Vector2(2, 2)), Vector2(2 + i % 3 * 2, 2)), Color("8e9a7c", 0.48))
+
 func draw_build_choices() -> void:
+	if controller.active_tab == "build" and selected_room == "FUNGUS_FARM" and view_zoom() >= 0.7:
+		var center := MapLayout.DAMP_SOIL_CENTER
+		if room_in_view(center, visible_world_rect()):
+			var caption_size := 17 if controller.interface_preferences.large_text else 15
+			draw_map_caption(center + Vector2(14, -MapLayout.DAMP_SOIL_RADIUS.y - 5), tr("DAMP_SOIL"), caption_size)
 	if controller.active_tab == "build" and controller.connect_mode:
 		var source := int(controller.connection_source)
 		if source >= -1:

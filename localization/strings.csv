@@ -305,6 +305,8 @@ Fungus pays for new chambers. Build a Fungus farm for 0 fungus, then let a worke
 
 Previewing costs nothing. Cancelling an unfinished plan refunds the unused share of the fungus and food paid. Completed chambers give no refund."
 FUNGUS_FARM,Fungus farm
+DAMP_SOIL,Damp soil
+DAMP_FARM_BONUS,Damp soil · 25% faster fungus growth
 FUNGUS_FARM_HELP,A gardener uses 2 plant food to grow 1 fungus for building. The farm costs 0 fungus but needs excavation and workers. Auto grows toward a reserve of 24 fungus.
 FARM_DETAILS,"Fungus stored: %d
 Use Handling or assign one worker here in Manual. Automatic farming targets 24 fungus and pauses when food is low. Each farm supports one gardener."
@@ -526,4 +528,4 @@ REFUSE_ROOM_PLACEMENT,Give cleaners a short route from Processing and other work
 REARING_ROOM_PLACEMENT,Connect it near the existing brood rooms or busy workplaces to shorten carers' journeys. Depth does not affect specialist strength or growth. One hall unlocks every specialist caste.
 GUARD_ROOM_PLACEMENT,Use an easily reached connected spot. Position does not change the defense bonus in this version. Entrance patrols are assigned separately; another chamber does not stack the combat bonus.
 MINE_ROOM_PLACEMENT,"Expose a deposit with a completed room or passage, then keep the Mine-to-deposit route short. Auto uses the first Mine; assign workers manually to use another. Cutting solid rock needs an adult Miner."
-FUNGUS_FARM_PLACEMENT,"Keep the gardener's route short. Plant food comes from shared stocks, so a nearby Food store gives no extra yield. Auto uses Handling; manual assignment can grow beyond the automatic reserve."
+FUNGUS_FARM_PLACEMENT,"Look for damp soil under the roots to the left of the queen. A farm there grows fungus 25% faster with the same food. Weigh that against the gardener's travel time. Auto uses Handling; manual assignment can grow beyond the automatic reserve."
