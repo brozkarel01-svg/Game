@@ -114,10 +114,36 @@ func run() -> void:
 	await touch(collector_point,true)
 	await touch(collector_point,false)
 	check(scene._inspector_dialog.visible and scene.inspector_kind == "worker" and scene.inspector_id == int(collector.id),"Source caption access prevented selecting an ant at the pickup point")
+	scene._inspector_dialog.hide()
+	var rain_id := Colony.RAIN_SEED_SITE_ID
+	var rain_pickup := Colony.RAIN_SEED_POSITION
+	var rain_caption := rain_pickup + Vector2(0,30)
+	check(not scene.inspect_at(rain_pickup) and not scene.inspect_at(rain_caption),"Dormant rain seeds intercepted a map tap")
+	scene.colony.elapsed = Colony.RAIN_START + Colony.RAIN_SEED_START_AGE - Colony.STEP
+	scene.colony.advance(Colony.STEP)
+	scene._process(0)
+	check(scene.labels.status.text in [tr("SPIDER_WARNING"),tr("SPIDER_SHELTER_WARNING")],"Washed-up seeds hid the spider warning")
+	scene.colony.elapsed += Colony.DANGER_WARNING + Colony.DANGER_DURATION
+	scene._process(0)
+	check(scene.labels.status.text == tr("RAIN_SEED_NOTICE"),"Washed-up seeds did not appear in the status")
+	check(scene.inspect_at(rain_caption) and scene.inspector_id == rain_id,"Washed-up seed caption did not open the inspector")
+	check(scene._inspector_dialog.title == tr("RAIN_SEED_SITE") and scene._surface_policy_panel.visible,"Temporary plant omitted its own title or supply controls")
+	var rain_site: Dictionary = scene.colony.surface_site_at(rain_id)
+	var stock := tr("SURFACE_DETAILS") % [float(rain_site.remaining),float(rain_site.capacity)]
+	var expiry := tr("RAIN_SEED_EXPIRES") % scene.eta_text(scene.colony.rain_seed_time_remaining())
+	check(scene._surface_policy_summary.text == stock+"\n"+expiry,"Temporary plant lost its stock or expiry estimate")
+	await process_frame
+	await click(policy_point(2))
+	check(scene.colony.surface_priority(rain_id) == 2 and scene.surface_priority_buttons[2].button_pressed,"Temporary plant ignored its priority control")
+	scene.colony.elapsed = Colony.RAIN_START + Colony.RAIN_SEED_END_AGE - Colony.STEP
+	scene.colony.advance(Colony.STEP)
+	scene._process(0)
+	check(not scene._surface_policy_panel.visible and scene._inspector_dialog.get_label().visible,"Expired temporary plant kept unusable policy controls")
+	check(scene._inspector_dialog.dialog_text == tr("RAIN_SEED_GONE"),"Expired temporary plant displayed a regrowth estimate")
 	scene.free()
 	await create_timer(0.12).timeout
 	if failures == 0:
-		print("PASS: actual plant/marker taps including a busy pickup, 44px saved source policies, live stock/regrowth, modal safety and separate ant selection")
+		print("PASS: plant and marker taps, saved source policies, stock and regrowth, temporary rain status/expiry, modal safety and separate ant selection")
 	quit(0 if failures == 0 else 1)
 
 func _initialize() -> void:

@@ -567,6 +567,8 @@ func _process(delta: float) -> void:
 	elif not job.is_empty():
 		var key := "FILL_STATUS" if job.get("removing", false) else "DIG_STATUS"
 		labels.status.text = tr("WAIT_MINER") if colony.work_hits_rock() and colony.excavation_power() <= 0 else tr("WAIT_WORKERS") if colony.workers == 0 else tr("WORKERS_APPROACH") if colony.working_diggers() == 0 else tr(key) % [tr(job.kind), int(job.progress * 100), colony.working_diggers()]
+	elif not connect_mode and selected_room == "" and colony.surface_site_visible(Colony.RAIN_SEED_SITE_ID):
+		labels.status.text = tr("RAIN_SEED_NOTICE")
 	elif active_tab == "colony":
 		labels.status.text = tr("MANUAL_ACTIVE") if colony.assignment_manual else tr("BEHAVIOR_" + colony.behavior_status().to_upper())
 	elif connect_mode:
@@ -863,7 +865,7 @@ func inspect_at(point: Vector2) -> bool:
 	# pickup point remains available for selecting the ant harvesting there.
 	if world_view.view_zoom() >= 0.7:
 		for site in colony.surface_sites:
-			if NestRenderer.surface_caption_rect(site).has_point(point):
+			if colony.surface_site_visible(int(site.id)) and NestRenderer.surface_caption_rect(site).has_point(point):
 				open_inspector("surface",int(site.id))
 				return true
 	if colony.carcass_remaining > 0 and point.distance_to(colony.haul_position(visual_haul_progress())) < 26:
@@ -896,7 +898,7 @@ func inspect_at(point: Vector2) -> bool:
 		open_inspector("carcass", 0)
 		return true
 	for site in colony.surface_sites:
-		if point.distance_to(colony.surface_site_position(int(site.id))) < maxf(25,18.0/world_view.view_zoom()):
+		if colony.surface_site_visible(int(site.id)) and point.distance_to(colony.surface_site_position(int(site.id))) < maxf(25,18.0/world_view.view_zoom()):
 			open_inspector("surface",int(site.id))
 			return true
 	for patch in colony.resource_patches:
@@ -972,7 +974,7 @@ func choose_surface_priority(level: int) -> void:
 	refresh_inspector()
 
 func refresh_surface_policy(site: Dictionary) -> void:
-	var visible_ := inspector_kind == "surface" and not site.is_empty()
+	var visible_ := inspector_kind == "surface" and not site.is_empty() and colony.surface_site_visible(inspector_id)
 	_surface_policy_panel.visible = visible_
 	_room_inspector_scroll.visible = inspector_kind == "room"
 	_inspector_dialog.get_label().visible = not visible_ and inspector_kind != "room"
@@ -981,7 +983,10 @@ func refresh_surface_policy(site: Dictionary) -> void:
 		return
 	var level := colony.surface_priority(inspector_id)
 	_surface_policy_summary.text = tr("SURFACE_DETAILS") % [float(site.remaining),float(site.capacity)]
-	_surface_policy_summary.text += "\n"+(tr("SURFACE_WAIT") % eta_text(colony.surface_site_regrow_eta(inspector_id)) if site.remaining <= 0 else tr("SURFACE_POLICY_READY"))
+	if inspector_id == Colony.RAIN_SEED_SITE_ID:
+		_surface_policy_summary.text += "\n" + tr("RAIN_SEED_EXPIRES") % eta_text(colony.rain_seed_time_remaining())
+	else:
+		_surface_policy_summary.text += "\n" + (tr("SURFACE_WAIT") % eta_text(colony.surface_site_regrow_eta(inspector_id)) if site.remaining <= 0 else tr("SURFACE_POLICY_READY"))
 	_surface_policy_title.text = tr("SURFACE_POLICY_CURRENT") % tr("SURFACE_POLICY_"+str(level))
 	_surface_policy_hint.text = tr("SURFACE_POLICY_HELP_"+str(level))
 	for value in surface_priority_buttons:
@@ -1051,7 +1056,11 @@ func refresh_inspector() -> void:
 			body = tr("POPULATION_DETAILS") % [colony.workers,colony.population_capacity()]
 		"surface":
 			var site := colony.surface_site_at(inspector_id)
-			if not site.is_empty():
+			if inspector_id == Colony.RAIN_SEED_SITE_ID:
+				title = tr("RAIN_SEED_SITE")
+				if not colony.surface_site_visible(inspector_id):
+					body = tr("RAIN_SEED_GONE")
+			elif not site.is_empty():
 				title = tr("SURFACE_"+str(site.kind).to_upper())
 				body = tr("SURFACE_DETAILS") % [float(site.remaining),float(site.capacity)]
 				body += "\n" + (tr("SURFACE_WAIT") % eta_text(colony.surface_site_regrow_eta(inspector_id)) if site.remaining <= 0 else tr("SURFACE_HARVEST_HELP"))

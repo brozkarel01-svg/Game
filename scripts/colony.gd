@@ -13,7 +13,7 @@ const CASTE_COSTS := {"worker": 2.0, "nurse": 3.0, "soldier": 4.0, "digger": 3.0
 const CASTE_DURATIONS := {"worker": [8.0, 12.0, 10.0], "nurse": [8.0, 12.0, 11.0], "soldier": [8.0, 15.0, 14.0], "digger": [8.0, 13.0, 11.0], "carrier": [8.0, 12.0, 12.0], "miner": [8.0, 15.0, 14.0]}
 var selected_brood_caste := "worker"
 const SAVE_PATH := "user://colony.json"
-const SAVE_VERSION := 21
+const SAVE_VERSION := 22
 const FOUNDING_APPROACH_DURATION := 3.0
 const FOUNDING_TUNNEL_DURATION := 9.0
 const FOUNDING_CHAMBER_DURATION := 8.0
@@ -110,13 +110,18 @@ const HAUL_SPEED := 14.0
 var raw_protein := 0.0
 var protein_food := 0.0
 var waste := 0.0
+const RAIN_SEED_SITE_ID := 6
+const RAIN_SEED_POSITION := Vector2(545, 255)
+const RAIN_SEED_AMOUNT := 12.0
+const RAIN_SEED_DURATION := 60.0
 const DEFAULT_SURFACE_SITES := [
 	{"id":0,"kind":"seed","x":429.0,"y":250.0,"remaining":18.0,"capacity":18.0,"regrow_clock":0.0,"priority":1},
 	{"id":1,"kind":"leaf","x":170.0,"y":249.0,"remaining":14.0,"capacity":14.0,"regrow_clock":0.0,"priority":1},
 	{"id":2,"kind":"berry","x":680.0,"y":249.0,"remaining":10.0,"capacity":10.0,"regrow_clock":0.0,"priority":1},
 	{"id":3,"kind":"seed","x":-230.0,"y":249.0,"remaining":8.0,"capacity":8.0,"regrow_clock":0.0,"priority":1},
 	{"id":4,"kind":"leaf","x":-700.0,"y":249.0,"remaining":6.0,"capacity":6.0,"regrow_clock":0.0,"priority":1},
-	{"id":5,"kind":"fruit","x":1070.0,"y":249.0,"remaining":4.0,"capacity":4.0,"regrow_clock":0.0,"priority":1}]
+	{"id":5,"kind":"fruit","x":1070.0,"y":249.0,"remaining":4.0,"capacity":4.0,"regrow_clock":0.0,"priority":1},
+	{"id":RAIN_SEED_SITE_ID,"kind":"seed","x":RAIN_SEED_POSITION.x,"y":RAIN_SEED_POSITION.y,"remaining":0.0,"capacity":RAIN_SEED_AMOUNT,"regrow_clock":0.0,"priority":1}]
 const SITE_REGROW_DELAY := 75.0
 var surface_sites: Array = DEFAULT_SURFACE_SITES.duplicate(true)
 var surface_food: float:
@@ -128,6 +133,8 @@ var surface_food: float:
 	set(value):
 		var left := clampf(value, 0, 60)
 		for site in surface_sites:
+			if int(site.id) == RAIN_SEED_SITE_ID:
+				continue
 			site.remaining = minf(left, float(site.capacity))
 			left -= float(site.remaining)
 			site.regrow_clock = SITE_REGROW_DELAY if site.remaining <= 0 else 0.0
@@ -160,6 +167,8 @@ const RAIN_START := 180.0
 const RAIN_INTERVAL := 180.0
 const RAIN_WARNING := 15.0
 const RAIN_DURATION := 25.0
+const RAIN_SEED_START_AGE := RAIN_WARNING + RAIN_DURATION
+const RAIN_SEED_END_AGE := RAIN_SEED_START_AGE + RAIN_SEED_DURATION
 const HUNGER_GRACE := 120.0
 const STARVATION_INTERVAL := 60.0
 const ENEMY_MAX_HEALTH := 12.0
@@ -206,7 +215,29 @@ func rain_active() -> bool:
 	if elapsed < RAIN_START:
 		return false
 	var age := fposmod(elapsed - RAIN_START, RAIN_INTERVAL)
-	return age >= RAIN_WARNING and age < RAIN_WARNING + RAIN_DURATION
+	return age >= RAIN_WARNING and age < RAIN_SEED_START_AGE
+
+static func _rain_seed_time_remaining(at_time: float) -> float:
+	if at_time < RAIN_START:
+		return 0.0
+	var age := fposmod(at_time - RAIN_START, RAIN_INTERVAL)
+	return maxf(0.0, RAIN_SEED_END_AGE - age) if age >= RAIN_SEED_START_AGE else 0.0
+
+func rain_seed_time_remaining() -> float:
+	return _rain_seed_time_remaining(elapsed)
+
+func _tick_rain_seeds() -> void:
+	if elapsed < RAIN_START:
+		return
+	var age := fposmod(elapsed - RAIN_START, RAIN_INTERVAL)
+	# Each boundary is crossed by exactly one simulation tick, including after loading.
+	if age >= RAIN_SEED_START_AGE and age < RAIN_SEED_START_AGE + STEP:
+		surface_site_at(RAIN_SEED_SITE_ID).remaining = RAIN_SEED_AMOUNT
+	elif age >= RAIN_SEED_END_AGE and age < RAIN_SEED_END_AGE + STEP:
+		surface_site_at(RAIN_SEED_SITE_ID).remaining = 0.0
+		for agent in agents:
+			if int(agent.forage_site) == RAIN_SEED_SITE_ID and agent.phase in ["outbound", "collect"]:
+				agent.phase = "return"
 
 func food_upkeep() -> float:
 	var room_food := 0.0
@@ -1170,6 +1201,9 @@ func surface_site_at(id: int) -> Dictionary:
 			return site
 	return {}
 
+func surface_site_visible(id: int) -> bool:
+	return id != RAIN_SEED_SITE_ID or (rain_seed_time_remaining() > 0.0 and float(surface_site_at(id).remaining) > 0.0)
+
 func carried_plant_kind(agent: Dictionary) -> String:
 	return surface_site_at(int(agent.get("forage_site", -1))).get("kind", "seed")
 
@@ -1186,7 +1220,7 @@ func surface_priority(id: int) -> int:
 
 func set_surface_priority(id: int, priority: int) -> bool:
 	var site := surface_site_at(id)
-	if site.is_empty() or priority < 0 or priority > 2:
+	if site.is_empty() or not surface_site_visible(id) or priority < 0 or priority > 2:
 		return false
 	site.priority = priority
 	# Priorities affect future departures only. Trips and their reserved cargo
@@ -1228,7 +1262,7 @@ func _choose_surface_site(agent: Dictionary) -> int:
 
 func _tick_surface_sites() -> void:
 	for site in surface_sites:
-		if float(site.remaining) > 0:
+		if int(site.id) == RAIN_SEED_SITE_ID or float(site.remaining) > 0:
 			continue
 		site.regrow_clock = maxf(0, float(site.regrow_clock) - STEP)
 		if site.regrow_clock <= 0:
@@ -2096,7 +2130,7 @@ func tick_workers() -> void:
 						agent.cargo = minf(cargo_capacity(agent),float(site.get("remaining",0)))
 						if not site.is_empty():
 							site.remaining -= agent.cargo
-							if site.remaining <= 0:
+							if site.remaining <= 0 and int(site.id) != RAIN_SEED_SITE_ID:
 								site.regrow_clock = SITE_REGROW_DELAY
 					agent.phase = "return"
 			"return":
@@ -2528,6 +2562,7 @@ func advance(delta: float) -> void:
 
 func tick() -> void:
 	elapsed += STEP
+	_tick_rain_seeds()
 	if not chamber_ready:
 		founding_elapsed = minf(FOUNDING_DURATION, founding_elapsed + STEP)
 		founding_progress = founding_elapsed / FOUNDING_DURATION
@@ -3110,7 +3145,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				agent.work_job = float(CONNECTION_JOB_BASE + source * MAX_ROOM_ID + target)
 	if data.version < 14:
 		data.fungus = 12.0
-		data.surface_sites = DEFAULT_SURFACE_SITES.duplicate(true)
+		data.surface_sites = DEFAULT_SURFACE_SITES.slice(0, RAIN_SEED_SITE_ID).duplicate(true)
 		for site in data.surface_sites:
 			site.remaining = 0.0
 			site.regrow_clock = SITE_REGROW_DELAY
@@ -3145,6 +3180,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			site.priority = 1.0
 	if data.version < 19:
 		data.spoil_pending = 0.0
+	if data.version < 22 and data.get("surface_sites") is Array and data.surface_sites.size() == RAIN_SEED_SITE_ID:
+		data.surface_sites.append(DEFAULT_SURFACE_SITES[RAIN_SEED_SITE_ID].duplicate(true))
 	if data.version < 20:
 		if not data.get("resource_patches") is Array:
 			return false
@@ -3198,11 +3235,16 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				return false
 		if typeof(site.priority) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(float(site.priority)) or float(site.priority) != floor(float(site.priority)) or site.priority < 0 or site.priority > 2:
 			return false
-		if site.id != floor(site.id) or site.id < 0 or site.id >= 6 or site.id in site_ids or site.kind not in PLANT_FOOD_KINDS or site.remaining < 0 or site.remaining > site.capacity or site.capacity < 1 or site.capacity > 64 or site.regrow_clock < 0 or site.regrow_clock > SITE_REGROW_DELAY:
+		if site.id != floor(site.id) or site.id < 0 or site.id >= DEFAULT_SURFACE_SITES.size() or site.id in site_ids or site.kind not in PLANT_FOOD_KINDS or site.remaining < 0 or site.remaining > site.capacity or site.capacity < 1 or site.capacity > 64 or site.regrow_clock < 0 or site.regrow_clock > SITE_REGROW_DELAY:
 			return false
 		var expected: Dictionary = DEFAULT_SURFACE_SITES[int(site.id)]
 		if site.x != expected.x or site.y != expected.y or site.kind != expected.kind or (site.remaining > 0 and site.regrow_clock != 0):
 			return false
+		if int(site.id) == RAIN_SEED_SITE_ID:
+			if site.capacity != RAIN_SEED_AMOUNT or site.regrow_clock != 0:
+				return false
+			if site.remaining > 0 and (data.version < 22 or not data.elapsed is float or not is_finite(data.elapsed) or _rain_seed_time_remaining(data.elapsed) <= 0.0):
+				return false
 		site_ids.append(site.id)
 		surface_total += float(site.remaining)
 	if not data.surface_food is float or not is_equal_approx(surface_total,data.surface_food):
@@ -3346,7 +3388,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		if agent.phase in ["processing", "cleaning", "tending_stock", "room_service", "mining_outbound", "mining_collect", "mining_return", "farming", "haul_outbound", "haul_wait", "haul_return"] and agent.slot < 0:
 			if agent.phase not in ["mining_outbound", "mining_collect", "mining_return"] or agent.resource_id != ROOT_SEED_CACHE_ID:
 				return false
-		if agent.forage_site < -1 or agent.forage_site >= 6 or agent.forage_site != floor(agent.forage_site) or agent.farming_input not in [0.0,2.0] or (agent.farming_input > 0 and agent.phase != "farming") or (data.version < 14 and agent.phase == "farming"):
+		var source_count: int = DEFAULT_SURFACE_SITES.size() if data.version >= 22 else RAIN_SEED_SITE_ID
+		if agent.forage_site < -1 or agent.forage_site >= source_count or agent.forage_site != floor(agent.forage_site) or agent.farming_input not in [0.0,2.0] or (agent.farming_input > 0 and agent.phase != "farming") or (data.version < 14 and agent.phase == "farming"):
 			return false
 		if agent.has("farming_food") and (agent.farming_input <= 0 or not _valid_plant_food(agent.farming_food, agent.farming_input)):
 			return false
@@ -3377,7 +3420,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 					valid_slot = agent.phase in ["idle", "digging"] or room.kind == "PANTRY_ROOM" or (agent.cargo_kind == "protein" and room.kind == "PROCESSING_ROOM")
 			if not valid_slot:
 				return false
-	if not data.surface_food is float or not is_finite(data.surface_food) or data.surface_food < 0 or data.surface_food > (384 if data.version >= 14 else 60) or not data.delivered is float or not is_finite(data.delivered) or data.delivered < 0:
+	var surface_limit := 384.0 + RAIN_SEED_AMOUNT if data.version >= 22 else (384.0 if data.version >= 14 else 60.0)
+	if not data.surface_food is float or not is_finite(data.surface_food) or data.surface_food < 0 or data.surface_food > surface_limit or not data.delivered is float or not is_finite(data.delivered) or data.delivered < 0:
 		return false
 	for key in ["retired_excavation", "lost_workers", "attacked_cycle"]:
 		if not data[key] is float or not is_finite(data[key]):

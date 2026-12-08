@@ -80,6 +80,10 @@ NEED_WORKERS,You need three available workers for this order.
 RETREATING,The expedition is returning home.
 RAIN_WARNING,Dark clouds approaching. Rain will slow surface work.
 RAIN_ACTIVE,Rain is falling. The nest is getting damp.
+RAIN_SEED_SITE,Washed-up seeds
+RAIN_SEED_NOTICE,Rain washed seeds into a dip east of the nest.
+RAIN_SEED_EXPIRES,Seeds remain for %s.
+RAIN_SEED_GONE,The temporary seed patch is gone.
 FOOD_WARNING,Food is running low. Brood development is slowing.
 WEATHER_RAIN,Rain
 WEATHER_CLEAR,Clear

@@ -109,6 +109,8 @@ static func _food_reason(colony: Colony, result: Dictionary) -> Dictionary:
 	var recovering_source := -1
 	var recovery := INF
 	for site in colony.surface_sites:
+		if not colony.surface_site_visible(int(site.id)):
+			continue
 		if int(site.get("priority", 1)) == 0:
 			if float(site.remaining) > rest_stock:
 				rest_stock = float(site.remaining)

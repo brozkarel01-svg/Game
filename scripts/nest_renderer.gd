@@ -70,6 +70,8 @@ static func actor_action(agent: Dictionary, pose: Dictionary) -> String:
 	return "dig" if agent.get("caste","worker") == "worker" and agent.get("phase","") == "digging" and pose.get("working",false) and pose.get("dirt",false) else ""
 
 static func surface_label_y(site: Dictionary) -> float:
+	if int(site.id) == Colony.RAIN_SEED_SITE_ID:
+		return 36.0
 	return -48.0 if site.kind == "berry" else -13.0 if site.kind == "leaf" else -25.0
 
 static func surface_caption_rect(site: Dictionary) -> Rect2:
@@ -1073,18 +1075,28 @@ func draw_surface_sites() -> void:
 	var visible := visible_world_rect(5)
 	var show_captions := view_zoom() >= 0.7
 	for site in colony.surface_sites:
-		var plant := EnvironmentArt.surface_plant(site)
+		var id := int(site.id)
+		if not colony.surface_site_visible(id):
+			continue
+		var rain_seed := id == Colony.RAIN_SEED_SITE_ID
+		var plant := {} if rain_seed else EnvironmentArt.surface_plant(site)
 		var priority := int(site.get("priority",1))
-		var center: Vector2 = plant.pickup
+		var center := Vector2(float(site.x), float(site.y))
+		var wash := Vector2(center.x, MapLayout.GROUND_Y - 1)
 		var label_y := surface_label_y(site)
 		var marker := center+Vector2(SOURCE_MARKER_X,label_y-8)
-		var bounds: Rect2 = plant.bounds
+		var bounds: Rect2 = Rect2(wash - Vector2(32, 14), Vector2(64, 24)) if rain_seed else plant.bounds
 		if show_captions:
 			bounds = bounds.merge(surface_caption_rect(site))
 		if culling_enabled and not visible.intersects(bounds,true):
 			continue
 		var pieces := EnvironmentArt.surface_visible_units(site)
-		for branch in plant.branches:
+		if rain_seed:
+			draw_colored_polygon(EnvironmentArt._earth_pocket(wash, Vector2(30, 8), 709), Color("4d5840"))
+			draw_colored_polygon(EnvironmentArt._earth_pocket(wash, Vector2(24, 5), 709), Color("55726b"))
+			draw_rect(Rect2(wash + Vector2(-14, -2), Vector2(11, 1)), Color("91a99c"))
+			draw_rect(Rect2(wash + Vector2(10, 2), Vector2(6, 1)), Color("91a99c"))
+		for branch in plant.get("branches", []):
 			draw_polyline(branch,Color("795b36") if site.kind == "leaf" else Color("637b3b"),1.5 if site.kind == "leaf" else 1.0,false)
 		if site.kind == "berry":
 			# Berries grow on a coherent shrub; permanent small leaves are not
@@ -1093,6 +1105,11 @@ func draw_surface_sites() -> void:
 				var point: Vector2 = plant.base+Vector2(-25+(j%4)*16,-18-(j/4)*15)
 				EnvironmentArt._pixel_crown(self,point,Vector2(13,10),Color("547f39") if j%2 else Color("6a9145"),j+127)
 		for j in pieces:
+			if rain_seed:
+				var row := j / 6
+				var seed := wash + Vector2(-19 + j % 6 * 7 + row * 3, -6 + row * 5 + j % 2)
+				draw_plant_piece(seed, Colony.PLANT_FOOD_KINDS.find("seed"), 0.64)
+				continue
 			var point: Vector2 = plant.pieces[j].point
 			match str(site.kind):
 				"leaf":
@@ -1110,9 +1127,9 @@ func draw_surface_sites() -> void:
 					draw_rect(Rect2(point+Vector2(-2,-1),Vector2(4,2)),Color("dec784"))
 					draw_rect(Rect2(point+Vector2(-1,-2),Vector2(2,4)),Color("c6a85d"))
 		if show_captions:
-			var text := tr("SURFACE_"+str(site.kind).to_upper())+" · "+str(pieces)
-			if pieces == 0:
-				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(int(site.id))/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
+			var text := tr("RAIN_SEED_SITE" if rain_seed else "SURFACE_"+str(site.kind).to_upper())+" · "+str(pieces)
+			if not rain_seed and pieces == 0:
+				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(id)/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
 			var caption_font_size := 17 if controller.interface_preferences.large_text else 15
 			draw_map_caption(center + Vector2(0, label_y), text, caption_font_size, 122 if priority != 1 else 130)
 			if priority != 1:

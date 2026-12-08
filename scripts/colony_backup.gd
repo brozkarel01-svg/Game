@@ -84,7 +84,7 @@ static func _safe_shape(data: Dictionary) -> bool:
 		elif typeof(data[key]) != typeof(shape[key]):
 			return false
 	var limits: = {"brood": 150, "agents": 150, "rooms": 64, "connections": 2016, 
-		"pending_carcasses": 1000, "resource_patches": 64, "surface_sites": 6}
+		"pending_carcasses": 1000, "resource_patches": 64, "surface_sites": Colony.DEFAULT_SURFACE_SITES.size()}
 	for key in limits:
 		if not data.has(key):
 			continue

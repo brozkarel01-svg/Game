@@ -97,6 +97,8 @@ func _initialize() -> void:
 	check(restored.snapshot() == away.snapshot(), "V7 survival state did not round-trip")
 	var old: Dictionary = restored.snapshot()
 	old.version = 6
+	old.surface_food -= float(restored.surface_site_at(Sim.RAIN_SEED_SITE_ID).remaining)
+	old.erase("surface_sites")
 	for key in ["saved_at", "saved_paused", "hunger_time", "humidity", "starvation_clock", "contact_time", "enemy_health", "enemy_cycle", "defeated_predators", "expedition_size"]:
 		old.erase(key)
 	for agent in old.agents:

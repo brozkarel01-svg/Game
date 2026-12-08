@@ -120,8 +120,126 @@ func farm_batch_ticks(point: Vector2, reload: bool) -> int:
 	check(false, "Farm batch did not finish")
 	return -1
 
+func rain_foragers(count: int) -> Colony:
+	var colony := fixture(count)
+	colony.food = 18.0
+	for site in colony.surface_sites:
+		if int(site.id) != Colony.RAIN_SEED_SITE_ID:
+			colony.set_surface_priority(int(site.id), 0)
+	return colony
+
+func check_rain_after_shelter() -> void:
+	var colony := fixture(8)
+	colony.food = 16.0
+	colony.set_work_priority("foraging", 1)
+	colony.elapsed = Colony.RAIN_START + Colony.RAIN_SEED_START_AGE - Colony.STEP
+	colony.advance(Colony.STEP)
+	check(colony.sheltering(), "First rain fixture did not overlap the spider warning")
+	colony.set_surface_priority(Colony.RAIN_SEED_SITE_ID, 2)
+	while colony.rain_seed_time_remaining() > 0.0:
+		colony.advance(Colony.STEP)
+		if colony.agents.any(func(agent): return int(agent.forage_site) == Colony.RAIN_SEED_SITE_ID and agent.cargo > 0.0):
+			check(not colony.sheltering(), "Rain seeds bypassed predator safety")
+			return
+	check(false, "First rain seeds expired before sheltered workers could collect them")
+
+func check_rain_seeds() -> void:
+	var colony := rain_foragers(8)
+	var site_id := Colony.RAIN_SEED_SITE_ID
+	var rain_end := Colony.RAIN_START + Colony.RAIN_WARNING + Colony.RAIN_DURATION
+	var legacy := colony.snapshot(false)
+	legacy.version = 21
+	legacy.surface_sites = legacy.surface_sites.filter(func(site): return int(site.id) != site_id)
+	var migrated := ColonyBackup.decode(JSON.stringify(legacy))
+	check(migrated.ok, "Version 21 surface sites could not migrate")
+	if migrated.ok:
+		check(not migrated.candidate.surface_site_visible(site_id) and migrated.candidate.surface_priority(site_id) == 1,
+			"Migration did not create an initially hidden Normal rain site")
+
+	colony.elapsed = rain_end - 2.0 * Colony.STEP
+	colony.advance(Colony.STEP)
+	check(colony.rain_active() and not colony.surface_site_visible(site_id) and colony.rain_seed_time_remaining() == 0.0,
+		"Rain seeds appeared before rain stopped")
+	colony.advance(Colony.STEP)
+	var site := colony.surface_site_at(site_id)
+	check(colony.surface_site_visible(site_id) and site.remaining == Colony.RAIN_SEED_AMOUNT
+		and is_equal_approx(colony.rain_seed_time_remaining(), Colony.RAIN_SEED_DURATION), "Rain did not expose a full temporary cache")
+	colony.set_surface_priority(site_id, 2)
+	colony.away_mode = true
+	colony.set_work_priority("foraging", 1)
+	var assigned := false
+	for tick in 160:
+		colony.advance(Colony.STEP)
+		assigned = assigned or colony.agents.any(func(agent): return agent.phase == "outbound" and int(agent.forage_site) == site_id)
+		if site.remaining <= 0.0:
+			break
+	check(assigned and site.remaining == 0.0 and colony.rain_seed_time_remaining() > 0.0, "Foragers did not exhaust the finite rain patch while it was open")
+	var saved := ColonyBackup.decode(ColonyBackup.encode(colony, true, 0.0))
+	check(saved.ok, "Depleted rain patch could not reload")
+	if not saved.ok:
+		return
+	colony = saved.candidate
+	check(colony.surface_priority(site_id) == 2 and colony.surface_site_at(site_id).remaining == 0.0,
+		"Reload restored depleted seeds or discarded Priority")
+	colony.advance(Colony.STEP)
+	check(colony.rain_seed_time_remaining() > 0.0 and colony.surface_site_at(site_id).remaining == 0.0,
+		"The rain patch regrew within the same cycle")
+	var next_rain_end := rain_end + Colony.RAIN_INTERVAL
+	colony.advance(next_rain_end - colony.elapsed - Colony.STEP)
+	check(not colony.surface_site_visible(site_id) and colony.surface_site_at(site_id).remaining == 0.0,
+		"The rain patch regrew between rain cycles")
+	colony.advance(Colony.STEP)
+	check(colony.surface_site_visible(site_id) and colony.surface_site_at(site_id).remaining == Colony.RAIN_SEED_AMOUNT
+		and colony.surface_priority(site_id) == 2, "The next rain did not restore the finite cache with its saved Priority")
+
+func check_rain_expiry_returns() -> void:
+	var colony := rain_foragers(2)
+	var site_id := Colony.RAIN_SEED_SITE_ID
+	var rain_end := Colony.RAIN_START + Colony.RAIN_WARNING + Colony.RAIN_DURATION
+	colony.elapsed = rain_end - Colony.STEP
+	colony.advance(Colony.STEP)
+	colony.away_mode = true
+	colony.set_work_priority("foraging", 1)
+	for tick in 100:
+		colony.advance(Colony.STEP)
+		if colony.agents[0].cargo > 0.0:
+			break
+	var loaded: Dictionary = colony.agents[0]
+	var empty: Dictionary = colony.agents[1]
+	check(loaded.phase == "return" and int(loaded.forage_site) == site_id and loaded.cargo > 0.0
+		and empty.phase in ["outbound", "collect"] and int(empty.forage_site) == site_id,
+		"Could not observe loaded and unladen workers on the rain route")
+	colony.set_surface_priority(site_id, 0)
+	var cargo := float(loaded.cargo)
+	colony.elapsed = rain_end + Colony.RAIN_SEED_DURATION - Colony.STEP
+	colony.advance(Colony.STEP)
+	check(not colony.surface_site_visible(site_id) and colony.surface_site_at(site_id).remaining == 0.0,
+		"Uncollected seeds survived the expiry")
+	check(empty.phase == "return" and empty.cargo == 0.0 and loaded.phase == "return" and loaded.cargo == cargo,
+		"Expiry did not recall the unladen worker or changed the existing seed load")
+	var saved := ColonyBackup.decode(ColonyBackup.encode(colony, true, 0.0))
+	check(saved.ok, "A loaded return from an expired rain patch could not reload")
+	if not saved.ok:
+		return
+	colony = saved.candidate
+	check(colony.surface_priority(site_id) == 0 and colony.carried_plant_kind(colony.agents[0]) == "seed",
+		"Reload changed the expired site's Rest policy or the carried seed kind")
+	for tick in 100:
+		colony.advance(Colony.STEP)
+		if colony.delivered > 0.0:
+			break
+	check(is_equal_approx(colony.delivered, cargo) and colony.plant_food.get("seed", 0.0) > 0.0,
+		"The loaded worker did not finish the exact typed seed delivery after expiry")
+	colony.advance(rain_end + Colony.RAIN_INTERVAL - colony.elapsed + 4.0)
+	check(colony.surface_site_at(site_id).remaining == Colony.RAIN_SEED_AMOUNT and colony.surface_priority(site_id) == 0
+		and not colony.agents.any(func(agent): return agent.phase in ["outbound", "collect"]),
+		"Rest did not prevent departures when the next rain exposed fresh seeds")
+
 func _initialize() -> void:
 	check_typed_food()
+	check_rain_after_shelter()
+	check_rain_seeds()
+	check_rain_expiry_returns()
 	var normal_ticks := farm_batch_ticks(Vector2(-140, 620), false)
 	var damp_ticks := farm_batch_ticks(MapLayout.DAMP_SOIL_CENTER, true)
 	check(normal_ticks == 32 and damp_ticks == ceili(float(normal_ticks) / Colony.DAMP_FARM_SPEED) and damp_ticks < normal_ticks,
@@ -256,5 +374,5 @@ func _initialize() -> void:
 	for id in range(1,6):
 		check(migrated.surface_sites[id].remaining == 0 and migrated.surface_sites[id].regrow_clock == Colony.SITE_REGROW_DELAY,"Migration created unearned food at a new source")
 	if failures == 0:
-		print("PASS: funded chamber plans and refunds, recoverable fungus farm, arrived gardening and reserved input, multi-site collection, exact depletion, discrete recovery and atomic saves")
+		print("PASS: funded chamber plans and refunds, fungus farms, multi-site collection, rain seed cycles and expiry, and atomic saves")
 	quit(0 if failures == 0 else 1)
