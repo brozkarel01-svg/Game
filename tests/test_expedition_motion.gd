@@ -9,11 +9,38 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func _initialize() -> void:
+	check_recruited_foragers()
 	for speed in [1, 4]:
 		run_journey(speed)
 	if failures == 0:
 		print("PASS: 50-worker cached routes, expedition/reinforcement journey, visible automatic combat, retreat, bounded 1x/4x movement and paused presentation")
 	quit(0 if failures == 0 else 1)
+
+func check_recruited_foragers() -> void:
+	var colony := Sim.new()
+	colony.chamber_ready = true
+	colony.workers = 4
+	colony.sync_agents()
+	var remote: Dictionary = colony.agents[0]
+	remote.phase = "collect"
+	remote.forage_site = 5
+	remote.travel = 1.0
+	var recruit: Dictionary = colony.agents[1]
+	recruit.phase = "outbound"
+	recruit.forage_site = Sim.RAIN_SEED_SITE_ID
+	recruit.travel = 0.25
+	var position := colony.worker_route_position(recruit, recruit.travel)
+	check(colony.dispatch_expedition(), "Could not recruit three workers on the expedition route")
+	check(not remote.expedition and remote.phase == "collect", "Dispatch teleported a distant fruit collector into combat")
+	check(colony.worker_route_position(recruit, recruit.travel).distance_to(position) < 0.01,
+		"Recruiting an outbound worker moved it along the tunnel")
+	colony.elapsed = Sim.RAIN_START + Sim.RAIN_SEED_END_AGE - Sim.STEP
+	colony.advance(Sim.STEP)
+	check(recruit.expedition and recruit.phase == "outbound", "Expiring rain seeds recalled an ordered expedition")
+	position = colony.worker_route_position(recruit, recruit.travel)
+	colony.retreat_expedition()
+	check(recruit.phase == "return" and colony.worker_route_position(recruit, recruit.travel).distance_to(position) < 0.01,
+		"Retreat changed a recruited worker's route back to its old forage site")
 
 func run_journey(speed: int) -> void:
 	var colony = Sim.new()

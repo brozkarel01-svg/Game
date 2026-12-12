@@ -75,8 +75,9 @@ DISPATCH,Dispatch
 REINFORCE,Reinforce
 RETREAT,Retreat
 DISPATCHED,Three workers are heading to the surface. Combat is automatic.
-REINFORCED,Three more workers are joining the expedition.
+REINFORCED,Reinforcements are joining the expedition.
 NEED_WORKERS,You need three available workers for this order.
+NEED_REINFORCEMENTS,Too few available workers to reinforce this expedition.
 RETREATING,The expedition is returning home.
 RAIN_WARNING,Dark clouds approaching. Rain will slow surface work.
 RAIN_ACTIVE,Rain is falling. The nest is getting damp.

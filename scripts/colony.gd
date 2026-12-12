@@ -236,7 +236,7 @@ func _tick_rain_seeds() -> void:
 	elif age >= RAIN_SEED_END_AGE and age < RAIN_SEED_END_AGE + STEP:
 		surface_site_at(RAIN_SEED_SITE_ID).remaining = 0.0
 		for agent in agents:
-			if int(agent.forage_site) == RAIN_SEED_SITE_ID and agent.phase in ["outbound", "collect"]:
+			if not agent.expedition and int(agent.forage_site) == RAIN_SEED_SITE_ID and agent.phase in ["outbound", "collect"]:
 				agent.phase = "return"
 
 func food_upkeep() -> float:
@@ -350,9 +350,19 @@ func _update_expedition_size() -> void:
 func _send_group(amount: int) -> bool:
 	sync_agents()
 	var available: Array = []
+	var expedition_travel := {}
 	for agent in agents:
-		if not agent.get("expedition", false) and agent.cargo <= 0 and agent.phase in ["idle", "digging", "outbound", "collect", "nursing", "guarding", "tending_stock", "cleaning"]:
-			available.append(agent)
+		if agent.expedition or agent.cargo > 0 or agent.phase not in ["idle", "digging", "outbound", "collect", "nursing", "guarding", "tending_stock", "cleaning"]:
+			continue
+		if agent.phase in ["outbound", "collect"]:
+			var position := worker_route_position(agent, agent.travel)
+			var route := forage_route(int(agent.slot))
+			var travel := _project_route(route, position)
+			# Workers on a different surface branch must finish their own trip.
+			if NestArt.point_along(route, travel).distance_to(position) > 1.0:
+				continue
+			expedition_travel[agent.id] = travel
+		available.append(agent)
 	if available.size() < amount:
 		return false
 	# Recruit free soldiers first; loaded carriers and reserved processing batches
@@ -365,13 +375,11 @@ func _send_group(amount: int) -> bool:
 		var agent: Dictionary = available[i]
 		agent["expedition"] = true
 		agent["cargo_kind"] = "plant"
-		if agent.phase == "collect":
-			agent.phase = "combat"
-			agent.travel = 1.0
-		elif agent.phase not in ["outbound", "combat"]:
-			agent.phase = "outbound"
+		agent.forage_site = -1
+		if not expedition_travel.has(agent.id):
 			agent.slot = storage_slot()
-			agent.travel = 0.0
+		agent.travel = expedition_travel.get(agent.id, 0.0)
+		agent.phase = "combat" if agent.travel >= 1.0 else "outbound"
 	_update_expedition_size()
 	return true
 
@@ -388,6 +396,7 @@ func retreat_expedition() -> void:
 		if not agent.get("expedition", false):
 			continue
 		agent["expedition"] = false
+		agent.forage_site = -1
 		if agent.phase in ["outbound", "collect", "combat"]:
 			agent.phase = "return"
 	_update_expedition_size()
@@ -1075,26 +1084,6 @@ func request_connection_removal(a: int, b: int) -> bool:
 			return true
 	return false
 
-func _project_route(slot: int, position: Vector2) -> float:
-	var route := forage_route(slot)
-	var total := route_length(slot)
-	var along := 0.0
-	var best_distance := INF
-	var best_fraction := 0.0
-	for i in range(1, route.size()):
-		var segment := route[i] - route[i - 1]
-		var length := segment.length()
-		if length <= 0:
-			continue
-		var fraction := clampf((position - route[i - 1]).dot(segment) / segment.length_squared(), 0, 1)
-		var closest := route[i - 1] + segment * fraction
-		var distance := position.distance_squared_to(closest)
-		if distance < best_distance:
-			best_distance = distance
-			best_fraction = (along + fraction * length) / total
-		along += length
-	return roundf(best_fraction * 1000000.0) / 1000000.0
-
 func _reroute_storage(slot: int) -> void:
 	var destination := storage_slot()
 	for agent in agents:
@@ -1288,7 +1277,9 @@ func _path_length(route: PackedVector2Array) -> float:
 	return result
 
 func _project_worker_route(agent: Dictionary, position: Vector2) -> float:
-	var route := worker_route(agent)
+	return _project_route(worker_route(agent), position)
+
+func _project_route(route: PackedVector2Array, position: Vector2) -> float:
 	var total := _path_length(route)
 	var along := 0.0
 	var best := INF

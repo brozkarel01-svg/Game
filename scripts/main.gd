@@ -398,7 +398,7 @@ func build_ui() -> void:
 	dispatch_button = button_at("DISPATCH", Rect2(24, 705, 140, 44), func(_b):
 		show_notice("DISPATCHED" if colony.dispatch_expedition() else "NEED_WORKERS"))
 	reinforce_button = button_at("REINFORCE", Rect2(170, 705, 140, 44), func(_b):
-		show_notice("REINFORCED" if colony.reinforce_expedition() else "NEED_WORKERS"))
+		show_notice("REINFORCED" if colony.reinforce_expedition() else "NEED_REINFORCEMENTS"))
 	retreat_button = button_at("RETREAT", Rect2(316, 705, 140, 44), func(_b):
 		colony.retreat_expedition()
 		show_notice("RETREATING"))
@@ -1284,13 +1284,15 @@ func restore_colony(quiet: bool = false) -> void:
 	_quest_dialog.hide()
 	_build_catalog_dialog.hide()
 	_build_info_dialog.hide()
-	clear_placement_preview()
+	selected_room = ""
+	room_picker.select(0)
 	remove_mode = false
 	connect_mode = false
 	build_source = -2
 	connection_source = -2
 	removal_connection = Vector2i(-1, -1)
 	removal_slot = -1
+	clear_placement_preview()
 	if float(last_away_report.get("seconds", 0)) >= 1:
 		show_away_report()
 	elif not quiet:

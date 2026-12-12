@@ -37,9 +37,12 @@ func run() -> void:
 	assert(scene.save_current() == OK)
 	var expected: int = scene.colony.workers
 	scene.colony.workers = 0
+	scene.select_tab("build")
+	scene.choose_room(Colony.ROOM_TYPES.find("FUNGUS_FARM") + 1, false)
 	scene.restore_colony(false)
 	assert(scene.colony.workers == expected and expected >= 3)
 	assert(scene.paused)
+	assert(scene.selected_room == "" and scene.room_picker.selected == 0, "Loading retained a chamber tool from the old colony")
 	scene.select_tab("build")
 	scene.remove_button.pressed.emit()
 	assert(scene.remove_mode)
@@ -50,6 +53,20 @@ func run() -> void:
 	scene.select_tab("expedition")
 	assert(scene.dispatch_button.visible and not scene.remove_button.visible)
 	assert(not scene.remove_mode)
-	print("PASS: English UI, build/colony/expedition tabs, planning, priorities, paused save/load and room removal")
+	scene.colony.workers = 6
+	scene.colony.sync_agents()
+	for index in scene.colony.agents.size():
+		var agent: Dictionary = scene.colony.agents[index]
+		agent.expedition = index < 5
+		agent.phase = "idle" if agent.expedition else "return"
+		agent.cargo = 0.0 if agent.expedition else 1.0
+	scene._process(0)
+	scene.reinforce_button.pressed.emit()
+	assert(scene.colony.expedition_size == 5 and scene.labels.notice.text == tr("NEED_REINFORCEMENTS"))
+	scene.colony.agents[5].phase = "idle"
+	scene.colony.agents[5].cargo = 0.0
+	scene.reinforce_button.pressed.emit()
+	assert(scene.colony.expedition_size == 6 and scene.labels.notice.text == tr("REINFORCED"))
+	print("PASS: English UI, build/colony/expedition tabs, planning, priorities, paused save/load, room removal and partial reinforcement")
 	scene.free()
 	quit()
