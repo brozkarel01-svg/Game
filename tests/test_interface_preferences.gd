@@ -66,6 +66,13 @@ func check_status_widths() -> void:
 	scene.select_tab("colony")
 	scene._process(0)
 	check(status.text == tr("MANUAL_ACTIVE"), "Manual assignment status was not exercised")
+	scene.select_tab("expedition")
+	scene._process(0)
+	await settle()
+	var expedition: Label = scene.labels.expedition_info
+	check(expedition.text.contains(tr("EXPEDITION_HAUL_HINT")), "Missing first haul hint")
+	check(expedition.get_line_count() == 2 and expedition.get_rect().end.y <= 813, "Expedition text crosses the footer")
+	check(expedition.get_visible_line_count() == 2, "Expedition footer hides text")
 	scene.select_tab("build")
 	scene._process(0)
 	await settle()

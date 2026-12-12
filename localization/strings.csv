@@ -106,8 +106,8 @@ AWAY_CAPPED,Offline work is limited to five minutes per absence at normal speed.
 GOAL,"Grow a stable colony: first 50 adults, then expand toward 150."
 LOSSES_SHORT, · Lost: %d
 COLONY_PROGRESS,Colony · %d / %d adults
-EXPEDITION_CLEAR,"Patrol: %d / 6 · Surface clear · Defeated: %d
-Processing chamber unlocks team hauling after a victory."
+EXPEDITION_CLEAR,Patrol: %d / 6 · Surface clear · Defeated: %d
+EXPEDITION_HAUL_HINT,Build a Processing chamber to haul fallen spiders.
 RAIN_APPROACHING,Dark clouds gathering
 SPIDER_FIGHTING,Fighting automatically. Reinforce or order a retreat.
 COLONY_STRANDED,Food exhausted. Start a new colony from Settings.

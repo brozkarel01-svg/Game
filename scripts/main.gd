@@ -424,8 +424,10 @@ func build_ui() -> void:
 		colony.retreat_expedition()
 		show_notice("RETREATING"))
 	tab_controls.expedition.append_array([dispatch_button, reinforce_button, retreat_button])
-	var expedition_info := label_at("expedition_info", Vector2(27, 759), 13, muted)
-	expedition_info.size = Vector2(426, 48)
+	var expedition_info := label_at("expedition_info", Vector2(14, 755), 15, muted)
+	expedition_info.size = Vector2(452, 55)
+	expedition_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	expedition_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	expedition_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tab_controls.expedition.append(expedition_info)
 	pause_button = button_at("PAUSE", Rect2(14, 823, 110, 48), func(_b):
@@ -627,7 +629,9 @@ func _process(delta: float) -> void:
 	if colony.lost_workers > 0:
 		labels.conditions.text += tr("LOSSES_SHORT") % colony.lost_workers
 	var expedition_details := tr("EXPEDITION_INFO") % [colony.expedition_size, colony.enemy_health, colony.defeated_predators] if colony.danger_active() else tr("EXPEDITION_CLEAR") % [colony.expedition_size, colony.defeated_predators]
-	labels.expedition_info.text = tr("EXPEDITION_" + colony.expedition_status().to_upper()) + "\n" + expedition_details
+	var expedition_state := colony.expedition_status()
+	var show_haul_tip := expedition_state == "none" and not colony.danger_active() and colony.completed("PROCESSING_ROOM") == 0
+	labels.expedition_info.text = tr("EXPEDITION_HAUL_HINT" if show_haul_tip else "EXPEDITION_" + expedition_state.to_upper()) + "\n" + expedition_details
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6
 	retreat_button.disabled = colony.expedition_size <= 0

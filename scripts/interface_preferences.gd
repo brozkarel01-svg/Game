@@ -32,7 +32,7 @@ func apply(controller: Control) -> void:
 		var base := int(label.get_meta("standard_font_size", label.get_theme_font_size("font_size")))
 		if key == "TITLE" or key == "notice":
 			label.add_theme_font_size_override("font_size", base)
-		elif key == "conditions" or key == "status":
+		elif key in ["conditions", "status", "expedition_info"]:
 			label.add_theme_font_size_override("font_size", 16 if large_text else base)
 		elif str(key).begins_with("stat_title_"):
 			label.add_theme_font_size_override("font_size", 15 if large_text else base)
