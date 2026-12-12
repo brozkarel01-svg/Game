@@ -1019,10 +1019,12 @@ func draw_spider() -> void:
 
 static func spider_leg_points(leg: int, side: int, dead: bool, step: float = 0.0, compacted: float = 0.0) -> PackedVector2Array:
 	var root := Vector2(-7 + leg * 4, side * 3)
-	var sway := sin(step + leg * 1.7 + side) * 2.5 if not dead else 0.0
+	var phase := step + leg * 1.7 + side
+	var sway := sin(phase) * 2.5 if not dead else 0.0
+	var lift := maxf(0.0, cos(phase)) * 2.0 if not dead else 0.0
 	var spread := -16 + leg * 10
-	var joint := Vector2(spread + sway, side * (12 + leg % 2 * 3))
-	var foot := Vector2(spread + (-7 if leg < 2 else 7) - sway, side * (21 + leg % 2 * 2))
+	var joint := Vector2(spread + roundf(sway), side * (12 + leg % 2 * 3))
+	var foot := Vector2(spread + (-7 if leg < 2 else 7) - roundf(sway), side * (21 + leg % 2 * 2 - roundf(lift)))
 	if dead:
 		var fold := clampf(compacted,0,1)
 		joint = Vector2(spread*0.75,side*(10+leg%2*3)).lerp(Vector2(spread*0.75,side*(6.0+leg%2*1.5)),fold)
@@ -1033,42 +1035,56 @@ func draw_spider_body(position_: Vector2, angle: float, dead: bool, body_scale: 
 	draw_actor_transform(position_, angle, body_scale)
 	var fold := clampf(compacted,0,1)
 	ellipse(Vector2(3,lerpf(4,1,fold)),Vector2(20,10).lerp(Vector2(18,7),fold),Color("3d3425",0.23))
+	var outline := Color("51404a") if dead else Color("26223e")
+	var shell := Color("807179") if dead else Color("a96d99") if damaged else Color("55477e")
+	var highlight := Color("a49690") if dead else Color("e4a5b2") if damaged else Color("8771a9")
+	var gold := Color("ae8b6d") if dead else Color("dda45f")
 	var step := visual_time() * 8.0
 	for side in [-1, 1]:
 		for leg in 4:
 			var points := spider_leg_points(leg,side,dead,step,compacted)
-			var root := points[0]
 			var joint := points[1]
 			var foot := points[2]
-			draw_polyline(points, Color("342923") if not dead else Color("5a4632"), 3, true)
-			draw_line(root + Vector2(0, -0.5), joint + Vector2(0, -0.5), Color("98744c") if not dead else Color("8e7553"), 1, true)
-			draw_circle(joint, 1.7, Color("715236"))
-			if not dead:
-				draw_line(joint.lerp(foot, 0.4), joint.lerp(foot, 0.4) + Vector2(-2, side * 1.5), Color("473526"), 0.8, true)
-	var body := Color("a48660") if damaged else Color("665038") if dead else Color("573e2c")
-	ellipse(Vector2(6, 0), Vector2(12.5, 9.0), Color("302820"))
-	ellipse(Vector2(6, -1), Vector2(11.2, 8), body)
-	ellipse(Vector2(7, -3), Vector2(7.0, 4.5), body.lightened(0.17))
-	# Paired abdominal marks and tiny setae read at phone scale.
-	for j in 3:
-		var chevron := Vector2(3 + j * 3, -0.5)
-		draw_polyline(PackedVector2Array([chevron + Vector2(-1, -4), chevron + Vector2(1.5, 0), chevron + Vector2(-1, 4)]), Color("b49a71") if dead else Color("a08051"), 1.1, true)
-	for j in 6:
-		var a := TAU * j / 6.0
-		var start := Vector2(6, 0) + Vector2(cos(a) * 11, sin(a) * 7)
-		draw_line(start, start + Vector2(cos(a), sin(a)) * 2, Color("4a3828"), 0.8, true)
-	ellipse(Vector2(-7, -0.5), Vector2(7.6, 6.4), Color("352b24") if not damaged else Color("b9996b"))
-	ellipse(Vector2(-7.5, -2), Vector2(5.2, 3.5), Color("715236") if not dead else Color("796345"))
-	ellipse(Vector2(-13.5, 0), Vector2(4, 4.0), Color("2c2520"))
+			draw_polyline(points, outline, 3)
+			draw_line(points[0], joint, shell, 1)
+			draw_line(joint, joint.lerp(foot, 0.65), shell, 1)
+			draw_rect(Rect2(joint.round() - Vector2.ONE, Vector2(2, 2)), gold)
+			draw_rect(Rect2(foot.round() - Vector2.ONE, Vector2(2, 2)), outline)
+	# Stepped outline, soft dorsal plates and two amber abdominal markings.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-5, -5), Vector2(-2, -5), Vector2(-2, -7), Vector2(3, -7), Vector2(3, -9),
+		Vector2(12, -9), Vector2(12, -7), Vector2(16, -7), Vector2(16, -4), Vector2(19, -4),
+		Vector2(19, 4), Vector2(16, 4), Vector2(16, 7), Vector2(12, 7), Vector2(12, 9),
+		Vector2(2, 9), Vector2(2, 7), Vector2(-2, 7), Vector2(-2, 5), Vector2(-5, 5)
+	]), outline)
+	draw_rect(Rect2(-2, -5, 17, 10), shell)
+	draw_rect(Rect2(3, -7, 9, 14), shell)
+	draw_rect(Rect2(15, -3, 2, 6), shell)
+	draw_rect(Rect2(3, -6, 7, 2), highlight)
+	draw_rect(Rect2(6, -4, 7, 3), highlight)
+	draw_rect(Rect2(5, 4, 8, 2), outline.lightened(0.14))
+	draw_rect(Rect2(10, -5, 3, 2), gold)
+	draw_rect(Rect2(13, -2, 2, 3), gold)
+	draw_rect(Rect2(-16, -5, 14, 10), outline)
+	draw_rect(Rect2(-13, -7, 8, 14), outline)
+	draw_rect(Rect2(-13, -5, 10, 10), shell)
+	draw_rect(Rect2(-12, -5, 8, 2), highlight)
 	for side in [-1, 1]:
-		draw_polyline(PackedVector2Array([Vector2(-14, side * 2), Vector2(-19, side * 4), Vector2(-21, side * 1.8)]), Color("98794d") if dead else Color("5a422b"), 1.5, true)
-		if not dead:
-			draw_circle(Vector2(-15.5, side * 1.5), 1.15, Color("d1bd83"))
-			draw_circle(Vector2(-14, side * 3), 0.65, Color("a99b70"))
+		draw_polyline(PackedVector2Array([Vector2(-14, side * 2), Vector2(-18, side * 4), Vector2(-20, side * 2)]), outline, 2)
+		draw_rect(Rect2(-19, side * 3 - 1, 2, 2), gold)
+		var eye := Vector2(-15, side * 3)
+		if dead:
+			draw_line(eye + Vector2(-1, 0), eye + Vector2(3, 0), outline, 1)
+		else:
+			draw_rect(Rect2(eye + Vector2(-1, -2), Vector2(6, 4)), Color("18182e"))
+			draw_rect(Rect2(eye + Vector2(0, -1), Vector2(4, 3)), Color("333558"))
+			draw_rect(Rect2(eye + Vector2(0, -1), Vector2(2, 2)), Color("fff0cb"))
+			draw_rect(Rect2(eye + Vector2(2, 1), Vector2.ONE), Color("a7cace"))
+			draw_rect(Rect2(-9, side * 4 - 1, 2, 2), outline)
+			draw_rect(Rect2(-9, side * 4 - 1, 1, 1), highlight)
 	if dead:
-		# Open chitin and pale tissue differ clearly from green seed cargo.
-		draw_colored_polygon(PackedVector2Array([Vector2(5, -2), Vector2(12, -3), Vector2(15, 1), Vector2(10, 5), Vector2(4, 3)]), Color("a7785d"))
-		draw_polyline(PackedVector2Array([Vector2(6, 0), Vector2(10, -0.5), Vector2(13, 2)]), Color("dfb38a"), 1.5, true)
+		draw_rect(Rect2(5, -2, 8, 6), Color("b18576"))
+		draw_rect(Rect2(7, -1, 7, 3), Color("d4ae91"))
 	reset_world_transform()
 
 func draw_surface_sites() -> void:

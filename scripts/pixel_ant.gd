@@ -110,32 +110,25 @@ static func _make_frames(kind: String) -> Array[Texture2D]:
 		var phase := TAU * (float(frame) / WALK_FRAMES if walking else float(frame - WALK_FRAMES) / IDLE_FRAMES)
 		var image := Image.create(40, 28, false, Image.FORMAT_RGBA8)
 		image.fill(Color.TRANSPARENT)
-		# Warm soil gives the near-black silhouette its contrast. Highlights stay
-		# on the upper carapace rather than turning antennae and legs golden.
-		var edge := Color("141918")
-		var body := Color("30312c") if queen else Color("29312e")
-		var light := Color("827b61") if queen else Color("626f67")
-		var antenna_tip := Color("3d4237") if queen else Color("36423b")
+		var edge := Color("291b1c")
+		var body := Color("884732") if queen else Color("713d2e")
+		var light := Color("e4a95c") if queen else Color("d69559")
+		var leg_joint := Color("8c5139")
 		if nurse:
-			body = Color("65543a")
-			light = Color("bca573")
-			antenna_tip = Color("6d7051")
+			body = Color("a16039")
+			light = Color("f6c681")
 		elif soldier:
-			body = Color("333b35")
-			light = Color("859078")
-			antenna_tip = Color("53614c")
+			body = Color("653139")
+			light = Color("dc8c71")
 		elif digger:
-			body = Color("373a2e")
-			light = Color("9b8d59")
-			antenna_tip = Color("6e6746")
+			body = Color("804e2b")
+			light = Color("ecad57")
 		elif miner:
-			body = Color("3c464b")
-			light = Color("a0acaf")
-			antenna_tip = Color("68767c")
+			body = Color("4c4a57")
+			light = Color("a5b3b0")
 		elif carrier:
-			body = Color("3f3b2e")
-			light = Color("b39d6b")
-			antenna_tip = Color("655c40")
+			body = Color("795138")
+			light = Color("e8b473")
 		for side in [-1, 1]:
 			for leg in 3:
 				# Front/back legs on one side move with the middle leg opposite.
@@ -148,31 +141,32 @@ static func _make_frames(kind: String) -> Array[Texture2D]:
 				var foot := Vector2i(anchor + (leg - 1) * 5 + roundi(stride), 14 + side * (10 - roundi(lift)))
 				line(image, Vector2i(anchor, 14 + side * 2), joint, edge)
 				line(image, joint, foot, edge)
+				image.set_pixelv(joint, leg_joint)
 		# Keep the silhouette stable. Breathing is a one-pixel highlight shift,
 		# so nearby frames never flash or move the whole abdomen up and down.
 		var breath := 1 if not walking and frame == WALK_FRAMES + 1 else 0
 		oval(image, Vector2i(11, 14), Vector2i(9 if queen or carrier else (6 if nurse else (8 if soldier else 7)), 6 if queen or carrier else (4 if nurse else 5)), edge)
 		oval(image, Vector2i(11, 13), Vector2i(7 if queen or carrier else (4 if nurse else (6 if soldier else 5)), 4 if queen or carrier else 3), body)
-		line(image, Vector2i(7, 11 + breath), Vector2i(12, 10 + breath), light)
-		line(image, Vector2i(13, 10), Vector2i(13, 16), Color("1b2320"))
+		line(image, Vector2i(8, 11 + breath), Vector2i(12, 10 + breath), light)
+		line(image, Vector2i(13, 11), Vector2i(14, 14), body.darkened(0.35))
 		oval(image, Vector2i(21, 14), Vector2i(5 if queen or soldier or digger or carrier or miner else 4, 3 if nurse else 4), edge)
-		oval(image, Vector2i(21, 13), Vector2i(3, 2), Color("896041") if carrier else body)
-		image.set_pixel(20, 12, light)
+		oval(image, Vector2i(21, 13), Vector2i(3, 2), Color("a06a46") if carrier else body)
+		line(image, Vector2i(20, 12), Vector2i(22, 12), light)
 		oval(image, Vector2i(29, 14), Vector2i(6 if soldier else (5 if digger or miner else 4), 5 if soldier or digger or miner else 4), edge)
-		oval(image, Vector2i(29, 13), Vector2i(5 if soldier else (4 if digger or miner else 3), 3 if soldier or digger or miner else 2), Color("94733d") if digger else body)
-		image.set_pixel(30, 12, light if nurse or soldier or digger or carrier or miner else (Color("74715a") if queen else Color("536256")))
+		oval(image, Vector2i(29, 13), Vector2i(5 if soldier else (4 if digger or miner else 3), 3 if soldier or digger or miner else 2), body)
+		line(image, Vector2i(27, 12), Vector2i(29, 11), light)
 		for side in [-1, 1]:
 			var feel: float = phase + side * 0.65
 			var antenna_y := 6 + roundi(sin(feel) * (0.8 if walking else 1.3))
 			var antenna_x := 34 + roundi(cos(feel) * 0.7)
 			line(image, Vector2i(31, 14 + side), Vector2i(antenna_x, 14 + side * antenna_y), edge)
-			line(image, Vector2i(antenna_x, 14 + side * antenna_y), Vector2i(37, 14 + side * (6 + roundi(sin(feel) * 0.7))), antenna_tip)
+			line(image, Vector2i(antenna_x, 14 + side * antenna_y), Vector2i(37, 14 + side * (6 + roundi(sin(feel) * 0.7))), Color("60392c"))
 			if soldier:
 				# Broad paired jaws curve inward around the mouth, keeping their
 				# full silhouette inside the same atlas cell as other castes.
 				line(image, Vector2i(33, 14 + side * 2), Vector2i(37, 14 + side * 3), edge)
 				line(image, Vector2i(37, 14 + side * 3), Vector2i(38, 14 + side), edge)
-				image.set_pixel(35, 14 + side * 2, Color("8c967f"))
+				image.set_pixel(35, 14 + side * 2, Color("d99473"))
 			elif miner:
 				# Heavy slate-coloured jaws chip stone with pale worn tips.
 				line(image, Vector2i(32, 14 + side * 2), Vector2i(37, 14 + side * 4), edge)
@@ -182,25 +176,28 @@ static func _make_frames(kind: String) -> Array[Texture2D]:
 				# Short, broad soil-cutting jaws have pale worn inner edges.
 				line(image, Vector2i(32, 14 + side * 2), Vector2i(36, 14 + side * 4), edge)
 				line(image, Vector2i(36, 14 + side * 4), Vector2i(37, 14 + side * 2), edge)
-				line(image, Vector2i(33, 14 + side * 2), Vector2i(35, 14 + side * 3), Color("b39b63"))
+				line(image, Vector2i(33, 14 + side * 2), Vector2i(35, 14 + side * 3), Color("e0a454"))
 			else:
 				line(image, Vector2i(32, 14 + side), Vector2i(35, 14 + side * 2), edge)
+		# Glossy dark eyes and a warm reflected light on the cheek.
+		oval(image, Vector2i(30, 13), Vector2i(2, 1), edge)
+		image.set_pixel(30, 12, Color("ffe6ae"))
+		image.set_pixel(29, 15, light)
 		if queen:
-			# A broader abdomen and a restrained warm thorax identify the queen.
-			line(image, Vector2i(19, 11), Vector2i(23, 11), Color("75684e"))
-			line(image, Vector2i(5, 14), Vector2i(7, 16), Color("41473c"))
+			line(image, Vector2i(19, 11), Vector2i(23, 11), Color("f0b970"))
+			line(image, Vector2i(6, 14), Vector2i(9, 17), Color("ab643e"))
+			line(image, Vector2i(8, 12 + breath), Vector2i(11, 12 + breath), Color("f8c582"))
 		elif nurse:
-			# Amber abdominal plates distinguish carers without a costume.
-			line(image, Vector2i(8, 15), Vector2i(12, 16), Color("8e794e"))
+			line(image, Vector2i(8, 15), Vector2i(12, 16), Color("dc9d58"))
 		elif soldier:
-			line(image, Vector2i(27, 10), Vector2i(31, 10), Color("59644f"))
+			line(image, Vector2i(27, 10), Vector2i(31, 10), Color("a45a53"))
 		elif digger:
-			line(image, Vector2i(27, 10), Vector2i(30, 10), Color("c4aa6b"))
+			line(image, Vector2i(27, 10), Vector2i(30, 10), Color("edaa55"))
 		elif miner:
 			line(image, Vector2i(27, 10), Vector2i(31, 10), Color("8d9ba2"))
 			image.set_pixel(21, 12, Color("c1c8c7"))
 		elif carrier:
-			line(image, Vector2i(6, 15), Vector2i(12, 17), Color("766448"))
-			image.set_pixel(22, 12, Color("bc8b58"))
+			line(image, Vector2i(6, 15), Vector2i(12, 17), Color("ad794d"))
+			image.set_pixel(22, 12, Color("ffd093"))
 		textures.append(ImageTexture.create_from_image(image))
 	return textures

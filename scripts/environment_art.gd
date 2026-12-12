@@ -16,6 +16,7 @@ const LEAF_TREE_SITES := {1: 1, 4: 4}
 const PIXEL := 3.0
 const FOREST_FLOOR := preload("res://assets/generated/forest_floor.png")
 const FLOOR_CELL := Vector2(32, 24)
+const WOODLAND := preload("res://assets/generated/spritecook_sunlit_woodland.png")
 
 # The surface and roots share these positions. Moving a crown never leaves
 # an underground tree root floating away from its trunk.
@@ -29,33 +30,33 @@ static func rocks() -> Array[Dictionary]:
 	return _rock_cache
 
 static func draw(canvas: CanvasItem) -> void:
-	canvas.draw_rect(Rect2(MapLayout.WORLD_LEFT, MapLayout.WORLD_TOP, MapLayout.WORLD_WIDTH, MapLayout.WORLD_BOTTOM - MapLayout.WORLD_TOP), Color("a4743f"))
+	canvas.draw_rect(Rect2(MapLayout.WORLD_LEFT, MapLayout.WORLD_TOP, MapLayout.WORLD_WIDTH, MapLayout.WORLD_BOTTOM - MapLayout.WORLD_TOP), Color("80523f"))
 	_draw_woodland(canvas)
 	# Broad, uneven deposits read as compacted soil rather than tiled noise.
-	_band(canvas, 270, 310, Color("805128"), 1)
-	_band(canvas, 313, 377, Color("89592c"), 3)
-	_band(canvas, 377, 451, Color("936334"), 7)
-	_band(canvas, 454, 522, Color("9b6b3a"), 4)
-	_band(canvas, 522, 605, Color("a77642"), 9)
-	_band(canvas, 605, 691, Color("ad7c48"), 12)
-	_band(canvas, 691, 788, Color("b1824c"), 14)
-	_band(canvas, 788, 878, Color("aa7843"), 16)
-	_band(canvas, 878, 979, Color("a36f3c"), 20)
-	_band(canvas, 979, 1095, Color("a87440"), 24)
-	_band(canvas, 1095, 1191, Color("b08049"), 27)
-	_band(canvas, 1191, 1292, Color("a77643"), 31)
-	_band(canvas, 1292, MapLayout.WORLD_BOTTOM, Color("9b693b"), 34)
+	_band(canvas, 270, 310, Color("a76540"), 1)
+	_band(canvas, 313, 377, Color("a46745"), 3)
+	_band(canvas, 377, 451, Color("9d6245"), 7)
+	_band(canvas, 454, 522, Color("995f45"), 4)
+	_band(canvas, 522, 605, Color("905a44"), 9)
+	_band(canvas, 605, 691, Color("8d5945"), 12)
+	_band(canvas, 691, 788, Color("885444"), 14)
+	_band(canvas, 788, 878, Color("855044"), 16)
+	_band(canvas, 878, 979, Color("805044"), 20)
+	_band(canvas, 979, 1095, Color("7c4c43"), 24)
+	_band(canvas, 1095, 1191, Color("794b43"), 27)
+	_band(canvas, 1191, 1292, Color("754842"), 31)
+	_band(canvas, 1292, MapLayout.WORLD_BOTTOM, Color("714441"), 34)
 	var soil := soil_details()
 	for patch in soil.patches:
 		canvas.draw_colored_polygon(patch.shape, patch.tone)
-	var grain_tones := [Color("c69a5a", 0.45), Color("714421", 0.4), Color("d1a869", 0.36)]
+	var grain_tones := [Color("d5a176", 0.22), Color("482c31", 0.2), Color("edbd85", 0.18)]
 	for i in soil.grains.size():
 		# A few retained batches replace thousands of individual grain calls.
 		canvas.draw_multiline(soil.grains[i], grain_tones[i], 2, false)
 	for chip in soil.chips:
-		canvas.draw_colored_polygon(chip, Color("d3a86b", 0.37))
+		canvas.draw_colored_polygon(chip, Color("e6b987", 0.20))
 	for crack in soil.cracks:
-		canvas.draw_polyline(crack, Color("744722", 0.26), 1, false)
+		canvas.draw_polyline(crack, Color("492d31", 0.18), 1, false)
 	_draw_roots(canvas)
 	for rock in rocks():
 		_draw_rock(canvas, rock)
@@ -96,7 +97,7 @@ static func soil_details() -> Dictionary:
 			var center := Vector2(MapLayout.WORLD_LEFT + 90 + _noise(i, 177) * (MapLayout.WORLD_WIDTH - 180), 355 + _noise(i, 181) * 925)
 			var radius := Vector2(38 + _noise(i, 191) * 67, 12 + _noise(i, 193) * 25)
 			# Warm clay, compacted dark loam and quiet sandy mineral beds.
-			var tones := [Color("b77a41", 0.26), Color("794d29", 0.2), Color("d1a461", 0.2)]
+			var tones := [Color("bf7650", 0.24), Color("56313b", 0.16), Color("d99865", 0.14)]
 			patches.append({"shape": _earth_pocket(center, radius, 211 + i * 7), "tone": tones[i % 3], "kind": "clay" if i % 3 == 0 else "loam"})
 		for i in TREE_BASES.size():
 			var center: Vector2 = TREE_BASES[i] + Vector2(5 - _noise(i, 217) * 10, 43 + _noise(i, 223) * 20)
@@ -192,15 +193,15 @@ static func roots() -> Array[Dictionary]:
 
 static func _draw_roots(canvas: CanvasItem) -> void:
 	for root in roots():
-		canvas.draw_colored_polygon(root.shadow, Color("75502e"))
-		canvas.draw_colored_polygon(root.body, Color("aa8757"))
+		canvas.draw_colored_polygon(root.shadow, Color("583831"))
+		canvas.draw_colored_polygon(root.body, Color("b58a63"))
 		for rootlet in root.rootlets:
-			canvas.draw_polyline(rootlet, Color("ae8c60"), 1.0, false)
+			canvas.draw_polyline(rootlet, Color("c59a72"), 1.0, false)
 		var path: PackedVector2Array = root.path
 		for j in range(3, path.size() - 2, 7):
 			if float(root.width) * (1.0 - float(j) / path.size()) > 1.7:
 				var streak := path[j].snapped(Vector2(2, 2))
-				canvas.draw_rect(Rect2(streak, Vector2(2, 4)), Color("c4a472"))
+				canvas.draw_rect(Rect2(streak, Vector2(2, 4)), Color("e1b481"))
 
 static func _draw_rock(canvas: CanvasItem, rock: Dictionary) -> void:
 	var center: Vector2 = rock.center
@@ -293,7 +294,7 @@ static func _pixel_crown(canvas: CanvasItem, center: Vector2, radius: Vector2, t
 				if relative.length_squared() > 0.86+_noise(x+y*33,seed)*0.2:
 					continue
 				var n := _noise(x+y*77,seed)
-				var color := tone.lightened(0.09) if y < 0 and n > 0.66 else tone.darkened(0.12) if y > 1 and n < 0.4 else tone
+				var color := tone.lightened(0.18) if y < 0 and n > 0.64 else tone.darkened(0.18) if y > 1 and n < 0.43 else tone
 				image.fill_rect(Rect2i((Vector2i(x,y)+extent)*int(PIXEL),Vector2i.ONE*int(PIXEL)),color)
 		var bytes := size.x*size.y*4
 		while not _foliage_cache.is_empty() and (_foliage_cache.size() >= FOLIAGE_CACHE_LIMIT or _foliage_bytes+bytes > FOLIAGE_BYTE_LIMIT):
@@ -306,28 +307,16 @@ static func _pixel_crown(canvas: CanvasItem, center: Vector2, radius: Vector2, t
 	canvas.draw_texture(crown.texture,(center/PIXEL).round()*PIXEL+Vector2(crown.offset))
 
 static func _draw_woodland(canvas: CanvasItem) -> void:
-	canvas.draw_rect(Rect2(MapLayout.WORLD_LEFT,MapLayout.WORLD_TOP,MapLayout.WORLD_WIDTH,139),Color("adc7d1"))
-	canvas.draw_rect(Rect2(MapLayout.WORLD_LEFT,184,MapLayout.WORLD_WIDTH,83),Color("b7c9bb"))
-	# Quiet pixel clouds and a small warm sun keep the surface a woodland
-	# landscape rather than a flat strip behind the ant paths.
-	canvas.draw_rect(Rect2(298,140,30,12),Color("e9c568"))
-	canvas.draw_rect(Rect2(304,134,18,24),Color("f3cf70"))
-	canvas.draw_rect(Rect2(307,137,12,18),Color("ffdf8c"))
-	for i in 6:
-		var x := MapLayout.WORLD_LEFT+105+i*405
-		var y := 143+i%2*9
-		canvas.draw_rect(Rect2(x,y,56,9),Color("d5dfd8"))
-		canvas.draw_rect(Rect2(x+8,y-6,34,15),Color("e0e7df"))
-		canvas.draw_rect(Rect2(x+20,y-9,16,6),Color("e0e7df"))
-	# Three tree planes: blue-green distance, sage middle, warm foreground.
-	for plane in 3:
-		var spacing: float = [47.0,63.0,82.0][plane]
-		var color: Color = [Color("9bb5a2"),Color("87a17d"),Color("72935f")][plane]
-		for i in int(ceil(MapLayout.WORLD_WIDTH/spacing))+1:
-			var x := MapLayout.WORLD_LEFT+i*spacing-plane*11
-			var top: float = [191.0,184.0,183.0][plane]+_noise(i,81+plane)*17
-			canvas.draw_rect(Rect2(x+12,top+10,3+plane,262-top-10),color.darkened(0.07))
-			_pixel_crown(canvas,Vector2(x+12,top),Vector2(27+plane*4,22+plane*5),color,i+39+plane*23)
+	# Alternating mirrored panels meet at identical edges. The middle panel's
+	# sunny clearing stays behind the starting nest and its foreground trees.
+	for i in range(-4, 5):
+		var x := 80.0 + i * 320.0
+		if posmod(i, 2) == 0:
+			canvas.draw_texture_rect(WOODLAND, Rect2(x, MapLayout.WORLD_TOP, 320, 139), false)
+		else:
+			canvas.draw_set_transform(Vector2(x + 320, 0), 0.0, Vector2(-1, 1))
+			canvas.draw_texture_rect(WOODLAND, Rect2(0, MapLayout.WORLD_TOP, 320, 139), false)
+			canvas.draw_set_transform(Vector2.ZERO)
 	for i in trees().size():
 		var tree: Dictionary = trees()[i]
 		canvas.draw_colored_polygon(tree.trunk,Color("665139"))
@@ -344,7 +333,7 @@ static func _draw_woodland(canvas: CanvasItem) -> void:
 				var shape: PackedVector2Array = tree.canopies[j].shape
 				var bounds := Rect2(shape[0],Vector2.ZERO)
 				for point in shape: bounds = bounds.expand(point)
-				var tones := [Color("4c743f"),Color("5b8246"),Color("426b3c"),Color("71934e"),Color("7e9e55")]
+				var tones := [Color("416c46"),Color("588950"),Color("315b41"),Color("79a957"),Color("9cbd68")]
 				_pixel_crown(canvas,bounds.get_center(),bounds.size*0.5,tones[j].lightened(float(tree.tone_shift)),14+i*13+j*5)
 		canvas.draw_rect(Rect2(base+Vector2(-6,-3),Vector2(12,4)),Color("79633e"))
 
@@ -361,14 +350,14 @@ static func _draw_surface(canvas: CanvasItem) -> void:
 		humus.append(Vector2(x, 263 + sin(x / 20.0 * 1.7) * 1.6))
 	humus.append(Vector2(MapLayout.WORLD_RIGHT, 275))
 	humus.append(Vector2(MapLayout.WORLD_LEFT, 275))
-	canvas.draw_colored_polygon(humus, Color("4d6634"))
+	canvas.draw_colored_polygon(humus, Color("3d663b"))
 	for i in 214:
 		var x := minf(MapLayout.WORLD_RIGHT - 8, MapLayout.WORLD_LEFT + i * 11.3)
 		var height := 8 + _noise(i, 2) * 12
 		var grass := PackedVector2Array([Vector2(x, 265), Vector2(x - 1, 257), Vector2(x - 6, 265 - height)])
-		canvas.draw_polyline(grass, Color("688e40") if i % 2 else Color("86a64c"), 1.0, false)
+		canvas.draw_polyline(grass, Color("5c9549") if i % 2 else Color("a0c767"), 1.0, false)
 		if i % 3 == 0:
-			canvas.draw_polyline(PackedVector2Array([Vector2(x, 265), Vector2(x + 3, 257), Vector2(x + 8, 251 - _noise(i, 4) * 5)]), Color("557a38"), 1.0, false)
+			canvas.draw_polyline(PackedVector2Array([Vector2(x, 265), Vector2(x + 3, 257), Vector2(x + 8, 251 - _noise(i, 4) * 5)]), Color("3e7944"), 1.0, false)
 	# These props are painted into the background. Live forage is drawn above
 	# them from its own stock and retains its separate silhouettes and labels.
 	for i in 33:
