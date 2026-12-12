@@ -66,6 +66,9 @@ TAB_BUILD,Build
 TAB_COLONY,Colony
 TAB_EXPEDITION,Expedition
 BUILD_HINT,Pick a room and tap the map.
+REMOVE_HINT,Tap twice to remove.
+CONNECT_START_HINT,Pick the first room.
+CONNECT_END_HINT,Pick the next room.
 NEW_COLONY,New colony
 AWAY_REPORT,Away report
 NEW_CONFIRM,Start a new colony? This replaces your current saved colony.

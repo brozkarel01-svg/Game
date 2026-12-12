@@ -74,6 +74,17 @@ func check_status_widths() -> void:
 	var hint_bounds := hint.get_theme_font("font").get_multiline_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, hint.size.x, hint.get_theme_font_size("font_size"))
 	check(hint_bounds.y <= hint.size.y, "Large build hint exceeds its fixed reading area")
 	check(hint.get_visible_line_count() == hint.get_line_count(), "Large build hint hides a laid-out text line")
+	for mode in ["remove", "connect", "target", "build"]:
+		scene.remove_mode = mode == "remove"
+		scene.connect_mode = mode in ["connect", "target"]
+		scene.connection_source = -1 if mode == "target" else -2
+		scene._process(0)
+		await settle()
+		check(hint.get_visible_line_count() == hint.get_line_count(), "Truncated build tip for " + mode)
+	for pair in [[scene.speed_button, tr("SPEED") % 16], [scene.quest_button, tr("QUEST_BUTTON_BONUS") % 3], [scene.fungus_button, tr("CURRENCY_BALANCE") % 1234], [scene.build_catalog_button, scene.room_cost_text("PROCESSING_ROOM")]]:
+		var button: Button = pair[0]
+		var width := button.get_theme_font("font").get_string_size(pair[1], HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+		check(width + button.get_theme_stylebox("normal").get_minimum_size().x <= button.size.x, "Dynamic label overflows: " + pair[1])
 	var notice: Label = scene.labels.notice
 	for key in ["PLACE_ERROR_FUNGUS", "PLACE_ERROR_PARENT", "SAVED"]:
 		scene.show_notice(key)

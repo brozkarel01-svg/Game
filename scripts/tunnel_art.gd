@@ -6,9 +6,9 @@ extends RefCounted
 static var _cache: Dictionary = {}
 const CACHE_LIMIT := 128
 const SAMPLE_STEP := 3.5
-const WALL_COLOR := Color("c4a071")
-const TUNNEL_WALL_COLOR := Color("977b56")
-const FLOOR_COLOR := Color("ac8f68")
+const WALL_COLOR := Color("eeb06f")
+const TUNNEL_WALL_COLOR := Color("774532")
+const FLOOR_COLOR := Color("e4b475")
 const OPENING_SHADE := Color("35281c")
 
 static func draw(canvas: CanvasItem, path: PackedVector2Array, radius: float = 13.0, seed: int = 1, progress: float = 1.0) -> void:
@@ -56,12 +56,12 @@ static func draw_details(canvas: CanvasItem, path: PackedVector2Array, radius: f
 			var width: float = sample.left if side > 0 else sample.right
 			var lip := (p + normal * side * (width - 1.8)).snapped(Vector2(2, 2))
 			if not _inside_opening(lip, openings):
-				canvas.draw_rect(Rect2(lip - Vector2.ONE, Vector2(2, 2)), Color("d6b783"))
+				canvas.draw_rect(Rect2(lip - Vector2.ONE, Vector2(2, 2)), Color("ffdb93"))
 		if (index + seed) % 7 == 0:
 			var along_width := sin(index * 1.73 + seed) * radius * 0.35
 			var grain := (p + normal * along_width).snapped(Vector2(2, 2))
 			if Geometry2D.is_point_in_polygon(grain, floor_shape):
-				canvas.draw_rect(Rect2(grain, Vector2(2, 2)), Color("967a53"))
+				canvas.draw_rect(Rect2(grain, Vector2(2, 2)), Color("bf844f"))
 		if (index + seed * 3) % 19 == 0:
 			var root := (p + normal * (float(sample.left) - 1.0)).round()
 			if not _inside_opening(root, openings):

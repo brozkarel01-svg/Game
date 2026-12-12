@@ -140,6 +140,18 @@ func run() -> void:
 	scene._process(0)
 	check(not scene._surface_policy_panel.visible and scene._inspector_dialog.get_label().visible,"Expired temporary plant kept unusable policy controls")
 	check(scene._inspector_dialog.dialog_text == tr("RAIN_SEED_GONE"),"Expired temporary plant displayed a regrowth estimate")
+	# A label pushed inward from a screen edge must still select its source.
+	var view: WorldView = scene.world_view
+	for zoom in [MapCamera.DEFAULT_ZOOM, MapCamera.MAX_ZOOM]:
+		view.camera.zoom = zoom
+		view._captions.clear()
+		var anchor := view.view_to_world(Vector2(478, 150))
+		view.draw_map_caption(anchor, "Seeds", 15, 130, 0)
+		view.draw_map_caption(anchor, "Berries", 15, 130, 1)
+		check(view._captions.size() == 1, "Overlapping map labels at the edge")
+		var label: Dictionary = view._captions.front()
+		check(label.size == 15 and Rect2(Vector2.ZERO, view.size).encloses(label.plate), "Zoom scaled or cropped the label")
+		check(view.source_caption_at(view.view_to_world(label.plate.position + Vector2(4, 4))) == 0, "Inward label lost its touch target")
 	scene.free()
 	await create_timer(0.12).timeout
 	if failures == 0:

@@ -25,7 +25,7 @@ for name in ['manifest.webmanifest', 'app-icon-180.png', 'app-icon-192.png', 'ap
     shutil.copyfile(web_source/name, dist/name)
 html=dist/'index.html'
 s=html.read_text().replace('<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">','')
-s=s.replace('background-color: black;', 'background-color: #191c15;')
+s=s.replace('background-color: black;', 'background-color: #143c35;')
 s=s.replace('body {', 'body {\n padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);')
 s=s.replace('<head>', '<head>\n\t<link rel="manifest" href="manifest.webmanifest">\n\t<link rel="apple-touch-icon" sizes="180x180" href="app-icon-180.png">\n\t<meta name="apple-mobile-web-app-title" content="Under the Roots">\n\t<meta name="mobile-web-app-capable" content="yes">')
 with (project/'localization/strings.csv').open(newline='') as file:

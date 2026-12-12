@@ -6,6 +6,7 @@ var active_tab := "build"
 var tab_buttons: Dictionary = {}
 var tab_controls: Dictionary = {"build": [], "colony": [], "expedition": []}
 var pause_button: Button
+var speed_button: Button
 var dispatch_button: Button
 var reinforce_button: Button
 var retreat_button: Button
@@ -430,7 +431,7 @@ func build_ui() -> void:
 	pause_button = button_at("PAUSE", Rect2(14, 823, 110, 48), func(_b):
 		paused = not paused
 		save_current())
-	var speed_button := button_at("SPEED", Rect2(134, 823, 112, 48), func(b):
+	speed_button = button_at("SPEED", Rect2(134, 823, 112, 48), func(b):
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		b.text = tr("SPEED") % speed)
 	speed_button.text = tr("SPEED") % speed
@@ -630,7 +631,12 @@ func _process(delta: float) -> void:
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6
 	retreat_button.disabled = colony.expedition_size <= 0
-	labels.BUILD_HINT.text = tr("REMOVE_HELP") if remove_mode else tr("CONNECT_TARGET" if connection_source >= -1 else "CONNECT_HELP") if connect_mode else tr("BUILD_FROM_TARGET" if build_source >= -1 else "BUILD_FROM_HELP") if selected_room != "" else tr("UI_BUILD_HINT" if interface_preferences.large_text else "BUILD_HINT")
+	if remove_mode:
+		labels.BUILD_HINT.text = tr("REMOVE_HINT")
+	elif connect_mode:
+		labels.BUILD_HINT.text = tr("CONNECT_END_HINT" if connection_source >= -1 else "CONNECT_START_HINT")
+	else:
+		labels.BUILD_HINT.text = tr("UI_BUILD_HINT" if interface_preferences.large_text else "BUILD_HINT")
 	remove_button.modulate = Color("f3ba93") if remove_mode else Color.WHITE
 	labels.brood.text = "%s  %d      %s  %d      %s  %d" % [tr("EGG"), colony.count_stage(0), tr("LARVA"), colony.count_stage(1), tr("PUPA"), colony.count_stage(2)]
 	if _inspector_dialog.visible:
@@ -901,6 +907,10 @@ func inspect_at(point: Vector2) -> bool:
 	# Keep a busy plant's visible caption and policy marker reachable while its
 	# pickup point remains available for selecting the ant harvesting there.
 	if world_view.view_zoom() >= 0.7:
+		var caption_id := world_view.source_caption_at(point)
+		if caption_id >= 0 and colony.surface_site_visible(caption_id):
+			open_inspector("surface", caption_id)
+			return true
 		for site in colony.surface_sites:
 			if colony.surface_site_visible(int(site.id)) and NestRenderer.surface_caption_rect(site).has_point(point):
 				open_inspector("surface",int(site.id))

@@ -38,7 +38,12 @@ func apply(controller: Control) -> void:
 			label.add_theme_font_size_override("font_size", 15 if large_text else base)
 		elif str(key).begins_with("stat_value_"):
 			label.add_theme_font_size_override("font_size", 23 if large_text else base)
-	controller.quest_button.add_theme_font_size_override("font_size", 17 if large_text else 16)
+	# Their longest values (bonus reward, four-digit balance, 16× and
+	# prices including upkeep) can appear long after preferences were set.
+	controller.quest_button.add_theme_font_size_override("font_size", 16)
+	controller.fungus_button.add_theme_font_size_override("font_size", 16)
+	controller.speed_button.add_theme_font_size_override("font_size", 18)
+	controller.build_catalog_button.add_theme_font_size_override("font_size", 22 if large_text else 19)
 	controller.labels.BUILD_HINT.text = controller.tr("UI_BUILD_HINT" if large_text else "BUILD_HINT")
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132

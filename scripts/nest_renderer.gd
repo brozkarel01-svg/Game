@@ -283,7 +283,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var hint_size := 17 if controller.interface_preferences.large_text else 14
 	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x + 16.0, 235.0)
-	_captions.append({"position": Vector2(14, hint_size + 7), "text": tr("MAP_DRAG"), "size": hint_size, "hint_width": hint_width})
+	var hint := Rect2(6, 4, hint_width, hint_size + 11)
+	if caption_space_free(hint):
+		_captions.append({"position": Vector2(14, hint_size + 7), "text": tr("MAP_DRAG"), "size": hint_size, "plate": hint})
 	_lettering.queue_redraw()
 	draw_line(Vector2(475, 8), Vector2(475, 391), Color("251e18", 0.35), 3)
 	var thumb := clampf(visible_fraction(), 0, 1) * 383.0
@@ -295,27 +297,43 @@ static var _hint_style: StyleBoxFlat
 static func _map_hint_style() -> StyleBoxFlat:
 	if _hint_style == null:
 		_hint_style = StyleBoxFlat.new()
-		_hint_style.bg_color = Color("26382a", 0.78)
+		_hint_style.bg_color = Color("143c35", 0.92)
 		_hint_style.set_corner_radius_all(7)
 	return _hint_style
 
 func _draw_lettering() -> void:
-	_lettering.draw_set_transform(world_offset(), 0, Vector2.ONE * view_zoom())
 	for caption in _captions:
-		if caption.has("hint_width"):
-			_lettering.draw_set_transform(Vector2.ZERO)
-			_lettering.draw_style_box(_map_hint_style(), Rect2(6, 4, caption.hint_width, caption.size + 11))
-		_lettering.draw_string(font, caption.position, caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, caption.size, Color("fff3d4"))
+		_lettering.draw_style_box(_map_hint_style(), caption.plate)
+		_lettering.draw_string(font, caption.position, caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, caption.size, NestUIArt.CREAM)
 
-func draw_map_caption(anchor: Vector2, text: String, size_: int, max_width: float = 130) -> void:
+func caption_space_free(plate: Rect2) -> bool:
+	for existing in _captions:
+		if plate.grow(3).intersects(existing.plate):
+			return false
+	return true
+
+func source_caption_at(point: Vector2) -> int:
+	var tap := world_to_view(point)
+	for caption in _captions:
+		if caption.has("source") and caption.plate.has_point(tap):
+			return caption.source
+	return -1
+
+func draw_map_caption(anchor: Vector2, text: String, size_: int, max_width: float = 130, source: int = -1) -> void:
+	# Zoom the world anchor only. Drawing glyphs at screen resolution keeps
+	# labels crisp at 3× and readable in the starting overview.
+	var point := world_to_view(anchor)
+	if point.x < 0 or point.x > size.x or point.y < size_ or point.y > size.y + 3:
+		return
+	max_width *= minf(1.0, view_zoom())
 	var width := ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x)
 	if width > max_width:
-		size_ = maxi(12, floori(size_ * max_width / width))
+		size_ = maxi(13, floori(size_ * max_width / width))
 		width = ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x)
-	var baseline := (anchor - Vector2(width * 0.5, 0)).round()
-	var plate := Rect2(baseline - Vector2(4, size_ + 1), Vector2(width + 8, size_ + 5))
-	draw_rect(plate, Color("273023"))
-	_captions.append({"position": baseline, "text": text, "size": size_})
+	var baseline := Vector2(clampf(point.x - width * 0.5, 9, size.x - width - 11), clampf(point.y, size_ + 4, size.y - 7)).round()
+	var plate := Rect2(baseline - Vector2(6, size_ + 2), Vector2(width + 12, size_ + 7))
+	if caption_space_free(plate):
+		_captions.append({"position": baseline, "text": text, "size": size_, "plate": plate, "source": source})
 
 # Inspector and drawing share exact brood locations, including multiple nurseries.
 func brood_position(index: int) -> Vector2:
@@ -605,7 +623,7 @@ func draw_cavities() -> void:
 	for chamber in chambers:
 		# A stepped inner bank gives the excavated earth depth. Tunnel floors
 		# are painted afterward, so this shadow never closes a real doorway.
-		draw_colored_polygon(NestArt.pixel_edge(chamber.floor), Color("826849"))
+		draw_colored_polygon(NestArt.pixel_edge(chamber.floor), Color("8f5135"))
 		var center: Vector2 = chamber.get("center", Vector2(240, 420))
 		var inset := PackedVector2Array()
 		for point in chamber.floor:
@@ -624,7 +642,7 @@ func draw_cavities() -> void:
 func draw_cavity_tint(center: Vector2, edge: PackedVector2Array, tint: Color) -> void:
 	var points := PackedVector2Array([center])
 	points.append_array(edge)
-	var colors := PackedColorArray([Color(tint, 0.32)])
+	var colors := PackedColorArray([Color(tint, 0.76)])
 	var indices := PackedInt32Array()
 	for i in edge.size():
 		colors.append(Color(tint, 0.0))
@@ -889,16 +907,18 @@ func draw_royal_chamber() -> void:
 	if growth <= 0.002:
 		return
 	var inner := NestArt.royal_outline(growth * ROYAL_ART_SCALE * 0.88)
+	draw_cavity_tint(MapLayout.ROYAL_CENTER, inner, Color("ffe6a1"))
 	for j in 35:
 		var point := Vector2(143 + fmod(j * 41.1, 195), 376 + fmod(j * 19.7, 88))
 		if Geometry2D.is_point_in_polygon(point, inner):
-			draw_rect(Rect2(point.round(), Vector2(2, 1)), Color("ad8b5e"))
+			draw_rect(Rect2(point.round(), Vector2(2, 1)), Color("ffe29b" if j % 3 else "cb945e"))
 	if growth > 0.95:
 		# The Queen's larger lined hollow, empty pantry and brood shelf leave
 		# the same walking lane and all actual stock/brood anchors intact.
-		draw_chamber_prop(ChamberProp.REST, Vector2(214, 422), 2.0)
+		draw_chamber_prop(ChamberProp.REST, Vector2(216, 436), 1.65)
+		ellipse(Vector2(217, 421), Vector2(26, 11), Color("ffe4a3"))
 		draw_chamber_prop(ChamberProp.DRY_BED, Vector2(172, 440))
-		draw_chamber_prop(ChamberProp.BROOD, Vector2(277, 432), 2.0)
+		draw_chamber_prop(ChamberProp.BROOD, Vector2(277, 432), 1.8)
 
 func draw_queen() -> void:
 	var time := visual_founding_time()
@@ -1157,7 +1177,7 @@ func draw_surface_sites() -> void:
 			if not rain_seed and pieces == 0:
 				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(id)/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
 			var caption_font_size := 17 if controller.interface_preferences.large_text else 15
-			draw_map_caption(center + Vector2(0, label_y), text, caption_font_size, 122 if priority != 1 else 130)
+			draw_map_caption(center + Vector2(0, label_y), text, caption_font_size, 122 if priority != 1 else 130, id)
 			if priority != 1:
 				draw_rect(Rect2(marker - Vector2(8, 8), Vector2(16, 16)), Color("273723"))
 			if priority == 2:

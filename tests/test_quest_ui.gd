@@ -43,7 +43,9 @@ func run() -> void:
 	scene._process(0)
 	await process_frame
 	check(not scene._quest_dialog.visible,"Guiding quests opened an unsolicited modal")
-	check(scene.quest_button.get_global_rect() == Rect2(24,84,136,44),"Quests lost their visible mobile entry point")
+	var entry: Rect2 = scene.quest_button.get_global_rect()
+	check(scene.quest_button.is_visible_in_tree() and Rect2(0,0,480,110).encloses(entry), "Quests must stay in the top toolbar")
+	check(entry.size.x >= 136 and entry.size.y >= 44 and not entry.intersects(scene.fungus_button.get_global_rect()), "Quests lost their mobile touch area")
 	check(scene.labels.stat_value_1.text == "0 / 8","Population HUD does not show actual initial housing")
 	scene.colony.advance(Colony.FOUNDING_DURATION)
 	scene._process(0)

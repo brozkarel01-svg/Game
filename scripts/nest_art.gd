@@ -59,17 +59,17 @@ static func outline(kind: String, center: Vector2, growth: float = 1.0) -> Packe
 
 static func tint(kind: String) -> Color:
 	match kind:
-		"NURSERY_ROOM": return Color("d9c398")
-		"FUNGUS_FARM": return Color("bfc39a")
-		"REARING_ROOM": return Color("d0bd99")
-		"GUARD_ROOM": return Color("a3a184")
-		"MINE_ROOM": return Color("c0a78c")
-		"ROOT_HOLLOW": return Color("aa8757")
-		"PANTRY_ROOM": return Color("c8aa70")
-		"PROCESSING_ROOM": return Color("b69b84")
-		"VENTILATION_ROOM": return Color("a8b5a3")
-		"REFUSE_ROOM": return Color("9b8b6c")
-		_: return Color("b7a383")
+		"NURSERY_ROOM": return Color("ffad97")
+		"FUNGUS_FARM": return Color("aada7d")
+		"REARING_ROOM": return Color("ffc5b0")
+		"GUARD_ROOM": return Color("ab957b")
+		"MINE_ROOM": return Color("b594ac")
+		"ROOT_HOLLOW": return Color("c89256")
+		"PANTRY_ROOM": return Color("ffdc6b")
+		"PROCESSING_ROOM": return Color("da8965")
+		"VENTILATION_ROOM": return Color("96d4bb")
+		"REFUSE_ROOM": return Color("9f8963")
+		_: return Color("ffe6a6")
 
 # Shared centre lines keep walking ants and the exposed excavation face inside
 # the same curved cavities. Cached baked curves remain stable as digging grows.
