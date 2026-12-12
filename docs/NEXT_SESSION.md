@@ -1,6 +1,6 @@
 # Under the Roots předání pro další konverzaci
 
-Aktualizováno 5. prosince 2026 po sjednocení grafiky mapy. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
+Aktualizováno 12. prosince 2026 po kontrole simulace a úpravách mapy a rozhraní. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
 
 ## Stav a první krok
 
@@ -10,14 +10,17 @@ Aktualizováno 5. prosince 2026 po sjednocení grafiky mapy. Hlavní vstupní do
 - Uživatel chce řešit **jeden bod až do dokončení a ověření**, teprve poté další. Paralelní pomoc pouze v rámci téhož bodu.
 - Při navázání přečíst tento soubor, `AGENTS.md`, `git status --short --branch` a `git log -3 --oneline`; zachovat případné novější úpravy. Hudbu znovu neskládat bez zpětné vazby.
 - **Grafika mapy na pracovní větvi:** podrost ze SpriteCook (12 kreditů), stupňované skály, kořeny, zemina, tunely a násep, vstup z Pixel Engine (6 kreditů), upravené ložiskové částice a déšť napříč mapou. Popisky zdrojů mají vyšší kontrast a respektují větší text. Původ podkladů je v manifestech v `assets/generated/`.
-- **Ověření grafiky mapy:** 65/65 Godot sad, tři Node kontroly a deset snímků při 360 × 640 ze skutečného rendereru Godotu. Test rasterizace potvrdil shodu terénních dlaždic s původní vykreslovací vrstvou. Fyzický telefon a webový export této větve zbývají ověřit.
-- **Další implementační krok:** vzhled pavouka po ověření grafiky mapy, potom variabilita povrchových setkání.
+- Od posledního předání přibyly další cesty dělnic s hlínou, cena stavby a průběžná spotřeba jídla u pokročilých komor, kořenová dutina, vlhká půda a dočasná semínka po dešti.
+- Revize `9b92f2e` zahrnuje zesvětlenou kresbu chodeb, královnu na světlejším podkladu, nové mravence a pavouka, les ze SpriteCook a maskota z Pixel Engine. Rozhraní používá písmo Nunito dodávané s licencí v `assets/fonts/OFL.txt`. Karty komor měří skutečnou výšku řádků. Souřadnice mapy zůstávají stejné, popisky se kreslí v měřítku obrazovky. Při kolizi na okraji se pozdější popisek skryje.
+- Při vypršení semínek zůstávají členové výpravy ve skupině. Zasypání zkratky i přilehlé komory počká na probíhající donášku. Po dokončení zkratky zůstávají dělnice na společném úseku na stejném místě. Na odlišných podzemních větvích se poloha promítá na nejbližší bod nové trasy. Načtení hry ruší rozpracovaný výběr stavby.
+- Soukromá zkušební verze 7 vychází z herního commitu `9e40ff5`. Hlášení výpravy a tip k odnášení pavouka se vejdou na dva řádky. Veřejná verze se nezměnila.
+- Prošlo 68/68 sad Godotu, tři testy webových funkcí, kontrola zápisu při nedostatku místa i kontrola hudebních souborů. Webový export prošel v Chromiu se SwiftShader při 390 × 844. Ověřeno otevření nastavení, přepínání záložek, rychlost 16×, založení kolonie, pauza, uložení a načtení. V Godotu jsou ověřené snímky 360 × 640 a 480 × 900. Kontrola přímo na fyzickém telefonu zbývá.
 
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
 2. Sjednocená **8bitová grafika mapy** na pracovní větvi vychází z hotových interiérů komor v0.15.
-3. Upravit pavouka. Jeho nový návrh ještě nezačal.
+3. Upravený pavouk má osm článkovaných nohou, lesklé oči a odlišnou podobu po souboji.
 4. Zpestřit a více znáhodnit setkání na povrchu. Zatím žádná změna simulace/RNG; zachovat férové varování, kompatibilitu uložených her a bezpečný offline postup.
 5. Předložit konkrétní ukázky a rozhodnutí ano/ne. Před novým veřejným vydáním získat souhlas. Uživatel výslovně schválil nahrání zdrojů a handoffu na veřejný GitHub `brozkarel01-svg/Game`; souhlas s tímto uploadem není souhlas s novým nasazením hry.
 

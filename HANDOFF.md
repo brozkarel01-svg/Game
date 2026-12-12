@@ -1,8 +1,8 @@
 # Under the Roots — handoff
 
-Stav k 4. prosinci 2026. Hra pokračuje v **Godotu 4.6.3 / GDScript**. Dokončený pracovní základ je **v0.16 music preview**; veřejně je stále vydaná **v0.15** na [adrese hry](https://under-the-roots.agilesequoia2.chatgpt.site).
+Stav k 12. prosinci 2026. Hra pokračuje v **Godotu 4.6.3 / GDScript**. Pracovní větev **`feature/8bit-art`** obsahuje nové rozhraní, výtvarné úpravy mapy, náklady komor a opravy dopravy. Veřejná [hra](https://under-the-roots.agilesequoia2.chatgpt.site) zůstává ve verzi **v0.15**.
 
-Repozitář obsahuje kompletní zdroje, grafiku, hudbu, testy a dokumentaci. Větev `main` a tag `v0.16-music-preview` zachovávají nejnovější hudební etapu; tag `v0.15-source` zachovává zdroje předchozí vydané verze. [Stáhnout aktuální zdroje ZIP](https://github.com/brozkarel01-svg/Game/archive/refs/heads/main.zip). ZIP je projekt pro Godot, nikoli instalační aplikace do telefonu.
+Repozitář obsahuje kompletní zdroje, grafiku, hudbu, testy a dokumentaci. Větev `main` a tag `v0.16-music-preview` zachovávají hudební etapu. Tag `v0.15-source` zachovává zdroje předchozí vydané verze. [Stáhnout pracovní projekt pro Godot jako ZIP](https://github.com/brozkarel01-svg/Game/archive/refs/heads/feature/8bit-art.zip).
 
 ## Jak navázat
 
