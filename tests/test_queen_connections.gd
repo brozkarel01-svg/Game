@@ -232,6 +232,8 @@ func occupied_shortcut() -> void:
 	c = round_trip(c, "loaded worker inside a Queen shortcut")
 	var blocked := not c.request_connection_removal(-1, 1)
 	check(blocked, "Backfilling a passage interrupted a loaded worker's route")
+	blocked = blocked and not c.request_removal(1)
+	check(blocked, "Removing a room bypassed the occupied passage protection")
 	if not blocked:
 		return
 	for i in 200:
@@ -239,12 +241,36 @@ func occupied_shortcut() -> void:
 		if c.delivered == 2.0:
 			break
 	check(c.delivered == 2.0 and c.request_connection_removal(-1, 1), "An unoccupied shortcut did not allow backfilling after delivery")
+	check(c.request_removal(1), "An unoccupied shortcut blocked room removal after delivery")
+
+func opening_shortcut_preserves_delivery() -> void:
+	var c := fixture()
+	room(c, 0)
+	room(c, 1, 0)
+	assert(c.plan_connection(-1, 1))
+	c.connections[0].progress = 0.99
+	c.food = 20.0
+	var carrier: Dictionary = c.agents[1]
+	carrier.merge({"phase": "return", "slot": 1, "cargo": 2.0, "forage_site": 0}, true)
+	var before := Colony.SURFACE_FOOD.move_toward(NestArt.surface_tunnel()[-1], 20.0)
+	carrier.travel = c._project_worker_route(carrier, before)
+	var expected := before.move_toward(NestArt.surface_tunnel()[-1], Colony.WALK_SPEED * Colony.STEP)
+	c.agents[0].phase = "digging"
+	c.agents[0].work_job = c.work_key()
+	c.advance(Colony.STEP)
+	check(c.connections[0].progress == 1.0, "The shortcut did not finish during the delivery")
+	var after := c.worker_route_position(carrier, carrier.travel)
+	check(after.distance_to(expected) < 0.01, "Opening a shortcut moved a returning worker off its expected position on the surface")
+	var restored := round_trip(c, "returning worker after Queen shortcut opens")
+	check(restored.worker_route_position(restored.agents[1], restored.agents[1].travel).distance_to(after) < 0.01,
+		"Reload changed the delivery position after the shortcut opened")
 
 func _initialize() -> void:
 	legacy_shortcut()
 	deep_and_free_endpoints()
 	removed_endpoint_releases_queen_diggers()
 	occupied_shortcut()
+	opening_shortcut_preserves_delivery()
 	if failures == 0:
 		print("PASS: Queen optional links, real approach and digging, bounded motion, shortest routes, stable saves, atomic validation, backfilling and immediate save after endpoint removal")
 	quit(0 if failures == 0 else 1)

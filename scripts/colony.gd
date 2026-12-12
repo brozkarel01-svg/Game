@@ -1066,8 +1066,8 @@ func request_connection_removal(a: int, b: int) -> bool:
 			for agent in agents:
 				if agent.phase in ["mining_outbound", "mining_collect", "mining_return"] and _route_uses_edge(mining_route(agent), closing_path):
 					return false
-				if connection.progress >= 1.0 and agent.phase in ["outbound", "collect", "return", "carcass_outbound", "carcass_collect"] and _route_uses_edge(worker_route(agent), closing_path):
-					return false
+			if connection.progress >= 1.0 and _surface_worker_uses_edge(closing_path):
+				return false
 			if is_removing(connection):
 				return false
 			if connection.progress < 1:
@@ -1133,6 +1133,10 @@ func request_removal(slot: int) -> bool:
 		for miner in agents:
 			if miner.phase in ["mining_outbound", "mining_collect", "mining_return"] and (int(miner.slot) == slot or int(resource_at(int(miner.get("resource_id",-1))).get("access_slot",-2)) == slot or _path_meets_room(mining_route(miner),room_center(slot))):
 				return false
+		for connection in connections:
+			if connection.progress >= 1.0 and not is_removing(connection) and slot in [int(connection.a), int(connection.b)]:
+				if _surface_worker_uses_edge(connection_path(int(connection.a), int(connection.b))):
+					return false
 		for agent in agents:
 			if int(agent.get("assigned_room", -1)) == slot:
 				agent["assigned_room"] = -1
@@ -1910,6 +1914,28 @@ static func _route_uses_edge(route: PackedVector2Array, edge: PackedVector2Array
 				return true
 	return false
 
+func _surface_worker_uses_edge(edge: PackedVector2Array) -> bool:
+	for agent in agents:
+		if agent.phase in ["outbound", "collect", "return", "carcass_outbound", "carcass_collect"] and _route_uses_edge(worker_route(agent), edge):
+			return true
+	return false
+
+func _open_connection(connection: Dictionary) -> void:
+	# Preserve each travelling forager's position on shared stretches such as
+	# the surface, even when the new shortcut changes the total trip length.
+	var old_routes := {}
+	for agent in agents:
+		if int(agent.slot) >= 0 and agent.phase in ["outbound", "return", "carcass_outbound"] and agent.travel > 0.0 and agent.travel < 1.0:
+			old_routes[agent.id] = worker_route(agent)
+	connection.progress = 1.0
+	for agent in agents:
+		if not old_routes.has(agent.id):
+			continue
+		var route := worker_route(agent)
+		var old_route: PackedVector2Array = old_routes[agent.id]
+		if route != old_route:
+			agent.travel = _project_route(route, NestArt.point_along(old_route, agent.travel))
+
 func _invalidate_resource_access() -> void:
 	var floors := _saved_floor_geometry(rooms,connections)
 	for patch in resource_patches:
@@ -2614,7 +2640,10 @@ func tick() -> void:
 					spoil_pending += dug * 0.25
 					if spoil_pending >= SPOIL_BATCH or completed_job:
 						_load_spoil(progress)
-					connection.progress = progress
+					if completed_job:
+						_open_connection(connection)
+					else:
+						connection.progress = progress
 				break
 		if completed_job:
 			# The next trip begins where the worker actually finished this job,
