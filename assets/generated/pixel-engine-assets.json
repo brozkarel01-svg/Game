@@ -1,4 +1,9 @@
 {
+  "leaf_ant": {
+    "job_id": "719b1d10-97fa-4263-8161-dbe012c0e6d4",
+    "sha12": "117e63d1b12b",
+    "label": "Pixel Engine leaf-carrying ant for the title (pixel_engine_leaf_ant.png)"
+  },
   "priority_marker": {
     "job_id": "ff4101e6-c231-4582-a0b8-763ee37cb403",
     "sha12": "289a36f0029d",

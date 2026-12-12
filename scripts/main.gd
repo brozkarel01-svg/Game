@@ -136,10 +136,10 @@ var paused := false
 var autosave := 0.0
 var labels := {}
 var notice_time := 0.0
-var font := ThemeDB.fallback_font
-var ink := Color("2e251a")
-var muted := Color("50412e")
-var light_ink := Color("fff3d4")
+var font := NestUIArt.typeface(850)
+var ink := NestUIArt.INK
+var muted := Color("38574b")
+var light_ink := NestUIArt.CREAM
 var world_ink := Color("e9dfbe")
 var world_muted := Color("a8ae8b")
 
@@ -152,12 +152,12 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	TranslationServer.set_locale("en")
 	Engine.max_fps = 60
-	RenderingServer.set_default_clear_color(Color("30291e"))
+	RenderingServer.set_default_clear_color(NestUIArt.FOREST)
 	var backdrop := Panel.new()
 	backdrop.position = Vector2(-4, -4)
 	backdrop.size = Vector2(488, 908)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	backdrop.add_theme_stylebox_override("panel", NestUIArt.panel("wood_dark"))
+	backdrop.add_theme_stylebox_override("panel", NestUIArt.panel("forest"))
 	add_child(backdrop)
 	colony.before_tick.connect(capture_previous)
 	world_view = WorldView.new()
@@ -216,15 +216,7 @@ func button_at(key: String, rect: Rect2, action: Callable) -> Button:
 	button.text = tr(key)
 	button.position = rect.position
 	button.size = rect.size
-	button.add_theme_font_size_override("font_size", 16)
-	button.add_theme_stylebox_override("normal", NestUIArt.panel("wood"))
-	button.add_theme_stylebox_override("pressed", NestUIArt.panel("leaf"))
-	button.add_theme_stylebox_override("hover", NestUIArt.panel("leaf"))
-	button.add_theme_stylebox_override("disabled", NestUIArt.panel("wood_dark"))
-	button.add_theme_color_override("font_color", light_ink)
-	button.add_theme_color_override("font_hover_color", Color("fff1cd"))
-	button.add_theme_color_override("font_pressed_color", Color("fff1cd"))
-	button.add_theme_color_override("font_disabled_color", Color("a69a7c"))
+	button.add_theme_font_size_override("font_size", 18)
 	button.pivot_offset = rect.size / 2
 	button.button_down.connect(func():
 		var tween := create_tween()
@@ -236,27 +228,37 @@ func button_at(key: String, rect: Rect2, action: Callable) -> Button:
 	add_child(button)
 	return button
 
-func panel_at(rect: Rect2, _background: Color, _border: Color, _radius: int = 12) -> Panel:
+func panel_at(rect: Rect2, kind: String) -> Panel:
 	var panel := Panel.new()
 	panel.position = rect.position
 	panel.size = rect.size
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", NestUIArt.panel("paper_light" if rect.size.y < 60 else "paper"))
+	panel.add_theme_stylebox_override("panel", NestUIArt.panel(kind))
 	add_child(panel)
 	return panel
 
 func build_interface_theme() -> void:
 	theme = Theme.new()
+	theme.default_font = NestUIArt.typeface(700)
+	theme.set_font("font", "Button", font)
+	theme.set_font("title_font", "Window", font)
 	theme.set_color("font_color", "Label", ink)
 	theme.set_color("font_color", "Button", light_ink)
-	theme.set_color("font_hover_color", "Button", Color("fff1cd"))
-	theme.set_color("font_pressed_color", "Button", Color("fff1cd"))
-	theme.set_color("font_disabled_color", "Button", Color("a69a7c"))
-	theme.set_font_size("font_size", "Label", 14)
-	theme.set_font_size("font_size", "Button", 16)
+	theme.set_color("font_hover_color", "Button", light_ink)
+	theme.set_color("font_pressed_color", "Button", light_ink)
+	theme.set_color("font_hover_pressed_color", "Button", light_ink)
+	theme.set_color("font_disabled_color", "Button", Color("536357"))
+	theme.set_font_size("font_size", "Label", 16)
+	theme.set_font_size("font_size", "Button", 17)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = Color("e9ab44")
+	focus.set_border_width_all(2)
+	focus.set_corner_radius_all(10)
+	theme.set_stylebox("focus", "Button", focus)
 	var window_style := StyleBoxFlat.new()
-	window_style.bg_color = Color("c9bd96")
-	window_style.border_color = Color("746042")
+	window_style.bg_color = NestUIArt.FOREST
+	window_style.border_color = Color("326454")
 	window_style.set_border_width_all(2)
 	# Embedded window titles are drawn above the client rectangle. Expand
 	# the opaque frame there too, so the world never shows through the title.
@@ -264,86 +266,101 @@ func build_interface_theme() -> void:
 	window_style.expand_margin_right = 8
 	window_style.expand_margin_bottom = 8
 	window_style.expand_margin_top = 34
-	window_style.set_corner_radius_all(10)
+	window_style.set_corner_radius_all(15)
+	window_style.shadow_color = Color("0d211d", 0.45)
+	window_style.shadow_size = 12
 	window_style.content_margin_left = 8
 	window_style.content_margin_right = 8
 	window_style.content_margin_top = 28
 	window_style.content_margin_bottom = 8
 	theme.set_stylebox("embedded_border", "Window", window_style)
 	theme.set_stylebox("embedded_unfocused_border", "Window", window_style)
-	theme.set_color("title_color", "Window", ink)
-	theme.set_font_size("title_font_size", "Window", 17)
+	theme.set_color("title_color", "Window", light_ink)
+	theme.set_font_size("title_font_size", "Window", 20)
 	var dialog_style := NestUIArt.panel("paper").duplicate()
 	dialog_style.set_content_margin_all(8)
 	theme.set_stylebox("panel", "AcceptDialog", dialog_style)
 	var popup_style := StyleBoxFlat.new()
-	popup_style.bg_color = Color("51472f")
-	popup_style.border_color = Color("a08958")
+	popup_style.bg_color = NestUIArt.FOREST
+	popup_style.border_color = Color("407460")
 	popup_style.set_border_width_all(1)
 	popup_style.set_corner_radius_all(8)
 	popup_style.set_content_margin_all(10)
 	theme.set_stylebox("panel", "PopupMenu", popup_style)
 	theme.set_color("font_color", "PopupMenu", light_ink)
 	theme.set_color("font_hover_color", "PopupMenu", Color("fff1cd"))
-	theme.set_stylebox("normal", "Button", NestUIArt.panel("wood"))
-	theme.set_stylebox("hover", "Button", NestUIArt.panel("leaf"))
-	theme.set_stylebox("pressed", "Button", NestUIArt.panel("leaf"))
-	theme.set_stylebox("disabled", "Button", NestUIArt.panel("wood_dark"))
+	theme.set_stylebox("normal", "Button", NestUIArt.panel("leaf"))
+	theme.set_stylebox("hover", "Button", NestUIArt.panel("hover"))
+	theme.set_stylebox("pressed", "Button", NestUIArt.panel("pine"))
+	theme.set_stylebox("hover_pressed", "Button", NestUIArt.panel("pine"))
+	theme.set_stylebox("disabled", "Button", NestUIArt.panel("disabled"))
 
 func build_ui() -> void:
 	build_interface_theme()
-	panel_at(Rect2(12, 10, 456, 186), Color.WHITE, Color.WHITE)
-	panel_at(Rect2(12, 598, 456, 214), Color("222b20"), Color("414d35"), 16)
-	label_at("PROTOTYPE", Vector2(24, 18), 13, muted)
-	label_at("TITLE", Vector2(24, 41), 25)
-	label_at("SUBTITLE", Vector2(25, 78), 12, muted).hide()
-	settings_button = button_at("SETTINGS_ICON", Rect2(296, 38, 44, 44), func(_b): open_settings())
+	# Keep the entire 480×399 playfield available between the two HUD bands.
+	panel_at(Rect2(-12, 110, 504, 86), "paper")
+	panel_at(Rect2(-12, 595, 504, 218), "paper")
+	NestUIArt.sprite(self, NestUIArt.MASCOT, Rect2(13, 6, 55, 46))
+	var title := label_at("TITLE", Vector2(76, 15), 21, light_ink)
+	title.add_theme_font_override("font", NestUIArt.typeface(1000))
+	settings_button = button_at("SETTINGS_ICON", Rect2(293, 8, 63, 46), func(_b): open_settings())
 	settings_button.tooltip_text = tr("SETTINGS")
-	settings_button.add_theme_font_size_override("font_size", 13)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var style := settings_button.get_theme_stylebox(state).duplicate()
-		style.content_margin_left = 4
-		style.content_margin_right = 4
-		settings_button.add_theme_stylebox_override(state, style)
-	zoom_out_button = button_at("ZOOM_OUT", Rect2(352, 38, 44, 44), func(_b): world_view.zoom_at(0.8, world_view.size / 2))
-	zoom_in_button = button_at("ZOOM_IN", Rect2(404, 38, 44, 44), func(_b): world_view.zoom_at(1.25, world_view.size / 2))
-	overview_button = button_at("OVERVIEW", Rect2(352, 84, 96, 44), func(_b): world_view.fit_world())
-	overview_button.add_theme_font_size_override("font_size", 15)
-	label_at("COLONY", Vector2(25, 103), 12, muted).hide()
-	quest_button = button_at("QUESTS",Rect2(24,84,136,44),func(_b): open_quests())
-	quest_button.add_theme_font_size_override("font_size", 14)
-	for state in ["normal","hover","pressed","disabled"]:
-		var style := quest_button.get_theme_stylebox(state).duplicate()
-		style.content_margin_left = 8
-		style.content_margin_right = 8
-		# Leave room for both progress lines inside the fixed HUD button.
-		style.content_margin_top = 2
-		style.content_margin_bottom = 2
-		quest_button.add_theme_stylebox_override(state,style)
-	label_at("resource_stock", Vector2(192, 103), 12, muted).hide()
-	fungus_button = button_at("CURRENCY_BALANCE",Rect2(170,84,112,44),func(_b): open_inspector("currency",0))
-	fungus_button.add_theme_font_size_override("font_size",14)
-	help_button = button_at("HELP_ICON",Rect2(296,84,44,44),func(_b): open_guide())
+	settings_button.add_theme_font_size_override("font_size", 16)
+	zoom_out_button = button_at("ZOOM_OUT", Rect2(363, 8, 48, 46), func(_b): world_view.zoom_at(0.8, world_view.size / 2))
+	zoom_in_button = button_at("ZOOM_IN", Rect2(418, 8, 48, 46), func(_b): world_view.zoom_at(1.25, world_view.size / 2))
+	zoom_out_button.add_theme_font_size_override("font_size", 24)
+	zoom_in_button.add_theme_font_size_override("font_size", 24)
+	overview_button = button_at("OVERVIEW", Rect2(363, 59, 103, 45), func(_b): world_view.fit_world())
+	overview_button.add_theme_font_size_override("font_size", 16)
+	label_at("COLONY", Vector2.ZERO, 12, muted).hide()
+	quest_button = button_at("QUESTS", Rect2(14, 59, 160, 45), func(_b): open_quests())
+	quest_button.add_theme_font_size_override("font_size", 16)
+	label_at("resource_stock", Vector2.ZERO, 12, muted).hide()
+	fungus_button = button_at("CURRENCY_BALANCE", Rect2(181, 59, 120, 45), func(_b): open_inspector("currency", 0))
+	fungus_button.add_theme_font_size_override("font_size", 16)
+	help_button = button_at("HELP_ICON", Rect2(308, 59, 48, 45), func(_b): open_guide())
 	help_button.tooltip_text = tr("GUIDE_TITLE")
+	for action in [settings_button, zoom_out_button, zoom_in_button, overview_button, fungus_button, help_button]:
+		NestUIArt.accent(action, "pine")
+	var food_icon := AtlasTexture.new()
+	food_icon.atlas = NestRenderer.FORAGE_FOOD
+	food_icon.region = Rect2(0, 16, 16, 16)
+	var portraits := [queen_frames[PixelAnt.WALK_FRAMES], worker_frames[PixelAnt.WALK_FRAMES], food_icon]
 	for i in 3:
-		panel_at(Rect2(24 + i * 146, 130, 140, 44), Color("293426"), Color("435239"))
+		var x := 14 + i * 154
 		var stat_key: String = ["QUEEN", "ANTS", "FOOD"][i]
-		label_at("stat_title_" + str(i), Vector2(36 + i * 146, 130), 14, muted).text = tr(stat_key)
-		label_at("stat_value_" + str(i), Vector2(36 + i * 146, 148), 20)
+		NestUIArt.sprite(self, portraits[i], Rect2(x, 120, 46, 34))
+		label_at("stat_title_" + str(i), Vector2(x + 49, 114), 15, muted).text = tr(stat_key)
+		var value := label_at("stat_value_" + str(i), Vector2(x + 49, 131), 22)
+		value.add_theme_font_override("font", font)
+		if i > 0:
+			var divider := ColorRect.new()
+			divider.color = Color("ddceaa")
+			divider.position = Vector2(x - 9, 119)
+			divider.size = Vector2(2, 36)
+			divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(divider)
 	label_at("stats", Vector2.ZERO, 20).hide()
-	label_at("conditions", Vector2(25, 174), 14, muted)
-	label_at("brood", Vector2(28, 604), 16)
-	label_at("status", Vector2(28, 631), 14, muted)
+	var conditions := label_at("conditions", Vector2(8, 166), 15, muted)
+	conditions.size.x = 464
+	conditions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var brood_row := label_at("brood", Vector2(14, 598), 17)
+	brood_row.size.x = 452
+	brood_row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brood_row.add_theme_font_override("font", font)
+	var status := label_at("status", Vector2(14, 624), 15, muted)
+	status.size.x = 452
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var tabs := ["build", "colony", "expedition"]
 	for i in tabs.size():
 		var tab: String = tabs[i]
-		tab_buttons[tab] = button_at("TAB_" + tab.to_upper(), Rect2(24 + i * 146, 655, 140, 40), func(_b): select_tab(tab))
+		tab_buttons[tab] = button_at("TAB_" + tab.to_upper(), Rect2(14 + i * 154, 651, 144, 46), func(_b): select_tab(tab))
 	room_picker = OptionButton.new()
 	room_picker.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	room_picker.position = Vector2(24, 705)
 	room_picker.size = Vector2(432, 44)
 	room_picker.add_theme_font_size_override("font_size", 17)
-	var picker_style := NestUIArt.panel("wood")
+	var picker_style := NestUIArt.panel("leaf")
 	room_picker.add_theme_stylebox_override("normal", picker_style)
 	room_picker.add_theme_stylebox_override("hover", picker_style)
 	room_picker.add_theme_stylebox_override("pressed", picker_style)
@@ -359,10 +376,10 @@ func build_ui() -> void:
 	room_picker.item_selected.connect(choose_room)
 	add_child(room_picker)
 	room_picker.hide()
-	build_catalog_button = button_at("CHOOSE_CHAMBER",Rect2(24,705,432,44),func(_b): open_build_catalog())
-	build_catalog_button.add_theme_font_size_override("font_size",17)
+	build_catalog_button = button_at("CHOOSE_CHAMBER",Rect2(14,705,452,48),func(_b): open_build_catalog())
+	build_catalog_button.add_theme_font_size_override("font_size",19)
 	tab_controls.build.append(build_catalog_button)
-	remove_button = button_at("REMOVE", Rect2(24, 759, 140, 44), func(_b):
+	remove_button = button_at("REMOVE", Rect2(14, 761, 144, 44), func(_b):
 		clear_placement_preview()
 		remove_mode = not remove_mode
 		connect_mode = false
@@ -373,33 +390,36 @@ func build_ui() -> void:
 		room_picker.select(0)
 		removal_slot = -1
 		show_notice("REMOVE_HELP" if remove_mode else "CHOOSE_ROOM"))
+	NestUIArt.accent(remove_button, "clay")
 	tab_controls.build.append(remove_button)
-	var build_hint := label_at("BUILD_HINT", Vector2(179, 761), 14, muted, 273)
+	var build_hint := label_at("BUILD_HINT", Vector2(170, 761), 15, muted, 286)
 	build_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	build_hint.size = Vector2(273, 46)
+	build_hint.size = Vector2(286, 46)
+	build_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tab_controls.build.append(build_hint)
-	room_info_button = button_at("ROOM_DETAILS",Rect2(179,759,277,44),func(_b): open_build_info())
+	room_info_button = button_at("ROOM_DETAILS",Rect2(166,761,300,44),func(_b): open_build_info())
 	room_info_button.add_theme_font_size_override("font_size",14)
-	confirm_placement_button = button_at("CONFIRM_PLACEMENT",Rect2(24,759,210,44),func(_b): confirm_placement())
-	cancel_placement_button = button_at("CANCEL",Rect2(246,759,210,44),func(_b): cancel_placement())
+	confirm_placement_button = button_at("CONFIRM_PLACEMENT",Rect2(14,761,222,44),func(_b): confirm_placement())
+	cancel_placement_button = button_at("CANCEL",Rect2(244,761,222,44),func(_b): cancel_placement())
+	NestUIArt.accent(cancel_placement_button, "mint")
 	tab_controls.build.append_array([room_info_button,confirm_placement_button,cancel_placement_button])
-	priorities_button = button_at("WORK_PRIORITIES", Rect2(24, 705, 280, 44), func(_b): open_priorities())
+	priorities_button = button_at("WORK_PRIORITIES", Rect2(14, 705, 298, 48), func(_b): open_priorities())
 	tab_controls.colony.append(priorities_button)
-	forage_button = button_at("FORAGE", Rect2(316, 705, 140, 44), func(_b):
+	forage_button = button_at("FORAGE", Rect2(322, 705, 144, 48), func(_b):
 		colony.set_work_priority("foraging", 0 if colony.work_priority("foraging") > 0 else 1)
 		save_current())
 	tab_controls.colony.append(forage_button)
-	brood_button = button_at("BROOD_CHOICE", Rect2(24, 759, 210, 44), func(_b): open_brood())
+	brood_button = button_at("BROOD_CHOICE", Rect2(14, 761, 222, 44), func(_b): open_brood())
 	brood_button.add_theme_font_size_override("font_size", 15)
 	tab_controls.colony.append(brood_button)
-	assignment_mode_button = button_at("WORK_MODE", Rect2(246, 759, 210, 44), func(_b): toggle_assignment_mode())
+	assignment_mode_button = button_at("WORK_MODE", Rect2(244, 761, 222, 44), func(_b): toggle_assignment_mode())
 	assignment_mode_button.add_theme_font_size_override("font_size", 15)
 	tab_controls.colony.append(assignment_mode_button)
-	dispatch_button = button_at("DISPATCH", Rect2(24, 705, 140, 44), func(_b):
+	dispatch_button = button_at("DISPATCH", Rect2(14, 705, 144, 48), func(_b):
 		show_notice("DISPATCHED" if colony.dispatch_expedition() else "NEED_WORKERS"))
-	reinforce_button = button_at("REINFORCE", Rect2(170, 705, 140, 44), func(_b):
+	reinforce_button = button_at("REINFORCE", Rect2(168, 705, 144, 48), func(_b):
 		show_notice("REINFORCED" if colony.reinforce_expedition() else "NEED_REINFORCEMENTS"))
-	retreat_button = button_at("RETREAT", Rect2(316, 705, 140, 44), func(_b):
+	retreat_button = button_at("RETREAT", Rect2(322, 705, 144, 48), func(_b):
 		colony.retreat_expedition()
 		show_notice("RETREATING"))
 	tab_controls.expedition.append_array([dispatch_button, reinforce_button, retreat_button])
@@ -407,18 +427,22 @@ func build_ui() -> void:
 	expedition_info.size = Vector2(426, 48)
 	expedition_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tab_controls.expedition.append(expedition_info)
-	pause_button = button_at("PAUSE", Rect2(24, 823, 100, 48), func(_b):
+	pause_button = button_at("PAUSE", Rect2(14, 823, 110, 48), func(_b):
 		paused = not paused
 		save_current())
 	var speed_button := button_at("SPEED", Rect2(134, 823, 112, 48), func(b):
 		speed = SPEEDS[(SPEEDS.find(speed) + 1) % SPEEDS.size()]
 		b.text = tr("SPEED") % speed)
 	speed_button.text = tr("SPEED") % speed
-	button_at("SAVE", Rect2(256, 823, 94, 48), func(_b):
+	var save_button := button_at("SAVE", Rect2(256, 823, 94, 48), func(_b):
 		show_notice("SAVED" if save_current() == OK else "SAVE_FAILED"))
-	button_at("LOAD", Rect2(360, 823, 96, 48), func(_b): restore_colony(false))
-	var notice := label_at("notice", Vector2(26, 876), 12, light_ink)
-	notice.size = Vector2(428, 22)
+	var load_button := button_at("LOAD", Rect2(360, 823, 106, 48), func(_b): restore_colony(false))
+	for action in [pause_button, speed_button, save_button, load_button]:
+		NestUIArt.accent(action, "pine")
+	var notice := label_at("notice", Vector2(8, 875), 16, light_ink)
+	notice.text = ""
+	notice.size = Vector2(464, 24)
+	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_report_dialog = AcceptDialog.new()
 	_report_dialog.title = tr("AWAY_TITLE")
@@ -465,8 +489,8 @@ func build_ui() -> void:
 	build_follow_controls()
 	for i in 3:
 		var info := Button.new()
-		info.position = Vector2(24+i*146,130)
-		info.size = Vector2(140,48)
+		info.position = Vector2(14 + i * 154, 112)
+		info.size = Vector2(144, 50)
 		info.flat = true
 		for state in ["normal","hover","pressed","focus","disabled"]:
 			info.add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -498,7 +522,7 @@ func select_tab(tab: String) -> void:
 		for control in tab_controls[key]:
 			control.visible = key == tab
 	for key in tab_buttons:
-		tab_buttons[key].modulate = Color("d1e5a3") if key == tab else Color.WHITE
+		NestUIArt.accent(tab_buttons[key], "honey" if key == tab else "mint")
 	if tab != "build":
 		connect_mode = false
 		connection_source = -2
@@ -512,7 +536,19 @@ func select_tab(tab: String) -> void:
 	refresh_placement_controls()
 
 func show_notice(key: String) -> void:
-	labels.notice.text = tr(key)
+	display_notice(tr(key))
+
+func display_notice(message: String) -> void:
+	var notice: Label = labels.notice
+	notice.text = message
+	# Keep short feedback below the controls. Longer explanations replace
+	# the camera hint temporarily so even the last line stays on screen.
+	notice.remove_theme_stylebox_override("normal")
+	notice.position = Vector2(8, 875)
+	if notice.get_line_count() > 1:
+		notice.add_theme_stylebox_override("normal", NestUIArt.panel("pine"))
+		notice.position.y = 198
+	notice.size.y = notice.get_minimum_size().y
 	notice_time = 4.0
 
 func _process(delta: float) -> void:
@@ -535,15 +571,16 @@ func _process(delta: float) -> void:
 		autosave = 0
 		save_current()
 	notice_time -= delta
-	if notice_time <= 0:
+	if notice_time <= 0 and not labels.notice.text.is_empty():
 		labels.notice.text = ""
+		labels.notice.remove_theme_stylebox_override("normal")
 	labels.COLONY.text = tr("COLONY_PROGRESS") % [colony.workers,colony.population_capacity()]
 	labels.stats.text = "%s  1     %s  %d     %s  %.1f" % [tr("QUEEN"), tr("WORKERS"), colony.workers, tr("FOOD"), colony.food]
-	labels.stats.add_theme_color_override("font_color", Color("8a3e25") if colony.food_warning() else ink)
+	labels.stats.add_theme_color_override("font_color", Color("ab3f28") if colony.food_warning() else ink)
 	labels.stat_value_0.text = "1"
 	labels.stat_value_1.text = tr("POPULATION_SHORT") % [colony.workers,colony.population_capacity()]
 	labels.stat_value_2.text = "%.1f" % colony.food
-	labels.stat_value_2.add_theme_color_override("font_color", Color("8a3e25") if colony.food_warning() else ink)
+	labels.stat_value_2.add_theme_color_override("font_color", Color("ab3f28") if colony.food_warning() else ink)
 	labels.resource_stock.text = tr("RESOURCE_STOCK") % [colony.clay_stock, colony.raw_protein]
 	fungus_button.text = tr("CURRENCY_BALANCE") % colony.fungus
 	refresh_quest_button()
@@ -579,7 +616,7 @@ func _process(delta: float) -> void:
 		else:
 			var quest := colony.quest_status()
 			labels.status.text = tr("QUEST_ALL_TITLE") if quest.all_claimed else tr("QUEST_HUD_READY") % tr(quest.title_key) if quest.completed else tr("QUEST_HUD") % [tr(quest.title_key),quest.progress,quest.target]
-	labels.status.add_theme_color_override("font_color", Color("8a3e25") if colony.danger_warning() or colony.danger_active() else muted)
+	labels.status.add_theme_color_override("font_color", Color("ab3f28") if colony.danger_warning() or colony.danger_active() else muted)
 	pause_button.text = tr("RESUME" if paused else "PAUSE")
 	forage_button.text = tr("FORAGE") + ": " + tr("ON" if colony.gather_priority else "OFF")
 	brood_button.text = tr("BROOD_CHOICE") % tr("CASTE_" + colony.selected_brood_caste.to_upper())
@@ -1721,8 +1758,7 @@ func choose_brood_caste(kind: String) -> void:
 	save_current()
 	refresh_brood()
 	_brood_dialog.hide()
-	labels.notice.text = tr("BROOD_SELECTED") % tr("CASTE_" + kind.to_upper())
-	notice_time = 4.0
+	display_notice(tr("BROOD_SELECTED") % tr("CASTE_" + kind.to_upper()))
 
 func toggle_assignment_mode() -> void:
 	colony.set_assignment_mode(not colony.assignment_manual)
@@ -1912,12 +1948,14 @@ func build_quest_dialog() -> void:
 	_quest_bar.custom_minimum_size = Vector2(370,18)
 	_quest_bar.show_percentage = false
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color("76694c")
-	track.border_color = Color("9b8b63")
+	track.bg_color = Color("ded8b9")
+	track.set_corner_radius_all(8)
+	track.border_color = Color("b6b995")
 	track.set_border_width_all(1)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("869453")
-	fill.border_color = Color("b1bb7a")
+	fill.bg_color = Color("58a964")
+	fill.set_corner_radius_all(8)
+	fill.border_color = Color("308262")
 	fill.set_border_width_all(1)
 	_quest_bar.add_theme_stylebox_override("background",track)
 	_quest_bar.add_theme_stylebox_override("fill",fill)
@@ -1970,8 +2008,11 @@ func refresh_quest_button() -> void:
 	elif quest.all_claimed:
 		quest_button.text = tr("QUEST_BUTTON_COMPLETE")
 	else:
-		quest_button.text = tr("QUEST_BUTTON_PROGRESS") % [int(quest.index)+1,int(quest.total),int(quest.progress),int(quest.target)]
-	quest_button.modulate = Color("d7e9a9") if quest.can_claim or bonus.get("can_claim",false) else Color.WHITE
+		quest_button.text = tr("QUEST_BUTTON_PROGRESS") % [int(quest.index)+1, int(quest.total)]
+	var claimable: bool = quest.can_claim or bonus.get("can_claim", false)
+	if not quest_button.has_meta("claimable") or quest_button.get_meta("claimable") != claimable:
+		quest_button.set_meta("claimable", claimable)
+		NestUIArt.accent(quest_button, "honey" if claimable else "pine")
 	quest_button.tooltip_text = tr(quest.title_key)
 
 func open_quests() -> void:
@@ -2061,7 +2102,7 @@ func build_catalog_dialog() -> void:
 	_build_catalog_scroll.add_child(cards)
 	for kind in Colony.ROOM_TYPES:
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(370,146)
+		card.custom_minimum_size = Vector2(370,172)
 		card.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 		card.add_theme_stylebox_override("normal",NestUIArt.panel("paper_light"))
 		card.add_theme_stylebox_override("hover",NestUIArt.panel("paper_selected"))
@@ -2069,19 +2110,21 @@ func build_catalog_dialog() -> void:
 		card.pressed.connect(func(): select_catalog_room(kind))
 		cards.add_child(card)
 		build_catalog_cards[kind] = card
-		var title := quest_label(16,260)
-		title.position = Vector2(14,4)
+		var prop := AtlasTexture.new()
+		prop.atlas = NestRenderer.CHAMBER_PROPS
+		prop.region = NestRenderer.chamber_prop_cell(NestRenderer.CATALOG_PROPS[kind])
+		NestUIArt.sprite(card, prop, Rect2(320, 4, 44, 33))
+		var title := quest_label(18,260)
+		title.add_theme_font_override("font", font)
 		title.text = tr(kind)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(title)
-		var cost := quest_label(13,340)
-		cost.position = Vector2(14,32)
+		var cost := quest_label(14,340)
+		cost.add_theme_color_override("font_color", Color("236544"))
 		cost.text = room_cost_text(kind)
 		cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(cost)
-		var description := quest_label(13,340)
-		description.position = Vector2(14,56)
-		description.size = Vector2(340,90)
+		var description := quest_label(15,340)
 		description.text = tr(kind+"_HELP")
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(description)
@@ -2222,7 +2265,7 @@ func haul_status_text() -> String:
 	return tr("HAUL_STATUS_NONE")
 
 func build_follow_controls() -> void:
-	follow_panel = panel_at(Rect2(16, 222, 448, 58), Color.WHITE, Color.WHITE)
+	follow_panel = panel_at(Rect2(16, 222, 448, 58), "paper_light")
 	follow_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	follow_label = Label.new()
 	follow_label.position = Vector2(10, 5)

@@ -65,7 +65,7 @@ INTRO_SETTLE,The queen is settling in. Eggs will follow soon.
 TAB_BUILD,Build
 TAB_COLONY,Colony
 TAB_EXPEDITION,Expedition
-BUILD_HINT,"Choose a chamber for details, then place it on the map."
+BUILD_HINT,Pick a room and tap the map.
 NEW_COLONY,New colony
 AWAY_REPORT,Away report
 NEW_CONFIRM,Start a new colony? This replaces your current saved colony.
@@ -378,8 +378,7 @@ HOUSING_CURRENT,Current housing: %d / %d maximum.
 HOUSING_NEXT,Completing another Living chamber adds %d adult places.
 HOUSING_MAXIMUM,Maximum housing reached. Extra Living chambers provide space to rest.
 QUESTS,What next?
-QUEST_BUTTON_PROGRESS,"What next? %d/%d
-Progress %d/%d"
+QUEST_BUTTON_PROGRESS,Quests  %d / %d
 QUEST_BUTTON_READY,Quests · claim +%d
 QUEST_BUTTON_COMPLETE,Quests complete
 QUEST_HUD,%s · %d/%d

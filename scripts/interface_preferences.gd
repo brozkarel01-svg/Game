@@ -33,12 +33,12 @@ func apply(controller: Control) -> void:
 		if key == "TITLE" or key == "notice":
 			label.add_theme_font_size_override("font_size", base)
 		elif key == "conditions" or key == "status":
-			label.add_theme_font_size_override("font_size", 15 if large_text else base)
+			label.add_theme_font_size_override("font_size", 16 if large_text else base)
 		elif str(key).begins_with("stat_title_"):
 			label.add_theme_font_size_override("font_size", 15 if large_text else base)
 		elif str(key).begins_with("stat_value_"):
-			label.add_theme_font_size_override("font_size", 21 if large_text else base)
-	controller.quest_button.add_theme_font_size_override("font_size", 15 if large_text else 14)
+			label.add_theme_font_size_override("font_size", 23 if large_text else base)
+	controller.quest_button.add_theme_font_size_override("font_size", 17 if large_text else 16)
 	controller.labels.BUILD_HINT.text = controller.tr("UI_BUILD_HINT" if large_text else "BUILD_HINT")
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132
@@ -48,10 +48,14 @@ func apply(controller: Control) -> void:
 			elif child is Label and child.position.y >= 100:
 				child.position.y = 139 if large_text else 109
 	for card in controller.build_catalog_cards.values():
-		card.custom_minimum_size.y = 184 if large_text else 146
+		# Measure the actual wrapped rows again whenever the player changes text size.
+		var top := 7.0
 		for child in card.get_children():
-			if child is Label and child.position.y >= 40:
-				child.size.y = 125 if large_text else 90
+			if child is Label:
+				child.position = Vector2(14, top)
+				child.size = Vector2(child.custom_minimum_size.x, child.get_minimum_size().y)
+				top += child.size.y + 4
+		card.custom_minimum_size.y = top + 8
 	controller._brood_scroll.custom_minimum_size.y = 400 if large_text else 420
 	controller._assignment_scroll.custom_minimum_size.y = 300 if large_text else 330
 	controller._build_catalog_scroll.custom_minimum_size.y = 390 if large_text else 442

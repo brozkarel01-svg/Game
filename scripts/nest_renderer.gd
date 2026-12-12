@@ -55,6 +55,13 @@ const FORAGE_FOOD := preload("res://assets/generated/forage_food.png")
 const FOOD_CELL := Vector2(16, 16)
 const NEST_ENTRANCE := preload("res://assets/generated/pixel_engine_nest_entrance.png")
 enum ChamberProp { BROOD, DRY_BED, SLAB, REST, POROUS, GRAVEL, ROOTS, CLAY, MYCELIUM }
+const CATALOG_PROPS := {
+	"NURSERY_ROOM": ChamberProp.BROOD, "PANTRY_ROOM": ChamberProp.DRY_BED,
+	"LIVING_ROOM": ChamberProp.REST, "PROCESSING_ROOM": ChamberProp.SLAB,
+	"VENTILATION_ROOM": ChamberProp.POROUS, "REFUSE_ROOM": ChamberProp.GRAVEL,
+	"REARING_ROOM": ChamberProp.BROOD, "GUARD_ROOM": ChamberProp.ROOTS,
+	"MINE_ROOM": ChamberProp.CLAY, "FUNGUS_FARM": ChamberProp.MYCELIUM,
+}
 const PRIORITY_MARKER_PATH := "res://assets/generated/pixel_engine_priority.png"
 static var _priority_marker: Texture2D
 static var _priority_marker_checked := false
@@ -683,8 +690,11 @@ func draw_room_plan_marks(route: PackedVector2Array, dug: float) -> void:
 
 # The atlas is shared by every chamber. Only static lining is painted here;
 # food, brood, waste, ore and ants still come from their live rendering layers.
+static func chamber_prop_cell(prop: int) -> Rect2:
+	return Rect2(Vector2((prop % 3) * 32, (prop / 3) * 24), Vector2(32, 24))
+
 func draw_chamber_prop(prop: int, center: Vector2, factor: float = 1.0) -> void:
-	var cell := Rect2(Vector2((prop % 3) * 32, (prop / 3) * 24), Vector2(32, 24))
+	var cell := chamber_prop_cell(prop)
 	var dimensions := cell.size * factor
 	# Pale live brood must read above its straw lining, even at phone scale.
 	var tint := Color("b6c8bd") if prop == ChamberProp.POROUS else Color("b39d74") if prop == ChamberProp.BROOD else Color.WHITE

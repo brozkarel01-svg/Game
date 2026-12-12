@@ -74,6 +74,13 @@ func check_status_widths() -> void:
 	var hint_bounds := hint.get_theme_font("font").get_multiline_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, hint.size.x, hint.get_theme_font_size("font_size"))
 	check(hint_bounds.y <= hint.size.y, "Large build hint exceeds its fixed reading area")
 	check(hint.get_visible_line_count() == hint.get_line_count(), "Large build hint hides a laid-out text line")
+	var notice: Label = scene.labels.notice
+	for key in ["PLACE_ERROR_FUNGUS", "PLACE_ERROR_PARENT", "SAVED"]:
+		scene.show_notice(key)
+		await settle()
+		check(notice.get_visible_line_count() == notice.get_line_count(), "Notice loses a line: " + key)
+		check(notice.get_rect().end.y <= 900, "Notice escapes the display: " + key)
+		check(notice.position.y >= 875 if key == "SAVED" else notice.get_rect().end.y < 595, "Wrong feedback area: " + key)
 
 func _initialize() -> void:
 	call_deferred("run")
