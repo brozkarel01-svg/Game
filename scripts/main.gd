@@ -786,7 +786,6 @@ func update_placement_preview(point: Vector2) -> void:
 		"source": colony.placement_source(selected_room, point, build_source),
 		"path": colony.placement_path(selected_room, point, build_source),
 		"wallet": colony.fungus, "affordable_food": colony.food >= Colony.room_food_cost(selected_room),
-		"quote": room_cost_text(selected_room) if Colony.room_food_cost(selected_room) > 0 else "",
 		"miners": colony.can_excavate_rock(),
 	}
 	if error != "":
@@ -836,8 +835,9 @@ func refresh_placement_controls() -> void:
 	room_info_button.visible = active_tab == "build" and not drafting and selected_room != ""
 	labels.BUILD_HINT.visible = active_tab == "build" and not drafting and selected_room == ""
 	build_catalog_button.text = tr("CONNECT_ROOMS") if connect_mode else tr("BUILD_SELECTED") % tr(selected_room) if selected_room != "" else tr("CHOOSE_CHAMBER")
-	if drafting and not placement_preview.quote.is_empty():
-		build_catalog_button.text = placement_preview.quote
+	if drafting and selected_room != Colony.ROOT_HOLLOW:
+		var cost := room_cost_text(selected_room)
+		build_catalog_button.text = cost if Colony.room_food_cost(selected_room) > 0 else tr("DRAFT_ROOM_COST") % [tr(selected_room), cost]
 
 func clear_placement_preview() -> void:
 	placement_preview.clear()

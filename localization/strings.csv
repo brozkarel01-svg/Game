@@ -366,6 +366,7 @@ START_PLACEMENT,Place room
 BUILD_ROOM_COST,Build: %s
 DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. You pay only when you confirm."
 DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
+DRAFT_ROOM_COST,%s · %s
 ROOT_HOLLOW,Root hollow
 ROOT_HOLLOW_HINT,Cracked soil
 ROOT_HOLLOW_DRAFT,Confirm to dig toward the crack.

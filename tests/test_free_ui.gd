@@ -129,6 +129,9 @@ func run() -> void:
 	pointer(screen, true)
 	await process_frame
 	check(not scene.placement_preview.is_empty() and scene.placement_preview.valid and scene.placement_preview.center.distance_to(left_point) < 0.01, "Pressing left soil did not show a valid world-position preview")
+	var route: PackedVector2Array = scene.placement_preview.get("path", PackedVector2Array())
+	check(scene.placement_preview.get("source") == -1 and route.size() > 1 and route[0].is_equal_approx(c.room_center(-1)), "Draft lacks the route from the queen's chamber")
+	check(scene.build_catalog_button.text == tr("DRAFT_ROOM_COST") % [tr("NURSERY_ROOM"), scene.room_cost_text("NURSERY_ROOM")], "Basic draft lacks its upfront cost")
 	pointer(screen, false)
 	await process_frame
 	check(c.rooms.is_empty() and not scene.placement_preview.is_empty(), "Releasing a draft built without confirmation")

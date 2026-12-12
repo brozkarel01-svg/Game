@@ -804,33 +804,38 @@ func draw_damp_soil() -> void:
 		draw_rect(Rect2(grain.snapped(Vector2(2, 2)), Vector2(2 + i % 3 * 2, 2)), Color("8e9a7c", 0.48))
 
 func draw_build_choices() -> void:
-	if controller.active_tab == "build" and selected_room == "FUNGUS_FARM" and view_zoom() >= 0.7:
+	if controller.active_tab != "build":
+		return
+	if selected_room == "FUNGUS_FARM" and view_zoom() >= 0.7:
 		var center := MapLayout.DAMP_SOIL_CENTER
 		if room_in_view(center, visible_world_rect()):
 			var caption_size := 17 if controller.interface_preferences.large_text else 15
 			draw_map_caption(center + Vector2(14, -MapLayout.DAMP_SOIL_RADIUS.y - 5), tr("DAMP_SOIL"), caption_size)
-	if controller.active_tab == "build" and controller.connect_mode:
-		var source := int(controller.connection_source)
-		if source >= -1:
-			var ring := NestArt.royal_outline(ROYAL_ART_SCALE) if source == -1 else NestArt.outline(str(colony.room_at(source).get("kind","NURSERY_ROOM")),colony.room_center(source))
-			if not ring.is_empty():
-				ring.append(ring[0])
-				draw_polyline(ring,Color("dce6ab",0.85),2.2,true)
 	# Free placement previews are supplied by the UI after validating the
 	# exact soil position; unbuilt plots have no permanent markers.
 	var preview: Dictionary = controller.placement_preview
+	var source := int(controller.connection_source) if controller.connect_mode else int(preview.get("source", -2))
+	if source == -2 and selected_room != "":
+		source = int(controller.build_source)
+	if source >= -1 and colony.room_is_open(source):
+		var ring := NestArt.royal_outline(ROYAL_ART_SCALE) if source == -1 else NestArt.outline(str(colony.room_at(source).kind), colony.room_center(source))
+		ring.append(ring[0])
+		draw_polyline(ring, Color("234e41", 0.85), 5, true)
+		draw_polyline(ring, Color("c9f3cb"), 2, true)
 	if preview.is_empty():
 		return
 	var center: Vector2 = preview.center
-	var color := Color("e8dfb7") if preview.get("valid", false) else Color("d88e76")
+	var color := Color("c9f3cb") if preview.valid else Color("ffd2b8")
 	var shape := NestArt.outline(str(preview.kind), center)
-	draw_colored_polygon(shape, Color(color, 0.10))
+	draw_colored_polygon(shape, Color(color, 0.19))
 	for j in range(0, shape.size(), 2):
-		draw_line(shape[j], shape[(j + 1) % shape.size()], Color(color, 0.8), 1.4, true)
+		var next := (j + 1) % shape.size()
+		draw_line(shape[j], shape[next], Color("3c392a", 0.8), 4, true)
+		draw_line(shape[j], shape[next], color, 1.8, true)
 	var path: PackedVector2Array = preview.get("path", PackedVector2Array())
 	if path.size() > 1:
-		draw_polyline(path, Color(color, 0.16), 5, true)
-		draw_polyline(path, Color(color, 0.65), 1.1, true)
+		draw_polyline(path, Color("234e41", 0.85), 5, true)
+		draw_polyline(path, color, 1.8, true)
 
 func draw_excavation(center: Vector2, progress: float, kind: String) -> void:
 	var front := NestArt.excavation_front(center, progress, kind)
