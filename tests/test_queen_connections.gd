@@ -217,10 +217,34 @@ func removed_endpoint_releases_queen_diggers() -> void:
 	# Save immediately: another simulation tick would hide the stale work ID.
 	round_trip(c, "endpoint removed during Queen-link approach")
 
+func occupied_shortcut() -> void:
+	var c := fixture()
+	room(c, 0)
+	room(c, 1, 0)
+	assert(c.plan_connection(-1, 1))
+	c.connections[0].progress = 1.0
+	c.food = 20.0
+	var carrier: Dictionary = c.agents[0]
+	carrier.merge({"phase": "return", "slot": 1, "cargo": 2.0, "forage_site": 0}, true)
+	var position := NestArt.point_along(c.connection_path(-1, 1), 0.5)
+	carrier.travel = c._project_worker_route(carrier, position)
+	check(c.worker_route_position(carrier, carrier.travel).distance_to(position) < 0.01, "Delivery fixture did not use the shortcut")
+	c = round_trip(c, "loaded worker inside a Queen shortcut")
+	var blocked := not c.request_connection_removal(-1, 1)
+	check(blocked, "Backfilling a passage interrupted a loaded worker's route")
+	if not blocked:
+		return
+	for i in 200:
+		c.tick_workers()
+		if c.delivered == 2.0:
+			break
+	check(c.delivered == 2.0 and c.request_connection_removal(-1, 1), "An unoccupied shortcut did not allow backfilling after delivery")
+
 func _initialize() -> void:
 	legacy_shortcut()
 	deep_and_free_endpoints()
 	removed_endpoint_releases_queen_diggers()
+	occupied_shortcut()
 	if failures == 0:
 		print("PASS: Queen optional links, real approach and digging, bounded motion, shortest routes, stable saves, atomic validation, backfilling and immediate save after endpoint removal")
 	quit(0 if failures == 0 else 1)

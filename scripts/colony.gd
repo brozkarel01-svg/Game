@@ -1063,8 +1063,10 @@ func request_connection_removal(a: int, b: int) -> bool:
 			var closing_path := connection_path(a,b)
 			if not carcass_haul.is_empty() and _route_uses_edge(haul_path(),closing_path):
 				return false
-			for miner in agents:
-				if miner.phase in ["mining_outbound","mining_collect","mining_return"] and _route_uses_edge(mining_route(miner),closing_path):
+			for agent in agents:
+				if agent.phase in ["mining_outbound", "mining_collect", "mining_return"] and _route_uses_edge(mining_route(agent), closing_path):
+					return false
+				if connection.progress >= 1.0 and agent.phase in ["outbound", "collect", "return", "carcass_outbound", "carcass_collect"] and _route_uses_edge(worker_route(agent), closing_path):
 					return false
 			if is_removing(connection):
 				return false

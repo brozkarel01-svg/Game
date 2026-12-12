@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 func check_recruited_foragers() -> void:
 	var colony := Sim.new()
-	colony.chamber_ready = true
+	colony.advance(Sim.FOUNDING_DURATION)
 	colony.workers = 4
 	colony.sync_agents()
 	var remote: Dictionary = colony.agents[0]
@@ -34,6 +34,16 @@ func check_recruited_foragers() -> void:
 	check(not remote.expedition and remote.phase == "collect", "Dispatch teleported a distant fruit collector into combat")
 	check(colony.worker_route_position(recruit, recruit.travel).distance_to(position) < 0.01,
 		"Recruiting an outbound worker moved it along the tunnel")
+	var saved := ColonyBackup.decode(ColonyBackup.encode(colony, true, 0.0))
+	check(saved.ok, "An expedition with a recruited forager could not reload")
+	if not saved.ok:
+		return
+	colony = saved.candidate
+	recruit = colony.agents[1]
+	check(recruit.expedition and colony.worker_route_position(recruit, recruit.travel).distance_to(position) < 0.01,
+		"Reload changed the recruited worker's expedition location")
+	# Earlier saves can retain the rain site while a worker is on an expedition.
+	recruit.forage_site = Sim.RAIN_SEED_SITE_ID
 	colony.elapsed = Sim.RAIN_START + Sim.RAIN_SEED_END_AGE - Sim.STEP
 	colony.advance(Sim.STEP)
 	check(recruit.expedition and recruit.phase == "outbound", "Expiring rain seeds recalled an ordered expedition")
