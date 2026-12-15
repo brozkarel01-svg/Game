@@ -614,7 +614,9 @@ func _process(delta: float) -> void:
 	elif connect_mode:
 		labels.status.text = tr("CONNECT_TARGET" if connection_source >= -1 else "CONNECT_HELP")
 	else:
-		if selected_room != "":
+		if not placement_preview.is_empty():
+			labels.status.text = tr("DRAFT_ADJUST" if placement_preview.valid else "DRAFT_UNAVAILABLE")
+		elif selected_room != "":
 			labels.status.text = tr("BUILD_FROM_TARGET" if build_source >= -1 else "TAP_SITE")
 		else:
 			var quest := colony.quest_status()
@@ -635,12 +637,6 @@ func _process(delta: float) -> void:
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6
 	retreat_button.disabled = colony.expedition_size <= 0
-	if remove_mode:
-		labels.BUILD_HINT.text = tr("REMOVE_HINT")
-	elif connect_mode:
-		labels.BUILD_HINT.text = tr("CONNECT_END_HINT" if connection_source >= -1 else "CONNECT_START_HINT")
-	else:
-		labels.BUILD_HINT.text = tr("UI_BUILD_HINT" if interface_preferences.large_text else "BUILD_HINT")
 	remove_button.modulate = Color("f3ba93") if remove_mode else Color.WHITE
 	labels.brood.text = "%s  %d      %s  %d      %s  %d" % [tr("EGG"), colony.count_stage(0), tr("LARVA"), colony.count_stage(1), tr("PUPA"), colony.count_stage(2)]
 	if _inspector_dialog.visible:
@@ -833,8 +829,19 @@ func refresh_placement_controls() -> void:
 	confirm_placement_button.disabled = not drafting or not placement_preview.get("valid",false)
 	remove_button.visible = active_tab == "build" and not drafting
 	room_info_button.visible = active_tab == "build" and not drafting and selected_room != ""
-	labels.BUILD_HINT.visible = active_tab == "build" and not drafting and selected_room == ""
+	var choosing := active_tab == "build" and not drafting and selected_room == ""
+	var first_chamber := choosing and not remove_mode and not connect_mode and colony.chamber_ready and colony.rooms.is_empty()
+	labels.BUILD_HINT.visible = choosing
 	build_catalog_button.text = tr("CONNECT_ROOMS") if connect_mode else tr("BUILD_SELECTED") % tr(selected_room) if selected_room != "" else tr("CHOOSE_CHAMBER")
+	if first_chamber:
+		build_catalog_button.text = tr("CHOOSE_FIRST_CHAMBER")
+		labels.BUILD_HINT.text = tr("FIRST_CHAMBER_NURSERY" if colony.fungus >= colony.room_fungus_cost("NURSERY_ROOM") else "FIRST_CHAMBER_FARM")
+	elif remove_mode:
+		labels.BUILD_HINT.text = tr("REMOVE_HINT")
+	elif connect_mode:
+		labels.BUILD_HINT.text = tr("CONNECT_END_HINT" if connection_source >= -1 else "CONNECT_START_HINT")
+	else:
+		labels.BUILD_HINT.text = tr("UI_BUILD_HINT" if interface_preferences.large_text else "BUILD_HINT")
 	if drafting and selected_room != Colony.ROOT_HOLLOW:
 		var cost := room_cost_text(selected_room)
 		build_catalog_button.text = cost if Colony.room_food_cost(selected_room) > 0 else tr("DRAFT_ROOM_COST") % [tr(selected_room), cost]

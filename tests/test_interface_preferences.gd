@@ -45,7 +45,7 @@ func check_status_widths() -> void:
 	var font_size: int = status.get_theme_font_size("font_size")
 	var available: float = 456 - status.position.x
 	var messages: Array[String] = []
-	for key in ["SPIDER_FIGHTING", "SPIDER_SHELTERING", "SPIDER_ACTIVE", "SPIDER_SHELTER_WARNING", "SPIDER_WARNING", "COLONY_STRANDED", "FOOD_WARNING", "RAIN_WARNING", "RAIN_ACTIVE", "REMOVE_CONNECTION_CONFIRM", "REMOVE_CONFIRM", "REMOVE_HELP", "INTRO_APPROACH", "INTRO_TUNNEL", "INTRO_CHAMBER", "INTRO_SETTLE", "WAIT_MINER", "WAIT_WORKERS", "WORKERS_APPROACH", "MANUAL_ACTIVE", "BEHAVIOR_SHELTERING", "BEHAVIOR_FOOD_URGENT", "BEHAVIOR_BROOD_CARE", "BEHAVIOR_BALANCED", "BEHAVIOR_RESTING", "CONNECT_TARGET", "CONNECT_HELP", "BUILD_FROM_TARGET", "TAP_SITE", "QUEST_ALL_TITLE"]:
+	for key in ["SPIDER_FIGHTING", "SPIDER_SHELTERING", "SPIDER_ACTIVE", "SPIDER_SHELTER_WARNING", "SPIDER_WARNING", "COLONY_STRANDED", "FOOD_WARNING", "RAIN_WARNING", "RAIN_ACTIVE", "REMOVE_CONNECTION_CONFIRM", "REMOVE_CONFIRM", "REMOVE_HELP", "INTRO_APPROACH", "INTRO_TUNNEL", "INTRO_CHAMBER", "INTRO_SETTLE", "WAIT_MINER", "WAIT_WORKERS", "WORKERS_APPROACH", "MANUAL_ACTIVE", "BEHAVIOR_SHELTERING", "BEHAVIOR_FOOD_URGENT", "BEHAVIOR_BROOD_CARE", "BEHAVIOR_BALANCED", "BEHAVIOR_RESTING", "CONNECT_TARGET", "CONNECT_HELP", "BUILD_FROM_TARGET", "TAP_SITE", "DRAFT_ADJUST", "DRAFT_UNAVAILABLE", "QUEST_ALL_TITLE"]:
 		messages.append(tr(key))
 	for kind in Colony.ROOM_TYPES + ["PASSAGE"]:
 		messages.append(tr("DIG_STATUS") % [tr(kind), 100, 2])
@@ -77,7 +77,7 @@ func check_status_widths() -> void:
 	scene._process(0)
 	await settle()
 	var hint: Label = scene.labels.BUILD_HINT
-	check(hint.text == tr("UI_BUILD_HINT"), "Frame refresh replaced the short Large-mode build hint")
+	check(hint.text == tr("FIRST_CHAMBER_NURSERY"), "Frame refresh hid the first chamber prompt in Large mode")
 	var hint_bounds := hint.get_theme_font("font").get_multiline_string_size(hint.text, HORIZONTAL_ALIGNMENT_LEFT, hint.size.x, hint.get_theme_font_size("font_size"))
 	check(hint_bounds.y <= hint.size.y, "Large build hint exceeds its fixed reading area")
 	check(hint.get_visible_line_count() == hint.get_line_count(), "Large build hint hides a laid-out text line")

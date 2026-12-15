@@ -366,6 +366,8 @@ START_PLACEMENT,Place room
 BUILD_ROOM_COST,Build: %s
 DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. You pay only when you confirm."
 DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
+DRAFT_ADJUST,"Drag to adjust, then confirm."
+DRAFT_UNAVAILABLE,This draft cannot be built yet.
 DRAFT_ROOM_COST,%s · %s
 ROOT_HOLLOW,Root hollow
 ROOT_HOLLOW_HINT,Cracked soil
@@ -430,6 +432,9 @@ QUEST_ROOTED_BODY,"Reach 50 adults, the first colony milestone. Keep food stores
 QUEST_WOODLAND_COLONY_TITLE,A woodland colony
 QUEST_WOODLAND_COLONY_BODY,"Reach 150 adults. A first Living chamber provides 50 places; each additional one adds 25, up to 150. Build five in total and support growth with food and brood care."
 CHOOSE_CHAMBER,Choose a chamber
+CHOOSE_FIRST_CHAMBER,Choose your first chamber
+FIRST_CHAMBER_NURSERY,A Nursery helps brood grow.
+FIRST_CHAMBER_FARM,Fungus farm costs 0 fungus.
 BUILD_SELECTED,Build: %s
 BUILD_CATALOG_TITLE,Build your nest
 BUILD_CATALOG_HELP,Swipe anywhere on the cards or drag the bar. Tap a room to start its draft.

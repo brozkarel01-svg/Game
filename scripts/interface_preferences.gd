@@ -44,7 +44,7 @@ func apply(controller: Control) -> void:
 	controller.fungus_button.add_theme_font_size_override("font_size", 16)
 	controller.speed_button.add_theme_font_size_override("font_size", 18)
 	controller.build_catalog_button.add_theme_font_size_override("font_size", 22 if large_text else 19)
-	controller.labels.BUILD_HINT.text = controller.tr("UI_BUILD_HINT" if large_text else "BUILD_HINT")
+	controller.refresh_placement_controls()
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132
 		for child in card.get_children():

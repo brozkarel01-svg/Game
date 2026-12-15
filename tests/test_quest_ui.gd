@@ -47,13 +47,26 @@ func run() -> void:
 	check(scene.quest_button.is_visible_in_tree() and Rect2(0,0,480,110).encloses(entry), "Quests must stay in the top toolbar")
 	check(entry.size.x >= 136 and entry.size.y >= 44 and not entry.intersects(scene.fungus_button.get_global_rect()), "Quests lost their mobile touch area")
 	check(scene.labels.stat_value_1.text == "0 / 8","Population HUD does not show actual initial housing")
+	check(scene.build_catalog_button.text == tr("CHOOSE_CHAMBER"), "First chamber prompt appeared before the queen settled")
 	scene.colony.advance(Colony.FOUNDING_DURATION)
 	scene._process(0)
 	var wallet: int = scene.colony.fungus
-	scene.choose_room(1)
-	scene._build_info_dialog.hide()
+	check(scene.build_catalog_button.text == tr("CHOOSE_FIRST_CHAMBER") and scene.labels.BUILD_HINT.text == tr("FIRST_CHAMBER_NURSERY"), "Founding did not reveal the first chamber prompt")
+	scene.colony.fungus = 0
+	scene._process(0)
+	check(scene.labels.BUILD_HINT.text == tr("FIRST_CHAMBER_FARM"), "The first chamber prompt recommended a room the player cannot afford")
+	scene.colony.fungus = wallet
+	await click(scene.build_catalog_button.get_global_rect().get_center())
+	check(scene._build_catalog_dialog.visible, "The first chamber prompt failed to open the existing catalog")
+	await process_frame
+	var nursery_card: Button = scene.build_catalog_cards.NURSERY_ROOM
+	await click(nursery_card.get_global_rect().get_center() + Vector2(scene._build_catalog_dialog.position))
+	check(scene.selected_room == "NURSERY_ROOM" and not scene._build_catalog_dialog.visible, "Choosing the advised chamber did not start placement")
 	scene.handle_map_tap(Vector2(-140,620))
+	scene._process(0)
 	check(not scene.placement_preview.is_empty(),"Could not prepare a pending draft")
+	check(scene.labels.status.text == tr("DRAFT_ADJUST") and scene.confirm_placement_button.visible, "The draft still asked the player to place a chamber")
+	check(scene.colony.fungus == wallet and scene.colony.rooms.is_empty(), "The prompt or draft committed construction")
 	await click(scene.quest_button.get_global_rect().get_center())
 	await process_frame
 	check(scene._quest_dialog.visible and not scene.map_input_allowed(),"Quests did not open or reserve modal input")
@@ -100,6 +113,7 @@ func run() -> void:
 	scene._process(0)
 	scene.open_quests()
 	check(scene._quest_heading.text == tr("QUEST_ALL_TITLE") and not scene._quest_claim.visible and scene.quest_button.text == tr("QUEST_BUTTON_COMPLETE"),"Completed guide offers another reward or has no clear final state")
+	check(scene.build_catalog_button.text != tr("CHOOSE_FIRST_CHAMBER"), "First chamber prompt returned in an established nest")
 	# An optional completed haul remains discoverable even after the main guide.
 	scene.colony.carcasses_delivered=1
 	scene._process(0)
