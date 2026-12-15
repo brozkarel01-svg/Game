@@ -365,7 +365,6 @@ CONFIRM_PLACEMENT,Confirm build
 START_PLACEMENT,Place room
 BUILD_ROOM_COST,Build: %s
 DRAFT_INSTRUCTIONS,"Tap soil to preview this room. Drag the draft to adjust its position, then choose Confirm build. Drag elsewhere to explore. You pay only when you confirm."
-DRAFT_READY,"Draft ready. Drag to adjust, then confirm or cancel."
 DRAFT_ADJUST,"Drag to adjust, then confirm."
 DRAFT_UNAVAILABLE,This draft cannot be built yet.
 DRAFT_ROOM_COST,%s · %s

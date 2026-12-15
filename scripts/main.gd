@@ -788,8 +788,10 @@ func update_placement_preview(point: Vector2) -> void:
 		show_notice("PLACE_ERROR_" + error.to_upper())
 	elif selected_room == "FUNGUS_FARM" and MapLayout.is_damp_soil(point):
 		show_notice("DAMP_FARM_BONUS")
+	elif selected_room == Colony.ROOT_HOLLOW:
+		show_notice("ROOT_HOLLOW_DRAFT")
 	else:
-		show_notice("ROOT_HOLLOW_DRAFT" if selected_room == Colony.ROOT_HOLLOW else "DRAFT_READY")
+		notice_time = 0.0
 	refresh_placement_controls()
 	world_view.queue_redraw()
 
