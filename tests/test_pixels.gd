@@ -16,6 +16,6 @@ func _initialize() -> void:
 	assert(workers[0].get_image().get_data() != workers[1].get_image().get_data())
 	assert(workers[Ant.WALK_FRAMES].get_image().get_data() != workers[Ant.WALK_FRAMES + 1].get_image().get_data())
 	assert(workers[0].get_image().get_data() != queens[0].get_image().get_data())
-	assert(sheet.save_png("/workspace/pixel-ants-preview.png") == OK)
+	assert(sheet.save_png("user://pixel-ants-preview.png") == OK)
 	print("PASS: original pixel sprites, 12 walk + 4 idle frames, distinct queen; preview saved")
 	quit()

@@ -184,6 +184,15 @@ static func _make_frames(kind: String) -> Array[Texture2D]:
 		image.set_pixel(30, 12, Color("ffe6ae"))
 		image.set_pixel(29, 15, light)
 		if queen:
+			# Three gold points and a shaded band sit on the head in every pose.
+			# Keep the crown inside the texture and clear of the moving antenna tips.
+			var crown := ["...#...", "#..h..#", "#h#g#h#", "#ggggg#", ".#ggg#.", "#hhhhh#", ".#####."]
+			var gold := {"#": Color("59351f"), "g": Color("e6ac39"), "h": Color("ffe298")}
+			for y in crown.size():
+				for x in crown[y].length():
+					var pixel: String = crown[y][x]
+					if gold.has(pixel):
+						image.set_pixel(26 + x, 6 + y, gold[pixel])
 			line(image, Vector2i(19, 11), Vector2i(23, 11), Color("f0b970"))
 			line(image, Vector2i(6, 14), Vector2i(9, 17), Color("ab643e"))
 			line(image, Vector2i(8, 12 + breath), Vector2i(11, 12 + breath), Color("f8c582"))

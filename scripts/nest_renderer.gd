@@ -1147,8 +1147,12 @@ func draw_surface_sites() -> void:
 			draw_colored_polygon(EnvironmentArt._earth_pocket(wash, Vector2(24, 5), 709), Color("55726b"))
 			draw_rect(Rect2(wash + Vector2(-14, -2), Vector2(11, 1)), Color("91a99c"))
 			draw_rect(Rect2(wash + Vector2(10, 2), Vector2(6, 1)), Color("91a99c"))
-		for branch in plant.get("branches", []):
-			draw_polyline(branch,Color("795b36") if site.kind == "leaf" else Color("637b3b"),1.5 if site.kind == "leaf" else 1.0,false)
+		if site.kind == "leaf":
+			for twig in plant.twig_polygons:
+				draw_colored_polygon(twig,Color("795b36"))
+		else:
+			for branch in plant.get("branches", []):
+				draw_polyline(branch,Color("637b3b"),1.0,false)
 		if site.kind == "berry":
 			# Berries grow on a coherent shrub; permanent small leaves are not
 			# counted as the edible berries, which all disappear when harvested.

@@ -105,6 +105,16 @@ func _initialize() -> void:
 		agent.erase("task_delay")
 		# A v8 colony cannot contain jobs introduced with working priorities.
 		# Convert only these fixture jobs; existing cargo and old phases stay exact.
+		if agent.phase == "spoil":
+			# Version 8 had no physical soil cargo; its excavated volume
+			# was surfaced instantly. Construct a genuine legacy worker.
+			agent.erase("spoil_path")
+			agent.cargo = 0.0
+			agent.cargo_kind = "plant"
+			agent.phase = "idle"
+			agent.slot = c.storage_slot()
+			agent.timer = 0.0
+			agent.travel = 0.0
 		if agent.phase in ["nursing", "guarding", "tending_stock"]:
 			agent.phase = "idle"
 			agent.slot = c.storage_slot()

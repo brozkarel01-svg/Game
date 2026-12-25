@@ -30,6 +30,10 @@ func _initialize() -> void:
 			var used := sprite.get_used_rect()
 			assert(used.position.x > 0 and used.position.y > 0)
 			assert(used.end.x < 40 and used.end.y < 28)
+			var crown_gold := Color("ffe298")
+			assert((sprite.get_pixel(29, 7) == crown_gold) == (kinds[row] == "queen"), "Only the queen wears the crown in every frame")
+			if kinds[row] == "queen":
+				assert(sprite.get_pixel(27, 11) == crown_gold and sprite.get_pixel(31, 11) == crown_gold, "Crown band sits on the head")
 			sheet.blend_rect(sprite, Rect2i(0, 0, 40, 28), Vector2i(i * 40, row * 28))
 		assert(frames[0].get_image().get_data() != frames[1].get_image().get_data(), "Walking needs a stride cycle")
 		assert(frames[Ant.WALK_FRAMES].get_image().get_data() != frames[Ant.WALK_FRAMES + 1].get_image().get_data(), "Resting ants still breathe")
@@ -39,7 +43,7 @@ func _initialize() -> void:
 	assert(Ant.frames()[0] == Ant.caste_frames("worker")[0])
 	assert(Ant.frames(true)[0] == Ant.caste_frames("queen")[0])
 	assert(Ant.caste_frames("unknown")[0] == Ant.frames()[0])
-	assert(sheet.save_png("/workspace/qa/v07-castes.png") == OK)
+	assert(sheet.save_png("user://v07-castes.png") == OK)
 
 	var center := Vector2(240, 700)
 	var nursery := Art.outline("NURSERY_ROOM", center)
@@ -98,5 +102,5 @@ func _initialize() -> void:
 	assert(route.size() == 3 and route[0] == MapLayout.HUB and route[-1] == Vector2(600, 900), "Custom access keeps its route without duplicate hub points")
 	renderer.free()
 	harness.free()
-	print("PASS: seven cached caste animations, safe room shapes, one excavation lap, growing mound and dynamic room positions; atlas /workspace/qa/v07-castes.png")
+	print("PASS: seven cached caste animations, safe room shapes, one excavation lap, growing mound and dynamic room positions; atlas user://v07-castes.png")
 	quit()

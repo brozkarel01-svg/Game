@@ -147,7 +147,9 @@ var delivered := 0.0
 # Excavation remains on the surface after a room is cancelled or backfilled.
 var retired_excavation := 0.0
 var spoil_pending := 0.0
-const SPOIL_BATCH := 0.24
+const SPOIL_BATCH := 0.12
+const SMALL_COLONY_SPOIL_BATCH := 0.21
+const LONG_ROUTE_SPOIL_BATCH := 0.24
 const SPOIL_PILE := Vector2(322, 261)
 var lost_workers := 0
 var attacked_cycle := -1
@@ -1569,7 +1571,10 @@ func _start_station(agent: Dictionary, phase: String, slot: int, duration: float
 
 func _role_limit(role: String) -> int:
 	match role:
-		"digging": return 2
+		"digging":
+			# Keep up to two excavators at the face while their teammates
+			# take lighter loads away; still respect other work priorities.
+			return mini(4, 2 + _task_count(["spoil"]))
 		"nursing":
 			return (2 if work_priority(role) == 2 and workers >= 6 else 1) if workers >= 4 else 0
 		"processing": return 4
@@ -2266,6 +2271,15 @@ func _work_arrival_delay(source: int) -> float:
 		limit = _path_length(route)
 		if job.type == "room":
 			chamber_approach = maxf(0.0, storage_position(int(job.slot)).distance_to(work_front()) - 8.0)
+	elif not job.is_empty():
+		# A relief worker joins the already excavated face, not the original
+		# entrance. Otherwise the colony digs before the replacement arrives.
+		var fraction := clampf(float(job.progress) / 0.45 if job.type == "room" else float(job.progress), 0.0, 1.0)
+		if job.type == "room" and fraction >= 1.0:
+			limit = _path_length(route)
+			chamber_approach = maxf(0.0, room_center(int(job.slot)).distance_to(work_front()) - 8.0)
+		else:
+			limit = maxf(limit, lerpf(limit, _path_length(route), fraction) - 10.0)
 	for index in range(1, mini(origin.size(), route.size())):
 		if not origin[index].is_equal_approx(route[index]):
 			break
@@ -2431,6 +2445,15 @@ static func spoil_surface_path() -> PackedVector2Array:
 	route.append_array(NestArt.surface_tunnel())
 	route.append(SPOIL_PILE)
 	return route
+
+func _spoil_batch(job_type: String) -> float:
+	# A long underground round trip would starve the excavation if every
+	# small scoop left immediately. Keep its original load size.
+	if job_type == "connection":
+		return SPOIL_BATCH
+	if _path_length(work_path()) > 350.0:
+		return LONG_ROUTE_SPOIL_BATCH
+	return SMALL_COLONY_SPOIL_BATCH if workers <= 2 else SPOIL_BATCH
 
 func _load_spoil(progress: float) -> void:
 	var job := active_job()
@@ -2617,7 +2640,7 @@ func tick() -> void:
 				if completed_job:
 					room.erase("food_paid")
 				spoil_pending += dug * volume
-				if spoil_pending >= SPOIL_BATCH or completed_job:
+				if completed_job or (spoil_pending >= SPOIL_BATCH and spoil_pending >= _spoil_batch("room")):
 					_load_spoil(progress)
 				room.progress = progress
 		else:
@@ -2638,7 +2661,7 @@ func tick() -> void:
 					var progress := minf(1.0, connection.progress + dug)
 					completed_job = progress >= 1.0
 					spoil_pending += dug * 0.25
-					if spoil_pending >= SPOIL_BATCH or completed_job:
+					if completed_job or (spoil_pending >= SPOIL_BATCH and spoil_pending >= _spoil_batch("connection")):
 						_load_spoil(progress)
 					if completed_job:
 						_open_connection(connection)

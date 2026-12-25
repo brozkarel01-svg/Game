@@ -33,6 +33,27 @@ func _initialize() -> void:
 			check(Vector2(piece.point).is_finite() and Rect2(plant.bounds).has_point(piece.point),"Source pieces leave their culling bounds")
 		if site.kind == "leaf":
 			check(plant.base == trees[1 if site.id == 1 else 4].base and plant.branches.size() == int(site.capacity),"Harvestable leaves are not connected to their actual tree branches")
+			var tree: Dictionary = trees[1 if site.id == 1 else 4]
+			var origins: Array[Vector2] = []
+			for j in range(1, plant.branches.size()):
+				var branch: PackedVector2Array = plant.branches[j]
+				if not origins.has(branch[0]):
+					origins.append(branch[0])
+				check(branch[-1] == plant.pieces[j].point, "A leaf lost its terminal twig")
+			check(origins.size() >= 3, "Bare branches must fork from varied points, not a single spoke hub")
+			check(tree.get("fork_paths", []).size() >= 3, "Harvest tree needs a permanent branching scaffold")
+			check(plant.get("twig_polygons", []).size() == plant.branches.size(), "Each twig needs a tapered silhouette")
+			var outlines: Array = [tree.trunk, tree.light] + tree.branches + plant.twig_polygons
+			for index in outlines.size():
+				check(not Geometry2D.triangulate_polygon(outlines[index]).is_empty(), "A bare-tree outline cannot be drawn %s/%d: %s" % [site.id, index, outlines[index]])
+			check(plant.branches[0][-1] == plant.pieces[0].point, "The accessible low branch no longer reaches its resource")
+			for j in range(1, plant.branches.size()):
+				var attachment: Vector2 = plant.branches[j][0]
+				var attached: bool = tree.trunk_path.has(attachment)
+				for fork: PackedVector2Array in tree.fork_paths:
+					for k in range(1, fork.size()):
+						attached = attached or Geometry2D.get_closest_point_to_segment(attachment, fork[k-1], fork[k]).distance_to(attachment) < 0.01
+				check(attached, "A twig has detached from the permanent tree")
 		elif site.kind == "berry":
 			check(plant.branches.size() >= 4,"Berries have no supporting bush")
 		elif site.kind == "seed":

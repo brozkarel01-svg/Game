@@ -79,6 +79,9 @@ func path_distance(point: Vector2, path: PackedVector2Array, limit: float = INF)
 	return closest
 
 func on_excavated_floor(c: Colony, point: Vector2) -> bool:
+	# Soil trips can leave a partly dug royal link via the existing mouth.
+	if point.y <= MapLayout.GROUND_Y or path_distance(point, Colony.spoil_surface_path()) <= 13:
+		return true
 	if Geometry2D.is_point_in_polygon(point, NestArt.royal_outline()):
 		return true
 	for chamber in c.rooms:

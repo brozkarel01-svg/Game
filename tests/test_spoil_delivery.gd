@@ -16,7 +16,7 @@ func verify_hauling(workers: int) -> void:
 	var crossed_mouth := false
 	var saved_trip := false
 	var delta := 1.0 / 30.0
-	for frame in 5400:
+	for frame in 7200:
 		# Keep the solo case solo so the same digger must resume digging.
 		colony.lay_clock = 0.0
 		var before := colony.mound_volume()

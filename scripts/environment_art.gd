@@ -250,11 +250,27 @@ static func trees() -> Array[Dictionary]:
 			var base: Vector2 = TREE_BASES[i]
 			var height: float = heights[i] if i < heights.size() else 96.0 + _noise(i, 317) * 20.0
 			var crown := base + Vector2(-4 if i % 2 == 0 else 4, -height)
+			var harvest := LEAF_TREE_SITES.has(i)
+			var lean := -1 if i % 2 == 0 else 1
 			var trunk := _smooth(PackedVector2Array([base, base + Vector2(-4, -28), base + Vector2(-1, -61), crown + Vector2(-3, 4)]))
 			var branches: Array[PackedVector2Array] = []
-			for direction in [-1, 1]:
-				var fork := _smooth(PackedVector2Array([base + Vector2(-2, -51), crown + Vector2(direction * 17, 19), crown + Vector2(direction * 31, 6)]))
-				branches.append(_root_polygon(fork, 1.8))
+			var fork_paths: Array[PackedVector2Array] = []
+			if harvest:
+				# A crooked tapered trunk and four successively finer forks;
+				# the two trees lean in opposite directions.
+				trunk = _smooth(PackedVector2Array([base, base + Vector2(lean * 5, -28), base + Vector2(-lean * 3, -62), crown + Vector2(lean * 6, -5)]))
+				for spec in [[7, -1, 29, 34], [10, 1, 19, 40], [13, -1, 5, 27], [16, 1, -12, 21]]:
+					var direction: int = spec[1] * lean
+					var end := crown + Vector2(direction * spec[3], spec[2])
+					var anchor := trunk[spec[0]]
+					var middle := anchor.lerp(end, 0.55) + Vector2(direction * 5, 6)
+					var fork := _smooth(PackedVector2Array([anchor, middle, end]))
+					fork_paths.append(fork)
+					branches.append(_root_polygon(fork, 2.8 - fork_paths.size() * 0.33))
+			else:
+				for direction in [-1, 1]:
+					var fork := _smooth(PackedVector2Array([base + Vector2(-2, -51), crown + Vector2(direction * 17, 19), crown + Vector2(direction * 31, 6)]))
+					branches.append(_root_polygon(fork, 1.8))
 			var canopies: Array[Dictionary] = []
 			var clusters := [Vector2(-20, 5), Vector2(17, 3), Vector2(0, 14), Vector2(-8, -9), Vector2(16, -7)]
 			for j in clusters.size():
@@ -268,7 +284,7 @@ static func trees() -> Array[Dictionary]:
 					var point := center + Vector2(cos(angle), sin(angle)) * radius * (0.18 + _noise(k, j + 11) * 0.39)
 					highlights.append(Rect2(point.round(), Vector2(3 + k % 3, 2)))
 				canopies.append({"shape": shape, "highlights": highlights})
-			_tree_cache.append({"base": base, "trunk": _root_polygon(trunk, 4.4 if i == 1 else 3.8), "light": _root_polygon(trunk, 1.1, Vector2(-1.2, 0)), "branches": branches, "canopies": canopies, "height":height,"root_depth_limit":height*2.25,"harvest_site":int(LEAF_TREE_SITES.get(i,-1)),"tone_shift": (_noise(i, 347) - 0.5) * 0.07 if i >= 3 else 0.0})
+			_tree_cache.append({"base": base, "trunk": _root_polygon(trunk, 5.8 if harvest else 3.8), "trunk_path": trunk, "fork_paths": fork_paths, "light": _root_polygon(trunk, 1.1, Vector2(-1.2, 0)), "branches": branches, "canopies": canopies, "height":height,"root_depth_limit":height*2.25,"harvest_site":int(LEAF_TREE_SITES.get(i,-1)),"tone_shift": (_noise(i, 347) - 0.5) * 0.07 if i >= 3 else 0.0})
 	return _tree_cache
 
 # Block clusters are raster-pixel art: every square is on the same 3px grid,
@@ -382,6 +398,7 @@ static func surface_plant(site: Dictionary) -> Dictionary:
 	var base := Vector2(pickup.x,267)
 	var pieces: Array[Dictionary] = []
 	var branches: Array[PackedVector2Array] = []
+	var twig_polygons: Array[PackedVector2Array] = []
 	var bounds := Rect2(pickup-Vector2(45,40),Vector2(90,59))
 	match str(site.kind):
 		"leaf":
@@ -390,16 +407,28 @@ static func surface_plant(site: Dictionary) -> Dictionary:
 			base = tree.base
 			var crown := base+Vector2(0,-float(tree.height)+10)
 			bounds = Rect2(base+Vector2(-61,-137),Vector2(122,139))
-			branches.append(PackedVector2Array([base+Vector2(0,-35),base+Vector2(-12,-26),pickup+Vector2(0,2)]))
+			var low_anchor: Vector2 = tree.trunk_path[5]
+			branches.append(PackedVector2Array([low_anchor, low_anchor.lerp(pickup, 0.55) + Vector2(0,-4), pickup+Vector2(0,-2)]))
 			# Keep an accessible low branch, then distribute harvestable leaf
 			# clusters throughout the real tree canopy. An empty source is bare.
 			pieces.append({"point":pickup+Vector2(0,-2),"seed":id*31})
 			for j in range(1,capacity):
 				var angle := j*2.39996
 				var reach := sqrt(float(j)/maxf(1,capacity-1))
-				var point := crown+Vector2(cos(angle)*38,sin(angle)*24)*reach
-				pieces.append({"point":(point/PIXEL).round()*PIXEL,"seed":id*31+j})
-				branches.append(PackedVector2Array([base+Vector2(0,-55),crown.lerp(point,0.5),point]))
+				var point := ((crown+Vector2(cos(angle)*38,sin(angle)*24)*reach)/PIXEL).round()*PIXEL
+				pieces.append({"point":point,"seed":id*31+j})
+				var anchor: Vector2 = tree.trunk_path[14]
+				# Twigs share actual forks rather than radiating from one hub.
+				for fork: PackedVector2Array in tree.fork_paths:
+					for k in range(1, fork.size()):
+						var candidate := Geometry2D.get_closest_point_to_segment(point, fork[k-1], fork[k])
+						if candidate.distance_squared_to(point) < anchor.distance_squared_to(point) and candidate.distance_squared_to(point) > 4:
+							anchor = candidate
+				var delta := point - anchor
+				var middle := anchor.lerp(point,0.6) + delta.orthogonal().normalized() * minf(2.0, delta.length() * 0.15)
+				branches.append(PackedVector2Array([anchor,middle,point]))
+			for j in branches.size():
+				twig_polygons.append(_root_polygon(branches[j], 1.9 if j == 0 else 0.9))
 		"berry":
 			bounds = Rect2(base+Vector2(-36,-53),Vector2(72,54))
 			for j in 5:
@@ -421,6 +450,6 @@ static func surface_plant(site: Dictionary) -> Dictionary:
 				var stem := j%5
 				var layer := j/5
 				pieces.append({"point":pickup+Vector2(-22+stem*11+(1 if layer%2 else -1)*2,-3-(stem%2)*5-layer*2),"seed":id*31+j})
-	var result := {"id":id,"kind":str(site.kind),"pickup":pickup,"base":base,"branches":branches,"pieces":pieces,"bounds":bounds}
+	var result := {"id":id,"kind":str(site.kind),"pickup":pickup,"base":base,"branches":branches,"twig_polygons":twig_polygons,"pieces":pieces,"bounds":bounds}
 	_plant_cache[key] = result
 	return result
