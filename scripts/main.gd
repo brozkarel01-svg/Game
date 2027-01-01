@@ -147,9 +147,9 @@ func _ready() -> void:
 	interface_preferences.load_preferences()
 	worker_frames = PixelAnt.frames()
 	queen_frames = PixelAnt.frames(true)
-	# UI fonts render at the display's resolution; pixel art opts into nearest
-	# filtering locally instead of forcing the entire interface through it.
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Frames are 2-unit pixel art and must stay hard-edged. Labels opt back into
+	# linear filtering, because text breaks up at fractional display scales.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TranslationServer.set_locale("en")
 	Engine.max_fps = 60
 	RenderingServer.set_default_clear_color(Color("30291e"))
@@ -174,6 +174,7 @@ func _ready() -> void:
 	world_view.clip_contents = true
 	map_frame.add_child(world_view)
 	build_ui()
+	_set_text_and_window_filters(self)
 	if restore_on_start:
 		colony.encounter_seed = randi() & 0x7fffffff
 		restore_colony(true)
@@ -196,6 +197,15 @@ func _notification(what: int) -> void:
 		if not _suspended:
 			save_current()
 		get_tree().quit()
+
+# Windows are their own viewports and do not inherit the filter above.
+func _set_text_and_window_filters(node: Node) -> void:
+	if node is Window:
+		node.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	elif node is Label:
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for child in node.get_children(true):
+		_set_text_and_window_filters(child)
 
 func label_at(key: String, position: Vector2, font_size: int, color: Color = ink, wrap_width: float = 0) -> Label:
 	var label := Label.new()
@@ -255,17 +265,19 @@ func build_interface_theme() -> void:
 	theme.set_color("font_disabled_color", "Button", Color("a69a7c"))
 	theme.set_font_size("font_size", "Label", 14)
 	theme.set_font_size("font_size", "Button", 16)
-	var window_style := StyleBoxFlat.new()
-	window_style.bg_color = Color("c9bd96")
-	window_style.border_color = Color("746042")
-	window_style.set_border_width_all(2)
+	var pixel := NestUIArt.pixel_font()
+	for type in ["Button", "OptionButton", "PopupMenu"]:
+		theme.set_font("font", type, pixel)
+	# Ant roster rows are reading text.
+	theme.set_font("font", "CheckBox", ThemeDB.fallback_font)
+	theme.set_font("title_font", "Window", pixel)
+	var window_style := NestUIArt.panel("paper").duplicate()
 	# Embedded window titles are drawn above the client rectangle. Expand
 	# the opaque frame there too, so the world never shows through the title.
 	window_style.expand_margin_left = 8
 	window_style.expand_margin_right = 8
 	window_style.expand_margin_bottom = 8
 	window_style.expand_margin_top = 34
-	window_style.set_corner_radius_all(10)
 	window_style.content_margin_left = 8
 	window_style.content_margin_right = 8
 	window_style.content_margin_top = 28
@@ -273,15 +285,11 @@ func build_interface_theme() -> void:
 	theme.set_stylebox("embedded_border", "Window", window_style)
 	theme.set_stylebox("embedded_unfocused_border", "Window", window_style)
 	theme.set_color("title_color", "Window", ink)
-	theme.set_font_size("title_font_size", "Window", 17)
+	theme.set_font_size("title_font_size", "Window", NestUIArt.pixel_size(17))
 	var dialog_style := NestUIArt.panel("paper").duplicate()
 	dialog_style.set_content_margin_all(8)
 	theme.set_stylebox("panel", "AcceptDialog", dialog_style)
-	var popup_style := StyleBoxFlat.new()
-	popup_style.bg_color = Color("51472f")
-	popup_style.border_color = Color("a08958")
-	popup_style.set_border_width_all(1)
-	popup_style.set_corner_radius_all(8)
+	var popup_style := NestUIArt.panel("wood").duplicate()
 	popup_style.set_content_margin_all(10)
 	theme.set_stylebox("panel", "PopupMenu", popup_style)
 	theme.set_color("font_color", "PopupMenu", light_ink)
@@ -290,13 +298,33 @@ func build_interface_theme() -> void:
 	theme.set_stylebox("hover", "Button", NestUIArt.panel("leaf"))
 	theme.set_stylebox("pressed", "Button", NestUIArt.panel("leaf"))
 	theme.set_stylebox("disabled", "Button", NestUIArt.panel("wood_dark"))
+	theme.set_stylebox("hover", "PopupMenu", NestUIArt.panel("leaf"))
+	# Square, flat sliders and scrollbars to match the frames.
+	for type in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", type, _bar_style(Color("746042")))
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			theme.set_stylebox(state, type, _bar_style(Color("51472f")))
+	theme.set_stylebox("slider", "HSlider", _bar_style(Color("746042")))
+	for state in ["grabber_area", "grabber_area_highlight"]:
+		theme.set_stylebox(state, "HSlider", _bar_style(Color("667044")))
+	var knob := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	knob.fill(Color("30291c"))
+	knob.fill_rect(Rect2i(2, 2, 12, 12), Color("667044"))
+	for state in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		theme.set_icon(state, "HSlider", ImageTexture.create_from_image(knob))
+
+func _bar_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_content_margin_all(3)
+	return style
 
 func build_ui() -> void:
 	build_interface_theme()
 	panel_at(Rect2(12, 10, 456, 184), Color.WHITE, Color.WHITE)
 	panel_at(Rect2(12, 598, 456, 214), Color("222b20"), Color("414d35"), 16)
 	label_at("PROTOTYPE", Vector2(24, 18), 12, muted)
-	label_at("TITLE", Vector2(24, 41), 25)
+	label_at("TITLE", Vector2(24, 41), 25).add_theme_font_override("font", NestUIArt.pixel_font())
 	label_at("SUBTITLE", Vector2(25, 78), 12, muted).hide()
 	settings_button = button_at("SETTINGS_ICON", Rect2(296, 38, 44, 44), func(_b): open_settings())
 	settings_button.tooltip_text = tr("SETTINGS")
@@ -327,10 +355,10 @@ func build_ui() -> void:
 		panel_at(Rect2(24 + i * 146, 130, 140, 48), Color("293426"), Color("435239"))
 		var stat_key: String = ["QUEEN", "ANTS", "FOOD"][i]
 		label_at("stat_title_" + str(i), Vector2(36 + i * 146, 132), 12, muted).text = tr(stat_key)
-		label_at("stat_value_" + str(i), Vector2(36 + i * 146, 150), 18)
+		label_at("stat_value_" + str(i), Vector2(36 + i * 146, 150), 18).add_theme_font_override("font", NestUIArt.pixel_font())
 	label_at("stats", Vector2.ZERO, 20).hide()
 	label_at("conditions", Vector2(25, 175), 12, muted)
-	label_at("brood", Vector2(28, 604), 15)
+	label_at("brood", Vector2(28, 604), 15).add_theme_font_override("font", NestUIArt.pixel_font())
 	label_at("status", Vector2(28, 631), 12, muted)
 	var tabs := ["build", "colony", "expedition"]
 	for i in tabs.size():
@@ -1743,6 +1771,7 @@ func rebuild_assignment_roster() -> void:
 	if colony.agents.is_empty():
 		var empty := Label.new()
 		empty.text = tr("ASSIGNMENT_EMPTY")
+		empty.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.custom_minimum_size = Vector2(374, 60)
 		_assignment_roster.add_child(empty)

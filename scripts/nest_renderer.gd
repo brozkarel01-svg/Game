@@ -32,6 +32,15 @@ var previous_enemy_present: bool:
 var previous_enemy: Vector2:
 	get: return controller.previous_enemy
 var _environment: EnvironmentLayer
+# The palette filter redraws the map; text is drawn again above it, sharp.
+var _pixel_filter: ColorRect
+var _caption_layer: Control
+var _captions: Array = []
+var _health_bar_at := Vector2.INF
+var _hunter_coat := false
+# Removal and invalid placement. A palette red, so the filter cannot turn it into soil or rim tan.
+const WARNING_MARK := Color("b3472f")
+const PIXEL_SHADER := preload("res://scripts/pixel_map.gdshader")
 # Kept as an instance switch for native pixel-equivalence checks. Culling
 # changes which offscreen work is submitted, never the camera or geometry.
 var culling_enabled := true
@@ -75,6 +84,39 @@ func _ready() -> void:
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	add_child(_environment)
+	var material_ := ShaderMaterial.new()
+	material_.shader = PIXEL_SHADER
+	material_.set_shader_parameter("palette_lut", PixelMap.lut())
+	_pixel_filter = ColorRect.new()
+	_pixel_filter.material = material_
+	_caption_layer = Control.new()
+	_caption_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_caption_layer.draw.connect(_draw_captions)
+	for layer: Control in [_pixel_filter, _caption_layer]:
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(layer)
+		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+# Same arguments as draw_string, in map coordinates.
+func caption(at: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int, color: Color) -> void:
+	_captions.append([at, text, align, width, font_size, color])
+
+func _draw_captions() -> void:
+	_caption_layer.draw_set_transform(world_offset(), 0, Vector2.ONE * view_zoom())
+	for item in _captions:
+		_caption_layer.draw_string(font, item[0], item[1], item[2], item[3], item[4], item[5])
+	if _health_bar_at.is_finite():
+		_caption_layer.draw_rect(Rect2(_health_bar_at + Vector2(-19, -29), Vector2(38, 4)), Color("443b2b"))
+		_caption_layer.draw_rect(Rect2(_health_bar_at + Vector2(-18, -28), Vector2(36 * colony.enemy_health / colony.enemy_max_health(), 2)), Color("d0a573"))
+	# Hints stay attached to the viewport while the world moves underneath.
+	_caption_layer.draw_set_transform(Vector2.ZERO)
+	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16.0, 235.0)
+	_caption_layer.draw_style_box(_map_hint_style(), Rect2(6, 4, hint_width, 22))
+	_caption_layer.draw_string(font, Vector2(14, 19), tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, hint_width - 16, 11, Color("f0e6ce", 0.95))
+	_caption_layer.draw_line(Vector2(475, 8), Vector2(475, 391), Color("251e18", 0.35), 3)
+	var thumb := clampf(visible_fraction(), 0, 1) * 383.0
+	var thumb_top: float = 8 + clampf(scroll_fraction(), 0, 1) * (383.0 - thumb)
+	_caption_layer.draw_line(Vector2(475, thumb_top), Vector2(475, thumb_top + thumb), Color("d2c094", 0.7), 3)
 
 func world_offset() -> Vector2:
 	return Vector2(0, -MapLayout.WORLD_TOP - controller.map_scroll)
@@ -194,6 +236,8 @@ static func caste_scale(caste: String) -> float:
 func _draw() -> void:
 	if controller == null:
 		return
+	_captions.clear()
+	_health_bar_at = Vector2.INF
 	reset_world_transform()
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
@@ -263,16 +307,11 @@ func _draw() -> void:
 	draw_surface_sites()
 	draw_visitors()
 	draw_weather()
-	# Hints stay attached to the viewport while the world moves underneath.
-	draw_set_transform(Vector2.ZERO)
-	var hint_width := minf(font.get_string_size(tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 16.0, 235.0)
-	draw_style_box(_map_hint_style(), Rect2(6, 4, hint_width, 22))
-	draw_string(font, Vector2(14, 19), tr("MAP_DRAG"), HORIZONTAL_ALIGNMENT_LEFT, hint_width - 16, 11, Color("f0e6ce", 0.95))
-	draw_line(Vector2(475, 8), Vector2(475, 391), Color("251e18", 0.35), 3)
-	var thumb := clampf(visible_fraction(), 0, 1) * 383.0
-	var thumb_top: float = 8 + clampf(scroll_fraction(), 0, 1) * (383.0 - thumb)
-	draw_line(Vector2(475, thumb_top), Vector2(475, thumb_top + thumb), Color("d2c094", 0.7), 3)
-	reset_world_transform()
+	if _pixel_filter != null:
+		# Cells move with the camera, so panning does not shimmer.
+		_pixel_filter.material.set_shader_parameter("grid_phase", world_offset().posmod(1.0))
+		_pixel_filter.material.set_shader_parameter("map_size", size)
+		_caption_layer.queue_redraw()
 
 static var _hint_style: StyleBoxFlat
 static func _map_hint_style() -> StyleBoxFlat:
@@ -613,9 +652,9 @@ func draw_rooms() -> void:
 			for j in perimeter.size():
 				var next := (j + 1) % perimeter.size()
 				if not Geometry2D.is_point_in_polygon(perimeter[j].lerp(perimeter[next], 0.5), passage):
-					draw_line(perimeter[j], perimeter[next], Color("db9774") if removal_slot != slot else Color("f6c298"), 2, true)
-			draw_line(center - Vector2(7, 7), center + Vector2(7, 7), Color("cf8d6c"), 2, true)
-			draw_line(center + Vector2(-7, 7), center + Vector2(7, -7), Color("cf8d6c"), 2, true)
+					draw_line(perimeter[j], perimeter[next], WARNING_MARK if removal_slot != slot else Color("f6c298"), 2, true)
+			draw_line(center - Vector2(7, 7), center + Vector2(7, 7), WARNING_MARK, 2, true)
+			draw_line(center + Vector2(-7, 7), center + Vector2(7, -7), WARNING_MARK, 2, true)
 		if progress < 1:
 			var outline := NestArt.outline(room.kind, center)
 			for j in range(0, outline.size(), 2):
@@ -623,11 +662,11 @@ func draw_rooms() -> void:
 				if not Geometry2D.is_point_in_polygon(outline[j].lerp(outline[next], 0.5), passage):
 					draw_line(outline[j], outline[next], tint.lightened(0.12), 1.2, true)
 			if view_zoom() >= 0.7:
-				draw_string(font, center + Vector2(-47, 5), tr("PERCENT") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 94, 12, ink)
+				caption(center + Vector2(-47, 5), tr("PERCENT") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 94, 12, ink)
 			if colony.active_room() >= 0 and colony.rooms[colony.active_room()] == room and work_effects_visible():
 				draw_excavation(center, progress, room.kind)
 		if view_zoom() >= 0.7:
-			draw_string(font, center + Vector2(-66, 39), tr(room.kind), HORIZONTAL_ALIGNMENT_CENTER, 132, 11, tint.lightened(0.16))
+			caption(center + Vector2(-66, 39), tr(room.kind), HORIZONTAL_ALIGNMENT_CENTER, 132, 11, tint.lightened(0.16))
 
 func draw_room_plan_marks(route: PackedVector2Array, dug: float) -> void:
 	for mark in range(1, 6):
@@ -698,14 +737,14 @@ func draw_connections() -> void:
 		if progress < 1 or connection.get("removing", false):
 			var color := Color("d8b28c") if connection.get("removing", false) else Color("bdc69b")
 			draw_path_marks(path, progress, color)
-			var caption := NestArt.point_along(path, 0.5) + Vector2(-50, 17)
+			var spot := NestArt.point_along(path, 0.5) + Vector2(-50, 17)
 			if view_zoom() >= 0.7:
-				draw_string(font, caption, tr("PASSAGE_PROGRESS") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 100, 10, color)
+				caption(spot, tr("PASSAGE_PROGRESS") % int(progress * 100), HORIZONTAL_ALIGNMENT_CENTER, 100, 10, color)
 		if remove_mode:
 			var pair := Vector2i(int(connection.a), int(connection.b))
 			var middle := NestArt.point_along(path, 0.5)
 			draw_circle(middle, 8, Color("d19770", 0.55))
-			var color := Color("ffe0aa") if controller.removal_connection == pair else Color("dca477")
+			var color := Color("ffe0aa") if controller.removal_connection == pair else WARNING_MARK
 			draw_line(middle - Vector2(4, 4), middle + Vector2(4, 4), color, 1.5, true)
 			draw_line(middle + Vector2(-4, 4), middle + Vector2(4, -4), color, 1.5, true)
 	var job := colony.active_job()
@@ -733,7 +772,7 @@ func draw_build_choices() -> void:
 	if preview.is_empty():
 		return
 	var center: Vector2 = preview.center
-	var color := Color("e8dfb7") if preview.get("valid", false) else Color("d88e76")
+	var color := Color("e8dfb7") if preview.get("valid", false) else WARNING_MARK
 	var shape := NestArt.outline(str(preview.kind), center)
 	draw_colored_polygon(shape, Color(color, 0.10))
 	for j in range(0, shape.size(), 2):
@@ -872,7 +911,7 @@ func draw_founding_dust(face: Vector2) -> void:
 
 func draw_weather() -> void:
 	if colony.rain_warning():
-		draw_string(font, Vector2(25, 211), tr("RAIN_APPROACHING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 11, Color("3e5350"))
+		caption(Vector2(25, 211), tr("RAIN_APPROACHING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 11, Color("3e5350"))
 	if not colony.rain_active():
 		return
 	for i in 34:
@@ -908,7 +947,7 @@ func draw_visitors() -> void:
 		draw_spider_body(colony.carcass_position, 0.12, true, SPIDER_SCALE * (0.7 + remains * 0.3), false)
 	var kind := colony.encounter_kind()
 	if colony.encounter_warning():
-		draw_string(font, Vector2(25, 226), tr("SURFACE_WARNING_" + kind.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 270, 12, Color("683c2b"))
+		caption(Vector2(25, 226), tr("SURFACE_WARNING_" + kind.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 270, 12, Color("683c2b"))
 	if kind == "windfall" and colony.encounter_present():
 		draw_windfall()
 	if not colony.enemy_present():
@@ -940,14 +979,10 @@ func draw_visitors() -> void:
 	if kind == "beetle":
 		draw_beetle(position_, angle, damaged)
 	else:
-		draw_spider_body(position_, angle, false, HUNTER_SCALE if kind == "hunter" else SPIDER_SCALE, damaged)
-		if kind == "hunter":
-			draw_actor_transform(position_, angle, HUNTER_SCALE)
-			for x in [3, 8, 13]:
-				draw_rect(Rect2(x, -2, 2, 4), Color("b3472f"))
-			reset_world_transform()
-	draw_rect(Rect2(position_ + Vector2(-19, -29), Vector2(38, 4)), Color("443b2b"))
-	draw_rect(Rect2(position_ + Vector2(-18, -28), Vector2(36 * colony.enemy_health / colony.enemy_max_health(), 2)), Color("d0a573"))
+		_hunter_coat = kind == "hunter"
+		draw_spider_body(position_, angle, false, HUNTER_SCALE if _hunter_coat else SPIDER_SCALE, damaged)
+		_hunter_coat = false
+	_health_bar_at = position_
 
 func draw_beetle(position_: Vector2, angle: float, damaged: bool) -> void:
 	draw_actor_transform(position_, angle, 1.0)
@@ -991,41 +1026,39 @@ func draw_spider_body(position_: Vector2, angle: float, dead: bool, body_scale: 
 	var fold := clampf(compacted,0,1)
 	ellipse(Vector2(3,lerpf(4,1,fold)),Vector2(20,10).lerp(Vector2(18,7),fold),Color("3d3425",0.23))
 	var step := visual_time() * 8.0
+	# Hard-edged shapes: eight legs, a waist and two bodies survive the pixel grid.
+	# The hunter is rust orange with black bands, the spider dark with pale spots.
+	var hunter := _hunter_coat and not dead
+	var leg_color := Color("5a4632") if dead else Color("d28a43") if hunter else Color("453525")
 	for side in [-1, 1]:
 		for leg in 4:
 			var points := spider_leg_points(leg,side,dead,step,compacted)
-			var root := points[0]
-			var joint := points[1]
-			var foot := points[2]
-			draw_polyline(points, Color("342923") if not dead else Color("5a4632"), 3, true)
-			draw_line(root + Vector2(0, -0.5), joint + Vector2(0, -0.5), Color("98744c") if not dead else Color("8e7553"), 1, true)
-			draw_circle(joint, 1.7, Color("715236"))
-			if not dead:
-				draw_line(joint.lerp(foot, 0.4), joint.lerp(foot, 0.4) + Vector2(-2, side * 1.5), Color("473526"), 0.8, true)
-	var body := Color("a48660") if damaged else Color("665038") if dead else Color("573e2c")
-	ellipse(Vector2(6, 0), Vector2(12.5, 9.0), Color("302820"))
-	ellipse(Vector2(6, -1), Vector2(11.2, 8), body)
-	ellipse(Vector2(7, -3), Vector2(7.0, 4.5), body.lightened(0.17))
-	# Paired abdominal marks and tiny setae read at phone scale.
-	for j in 3:
-		var chevron := Vector2(3 + j * 3, -0.5)
-		draw_polyline(PackedVector2Array([chevron + Vector2(-1, -4), chevron + Vector2(1.5, 0), chevron + Vector2(-1, 4)]), Color("b49a71") if dead else Color("a08051"), 1.1, true)
-	for j in 6:
-		var a := TAU * j / 6.0
-		var start := Vector2(6, 0) + Vector2(cos(a) * 11, sin(a) * 7)
-		draw_line(start, start + Vector2(cos(a), sin(a)) * 2, Color("4a3828"), 0.8, true)
-	ellipse(Vector2(-7, -0.5), Vector2(7.6, 6.4), Color("352b24") if not damaged else Color("b9996b"))
-	ellipse(Vector2(-7.5, -2), Vector2(5.2, 3.5), Color("715236") if not dead else Color("796345"))
-	ellipse(Vector2(-13.5, 0), Vector2(4, 4.0), Color("2c2520"))
+			draw_polyline(points, Color("1c1108"), 3.2, false)
+			draw_line(points[0], points[1], leg_color, 1.8, false)
+			if hunter:
+				draw_line(points[1].lerp(points[2], 0.3), points[1].lerp(points[2], 0.65), leg_color, 1.8, false)
+			else:
+				draw_rect(Rect2(points[1] - Vector2(1.5, 1.5), Vector2(3, 3)), Color("8e7553") if dead else Color("715236"))
+	var body := Color("c4a071") if damaged else Color("665038") if dead else Color("d28a43") if hunter else Color("453525")
+	ellipse(Vector2(8.5, 0), Vector2(11.5, 9.2), Color("1c1108"))
+	ellipse(Vector2(8.5, 0), Vector2(9.8, 7.6), body)
+	if hunter:
+		for x in [4.5, 10.0, 15.0]:
+			draw_rect(Rect2(x - 1.25, -6, 2.5, 12), Color("1c1108"))
+	else:
+		ellipse(Vector2(8, -3), Vector2(6.0, 3.0), body.lightened(0.14))
+		for spot in [Vector2(4, -1.5), Vector2(9, -1.5), Vector2(14, -1)]:
+			draw_rect(Rect2(spot, Vector2(3, 3)), Color("c4a071"))
+	ellipse(Vector2(-7.5, 0), Vector2(6.8, 6.4), Color("1c1108"))
+	ellipse(Vector2(-7.5, 0), Vector2(5.2, 4.8), Color("c4a071") if damaged else Color("715236") if dead else Color("a8562f") if hunter else Color("573e2c"))
 	for side in [-1, 1]:
-		draw_polyline(PackedVector2Array([Vector2(-14, side * 2), Vector2(-19, side * 4), Vector2(-21, side * 1.8)]), Color("98794d") if dead else Color("5a422b"), 1.5, true)
+		draw_polyline(PackedVector2Array([Vector2(-13, side * 2), Vector2(-18, side * 4), Vector2(-20, side * 1.5)]), Color("1c1108"), 2.4, false)
 		if not dead:
-			draw_circle(Vector2(-15.5, side * 1.5), 1.15, Color("d1bd83"))
-			draw_circle(Vector2(-14, side * 3), 0.65, Color("a99b70"))
+			draw_rect(Rect2(-12.5, side * 2.5 - 1.25, 2.5, 2.5), Color("ffdf8c"))
 	if dead:
 		# Open chitin and pale tissue differ clearly from green seed cargo.
-		draw_colored_polygon(PackedVector2Array([Vector2(5, -2), Vector2(12, -3), Vector2(15, 1), Vector2(10, 5), Vector2(4, 3)]), Color("a7785d"))
-		draw_polyline(PackedVector2Array([Vector2(6, 0), Vector2(10, -0.5), Vector2(13, 2)]), Color("dfb38a"), 1.5, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(6, -2), Vector2(13, -3), Vector2(16, 1), Vector2(11, 5), Vector2(5, 3)]), Color("ba7f6a"))
+		draw_polyline(PackedVector2Array([Vector2(7, 0), Vector2(11, -0.5), Vector2(14, 2)]), Color("e5bd9c"), 1.5, false)
 	reset_world_transform()
 
 func draw_surface_sites() -> void:
@@ -1072,7 +1105,7 @@ func draw_surface_sites() -> void:
 			if pieces == 0:
 				text = tr("SURFACE_RECOVERS") % int(ceil(colony.surface_site_regrow_eta(int(site.id))/Colony.BASE_TEMPO/maxf(1,float(controller.speed))))
 			# Labels stay beside the source and never obscure its changing crown.
-			draw_string(font,center+Vector2(-65,label_y),text,HORIZONTAL_ALIGNMENT_CENTER,130,11,Color("304225"))
+			caption(center+Vector2(-65,label_y),text,HORIZONTAL_ALIGNMENT_CENTER,130,11,Color("304225"))
 			if priority == 2:
 				var texture := priority_marker()
 				if texture != null:

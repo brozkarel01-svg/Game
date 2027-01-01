@@ -13,7 +13,7 @@ GROWING,Keep the brood warm. A colony begins with patience.
 SUCCESS,The first workers have emerged. Your colony is alive.
 PAUSE,Pause
 RESUME,Resume
-SPEED,Speed: %s×
+SPEED,Speed: %sx
 SAVE,Save
 LOAD,Load
 SAVED,Colony saved.
