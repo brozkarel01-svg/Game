@@ -95,7 +95,7 @@ func _initialize() -> void:
 	check(site.remaining == 0 and site.regrow_clock == 65,"Empty source regenerated invisibly during the cooldown")
 	for i in 260:
 		f._tick_surface_sites()
-	check(site.remaining == 8 and site.regrow_clock == 0,"Source did not recover its bounded visible harvest")
+	check(site.remaining == Colony.SITE_REGROW_AMOUNT and site.regrow_clock == 0,"Source did not recover its bounded visible harvest")
 	var partial := fixture(1)
 	var paid_room := partial.plan_room_at("NURSERY_ROOM",Vector2(-140,620))
 	partial.room_at(paid_room).progress = 0.5

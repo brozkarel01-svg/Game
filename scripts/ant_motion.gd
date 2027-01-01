@@ -301,7 +301,7 @@ func _goal(colony: Colony, agent: Dictionary, time: float) -> Dictionary:
 			look_at = colony.spider_position()
 	elif agent.phase in ["outbound", "collect", "return", "deliver", "carcass_outbound", "carcass_collect"]:
 		var surface_branch := -2
-		if kind == "plant" and not agent.get("expedition",false):
+		if kind in ["plant", "care"] and not agent.get("expedition",false):
 			var endpoint := colony.surface_site_position(int(agent.get("forage_site",-1)))
 			if not endpoint.is_equal_approx(Colony.SURFACE_FOOD):
 				surface_branch = _protein_route(endpoint)

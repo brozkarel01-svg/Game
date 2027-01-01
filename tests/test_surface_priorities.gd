@@ -94,7 +94,7 @@ func verify_rest_preserves_real_deliveries() -> void:
 	c.surface_site_at(2).regrow_clock = Colony.SITE_REGROW_DELAY
 	for tick in 300:
 		c.tick_workers()
-	check(c.surface_site_at(2).remaining == 8.0 and c.surface_priority(2) == 0 and active_plant_trips(c) == 0,"A Rest source failed to regrow or was automatically reactivated")
+	check(c.surface_site_at(2).remaining == 10.0 and c.surface_priority(2) == 0 and active_plant_trips(c) == 0,"A Rest source failed to regrow or was automatically reactivated")
 
 func verify_safety_and_manual_contracts() -> void:
 	var off := fixture(4)

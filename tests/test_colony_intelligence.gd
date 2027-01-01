@@ -73,7 +73,7 @@ func supply_decisions() -> void:
 	scarce.food = 5
 	for i in 8:
 		scarce.tick_workers()
-	check(scarce.role_counts().foraging <= 1, "Workers rushed a source already reserved by another forager")
+	check(scarce.agents.filter(func(ant): return ant.cargo_kind == "plant" and ant.phase in ["outbound", "collect"]).size() <= 1, "Workers rushed a source already reserved by another forager")
 
 func continuity_and_nearby_work() -> void:
 	var c := fixture(6)

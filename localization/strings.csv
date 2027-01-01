@@ -32,8 +32,8 @@ NURSERY,Brood nursery
 NURSERY_ROOM,Nursery
 PANTRY_ROOM,Food store
 LIVING_ROOM,Living chamber
-NURSERY_ROOM_HELP,"Brood develops 20% faster before the overall growth cap, and rain changes nest humidity more slowly. One completed Nursery provides this colony-wide bonus."
-PANTRY_ROOM_HELP,Each completed Food store adds room for 80 food. Bigger reserves keep the colony fed while rain or a spider limits surface collection.
+NURSERY_ROOM_HELP,"While a carer works here, the queen lays 40% faster. Up to three staffed Nurseries add up, so keep food coming. The first also speeds brood development by 20% and softens rain."
+PANTRY_ROOM_HELP,Each completed Food store adds room for 80 food. Plant loads unloaded here keep better and give 25% more food than in the Queen room.
 LIVING_ROOM_HELP,"Housing for a growing colony. The first Living chamber raises capacity from 8 to 50 adults. Each additional chamber adds 25 places, up to 150."
 CHOOSE_ROOM,"Choose a chamber to build, or tap ants and brood for details."
 TAP_SITE,"Tap soil to preview, drag the chamber, then confirm."
@@ -106,9 +106,9 @@ COLONY_STRANDED,Food exhausted. Start a new colony from Settings.
 PROCESSING_ROOM,Processing chamber
 VENTILATION_ROOM,Ventilation chamber
 REFUSE_ROOM,Refuse chamber
-PROCESSING_ROOM_HELP,"Unlocks teams that bring defeated spiders home. Workers turn raw protein and mined nutrients into food, producing waste. Needs workers and free food storage."
+PROCESSING_ROOM_HELP,"Unlocks teams that bring defeated spiders home. Workers turn raw protein and mined nutrients into food, producing waste. Each chamber has two work places and needs free food storage."
 VENTILATION_ROOM_HELP,Improves rain humidity control and raises work and travel speed by 8%. One completed chamber provides the colony-wide effect; no assigned worker is needed.
-REFUSE_ROOM_HELP,"Workers remove waste here. Waste can slow brood development by up to 45%, so build this when waste starts accumulating and keep Handling enabled."
+REFUSE_ROOM_HELP,"Workers remove waste here. Waste can slow brood development by up to 45%, so build this when waste starts accumulating and keep Handling enabled. Each chamber adds one cleaner."
 SITE_ACCESS,Site occupied or no clear access from the selected chamber.
 CHILD_ROOM_BLOCKS,Remove the chambers below this one first to keep their access open.
 INSPECT_TOOL,"Inspect · tap ants, brood or rooms"
@@ -184,6 +184,7 @@ ROLE_GUARDING,Guarding
 ASSIGNED_COUNT,%d assigned
 PRIORITY_SUMMARY,Resting: %d · Expedition: %d
 WORKER_PRIORITY,Task priority: %s
+TASK_PLANT_CARE,Tending a harvested plant
 TASK_NURSING,"Tending eggs, larvae and pupae"
 TASK_GUARDING,Patrolling the nest entrance
 TASK_TENDING_STOCK,Sorting stored food
@@ -274,6 +275,8 @@ TASK_ROOM_SERVICE,Maintaining the assigned chamber
 TASK_MINING_OUTBOUND,Walking to an underground deposit
 TASK_MINING_COLLECT,Gathering underground material
 TASK_MINING_RETURN,Carrying underground material home
+CARGO_CARE,plant food
+LAYING_SPEED,Queen laying bonus: +%.0f%% · Staffed Nurseries: %d
 CARGO_CLAY,clay
 RESOURCE_STOCK,Clay %.0f · Nutrients %.0f
 RESOURCE_CLAY,Clay deposit
@@ -325,7 +328,7 @@ SURFACE_FRUIT,Fallen fruit
 SURFACE_RECOVERS,Recovers in %ds
 SURFACE_DETAILS,Available: %.1f / %.1f plant food
 SURFACE_WAIT,This site is empty. Next growth: %s
-SURFACE_HARVEST_HELP,"Workers reserve a source and walk to it. Each pickup removes that amount here; food reaches the colony only after delivery. Choose Rest, Normal or Priority for future trips. Empty sources recover slowly."
+SURFACE_HARVEST_HELP,"Workers reserve a source and walk to it. Each pickup removes that amount here; food reaches the colony only after delivery. Choose Rest, Normal or Priority for future trips. Empty sources recover slowly; free ants help them along."
 GUIDE_CONTROLS_TITLE,Explore and build
 GUIDE_CONTROLS,"Drag the map in any direction. Pinch or use − / + to zoom; Overview shows the woodland. Choose a chamber in Build to browse room cards with purpose and cost. Swipe anywhere in a list, or drag its scrollbar. Tap a card, then tap soil to draft it; drag the draft to adjust and Confirm build or Cancel. No fungus is spent until confirmation. Tap a finished chamber or Queen room first to choose its tunnel origin. Connect rooms also accepts Queen room. Pause to plan; Speed offers 1×, 2×, 4×, 8× and 16×. What next? explains the current goal and waiting conditions, with an action to inspect or resolve them."
 GUIDE_RESOURCES_TITLE,Read your supplies
@@ -333,7 +336,7 @@ GUIDE_RESOURCES,"Tap Queen, Ants, Food or Fungus in the header for explanations.
 GUIDE_FUNGUS_TITLE,Grow your building currency
 GUIDE_FUNGUS,"New colonies start with 12 fungus. Existing wallets are preserved when loading. Chamber costs appear in Build. A Fungus farm costs 0 fungus, so you can recover even with an empty wallet. Handling assigns a gardener, or choose one manually. Each harvest consumes 2 plant food and yields 1 fungus after about 32 seconds at 1×. Automatic gardeners protect low food reserves and aim for 24 fungus; manual gardeners can continue."
 GUIDE_SURFACE_TITLE,Living surface sources
-GUIDE_SURFACE,"Seeds, leaves, berries and fallen fruit grow at six different locations. Tap a source to choose Rest, Normal or Priority. Rest skips new trips while the plant recovers; ants already travelling finish their deliveries. Priority sends new collectors here before Normal sources when stock is available. Foraging controls automatic collection; an ant manually assigned to a Food store may still collect when it is Off. Both follow source priorities, need free storage and shelter from predators. Watch edible pieces disappear as they are collected. Empty sources recover up to 8 units after about 5 minutes at 1×; speeding the game shortens that wait."
+GUIDE_SURFACE,"Seeds, leaves, berries and fallen fruit grow at six different locations. Tap a source to choose Rest, Normal or Priority. Rest skips new trips while the plant recovers; ants already travelling finish their deliveries. Priority sends new collectors here before Normal sources when stock is available. Foraging controls automatic collection; an ant manually assigned to a Food store may still collect when it is Off. Both follow source priorities, need free storage and shelter from predators. Watch edible pieces disappear as they are collected. Empty sources recover up to 12 units after about 5 minutes at 1×. Ants without other work tend empty plants and shorten that wait, unless you choose Rest or switch Foraging Off."
 GUIDE_ROOMS_TITLE,What each chamber does
 GUIDE_ROOMS,"Read each chamber’s purpose and cost when choosing what to build. A chamber starts working when excavation finishes. Drafts can be moved freely and cost nothing until confirmed. Tap a finished room to inspect its benefits and workers. The first Living chamber supports 50 adults, and four more raise housing to 150. Remove uses two taps; occupied mining routes and rooms that support children must be freed first."
 GUIDE_CASTES_TITLE,Ants and brood
@@ -505,7 +508,7 @@ UI_TEXT_LARGE,Large
 UI_PREFS_SAVE_FAILED,Text size changed but could not be saved.
 UI_BUILD_HINT,Choose a chamber for details.
 ROOM_PLACEMENT_TITLE,Where to place it
-NURSERY_ROOM_PLACEMENT,Use short connected tunnels from your busy rooms so carers arrive sooner. Extra depth does not increase the growth bonus; another Nursery spreads the brood but does not stack the 20% bonus.
+NURSERY_ROOM_PLACEMENT,Use short connected tunnels from your busy rooms so carers arrive sooner. Extra depth does not increase the growth bonus; up to three Nurseries with carers speed up laying; the 20% growth bonus does not stack.
 PANTRY_ROOM_PLACEMENT,Use a short tunnel route to the entrance: foragers must walk home with every load. A store beside a distant branch also gives nearby workers a closer supply destination.
 LIVING_ROOM_PLACEMENT,Use accessible soil near the colony to keep excavation and travel short. Housing works anywhere once complete; depth does not add capacity. Idle ants use its resting pockets.
 PROCESSING_ROOM_PLACEMENT,Place your first chamber on a short route from the entrance for faster spider hauling. A short link to Refuse also helps workers switch jobs. Hauling uses the first completed Processing chamber.

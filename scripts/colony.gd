@@ -26,6 +26,9 @@ var chamber_ready := false
 var founding_progress := 0.0
 var founding_elapsed := 0.0
 var lay_clock := 0.0
+const LAY_INTERVAL := 9.0
+const NURSERY_LAY_BONUS := 0.4
+const MAX_LAYING_NURSERIES := 3
 var gather_priority := true
 const WORK_ROLES := ["digging", "foraging", "nursing", "processing", "guarding"]
 var work_priorities: Dictionary = {"digging": 1, "foraging": 1, "nursing": 1, "processing": 1, "guarding": 0}
@@ -35,6 +38,8 @@ const DEPARTURE_INTERVAL := 0.5
 var _assignment_counts: Dictionary = {}
 var _supply_cache: Dictionary = {}
 var _phase_tally: Dictionary = {}
+var _limit_cache: Dictionary = {}
+var _no_plant_care := false
 var accumulator := 0.0
 const ROOM_TYPES := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "PROCESSING_ROOM", "VENTILATION_ROOM", "REFUSE_ROOM", "REARING_ROOM", "GUARD_ROOM", "MINE_ROOM", "FUNGUS_FARM"]
 const MAX_ROOMS := 64
@@ -110,6 +115,11 @@ const DEFAULT_SURFACE_SITES := [
 	{"id":4,"kind":"leaf","x":-700.0,"y":249.0,"remaining":6.0,"capacity":6.0,"regrow_clock":0.0,"priority":1},
 	{"id":5,"kind":"fruit","x":1070.0,"y":249.0,"remaining":4.0,"capacity":4.0,"regrow_clock":0.0,"priority":1}]
 const SITE_REGROW_DELAY := 75.0
+const PLANT_CARE_TIME := 3.0
+const PLANT_CARE_BONUS := 8.0
+const PLANT_CARERS_PER_SITE := 6
+const SITE_REGROW_AMOUNT := 12.0
+const FOOD_STORE_KEEP := 1.25
 var surface_sites: Array = DEFAULT_SURFACE_SITES.duplicate(true)
 var surface_food: float:
 	get:
@@ -210,6 +220,18 @@ func development_factor() -> float:
 	var sanitation := clampf(1.0 - waste * 0.015, 0.55, 1.0)
 	var nursery := 1.2 if completed("NURSERY_ROOM") > 0 else 1.0
 	return clampf(nourishment * climate * nursery * sanitation * (1.0 + brood_care_bonus()), 0.15, 1.38)
+
+func staffed_nurseries() -> int:
+	var staffed: Dictionary = {}
+	for agent in agents:
+		if agent.phase == "nursing" and int(agent.slot) >= 0 and float(agent.get("task_delay", 0)) <= 0 and room_at(int(agent.slot)).get("kind", "") == "NURSERY_ROOM":
+			staffed[int(agent.slot)] = true
+	return staffed.size()
+
+func laying_speed() -> float:
+	# Carers who take eggs away free the queen to lay. Without any Nursery she
+	# keeps her original rhythm, so no existing colony becomes slower.
+	return 1.0 + NURSERY_LAY_BONUS * mini(MAX_LAYING_NURSERIES, staffed_nurseries())
 
 func condition_speed() -> float:
 	var weather := 0.72 if rain_active() else 1.0
@@ -1179,13 +1201,53 @@ func _choose_surface_site(agent: Dictionary) -> int:
 			chosen = int(site.id)
 	return chosen
 
+func _choose_plant_care() -> int:
+	# Resting ants can help a harvested plant recover. Every trip must arrive
+	# while it still matters; Rest and Priority keep their usual meaning.
+	var chosen := -1
+	var best := INF
+	for site in surface_sites:
+		var priority := int(site.get("priority", 1))
+		if priority <= 0 or float(site.remaining) > 0:
+			continue
+		var carers := 0
+		for other in agents:
+			if other.get("cargo_kind", "plant") == "care" and other.phase in ["outbound", "collect"] and int(other.get("forage_site", -1)) == int(site.id):
+				carers += 1
+		var distance := NestArt.surface_tunnel()[-1].distance_to(surface_site_position(int(site.id)))
+		if carers >= PLANT_CARERS_PER_SITE or float(site.regrow_clock) - carers * PLANT_CARE_BONUS <= distance / WALK_SPEED + 12.0:
+			continue
+		var score := distance - priority * 5000.0
+		if score < best:
+			best = score
+			chosen = int(site.id)
+	return chosen
+
+func _start_plant_care(agent: Dictionary) -> void:
+	if _no_plant_care or sheltering() or departure_clock > 0 or work_priority("foraging") <= 0:
+		return
+	var site := _choose_plant_care()
+	if site < 0:
+		# Later ants in this pass would only repeat the same empty search.
+		_no_plant_care = _topology_frozen
+		return
+	agent.phase = "outbound"
+	agent.cargo_kind = "care"
+	agent.slot = _nearest_room_slot("PANTRY_ROOM", int(agent.slot))
+	agent.forage_site = site
+	agent.travel = 0.0
+	departure_clock = DEPARTURE_INTERVAL
+	if not _assignment_counts.is_empty():
+		_assignment_counts.foraging += 1
+		_assignment_counts.idle = maxi(0, int(_assignment_counts.idle) - 1)
+
 func _tick_surface_sites() -> void:
 	for site in surface_sites:
 		if float(site.remaining) > 0:
 			continue
 		site.regrow_clock = maxf(0, float(site.regrow_clock) - STEP)
 		if site.regrow_clock <= 0:
-			site.remaining = minf(8.0,float(site.capacity))
+			site.remaining = minf(SITE_REGROW_AMOUNT,float(site.capacity))
 			site.regrow_clock = 0.0
 
 func worker_route(agent: Dictionary) -> PackedVector2Array:
@@ -1407,7 +1469,7 @@ func _room_travel_distance(origin: int, destination: int) -> float:
 		shared += from_path[index - 1].distance_to(from_path[index])
 	return maxf(0.0, _path_length(from_path) + _path_length(to_path) - shared * 2)
 
-func _nearest_room_slot(kind: String, origin: int) -> int:
+func _nearest_room_slot(kind: String, origin: int, phase: String = "", places: int = 0) -> int:
 	var choice := -1
 	var best := INF
 	for room in rooms:
@@ -1415,6 +1477,12 @@ func _nearest_room_slot(kind: String, origin: int) -> int:
 		if room.kind != kind or not room_is_open(slot):
 			continue
 		var distance := _room_travel_distance(origin, slot)
+		if places > 0:
+			# Full chambers stay eligible as a last resort for saved older crews.
+			var present := 0
+			for other in agents:
+				present += int(other.phase == phase and int(other.slot) == slot)
+			distance += 100000.0 if present >= places else 0.0
 		if distance < best:
 			best = distance
 			choice = slot
@@ -1493,12 +1561,27 @@ func _start_station(agent: Dictionary, phase: String, slot: int, duration: float
 	agent.phase = phase
 	agent.timer = duration
 
+func _pass_limit(role: String) -> int:
+	# Chambers, adults and priorities cannot change while the pass is running.
+	if not _topology_frozen:
+		return _role_limit(role)
+	if not _limit_cache.has(role):
+		_limit_cache[role] = _role_limit(role)
+	return _limit_cache[role]
+
 func _role_limit(role: String) -> int:
 	match role:
 		"digging": return 2
 		"nursing":
-			return (2 if work_priority(role) == 2 and workers >= 6 else 1) if workers >= 4 else 0
-		"processing": return 4
+			# Every brood room needs its own carer once enough adults are free.
+			var brood_rooms := completed("NURSERY_ROOM") + completed("REARING_ROOM")
+			var carers := maxi(1, mini(brood_rooms, workers / 4))
+			return carers + (1 if work_priority(role) == 2 and workers >= 6 else 0) if workers >= 4 else 0
+		"processing":
+			var extra := 0
+			for kind in ["PROCESSING_ROOM", "REFUSE_ROOM", "FUNGUS_FARM", "MINE_ROOM"]:
+				extra += maxi(0, completed(kind) - 1) * (2 if kind == "PROCESSING_ROOM" else 1)
+			return 4 + extra
 		"guarding":
 			var base := 2 if work_priority(role) == 2 and workers >= 6 else (1 if workers >= 3 else 0)
 			return mini(3, base + (1 if base > 0 and completed("GUARD_ROOM") > 0 else 0))
@@ -1598,6 +1681,13 @@ func _tick_farming(agent: Dictionary) -> void:
 		agent.farming_input = 0.0
 		agent.phase = "idle"
 
+func _cleaning_open() -> bool:
+	# Each cleaner removes one unit, and each Refuse chamber seats one cleaner.
+	return waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < mini(int(waste), completed("REFUSE_ROOM"))
+
+func _processing_open() -> bool:
+	return raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2 * completed("PROCESSING_ROOM")
+
 func _role_available(role: String) -> bool:
 	match role:
 		"digging": return not active_job().is_empty() and diggers() < 2
@@ -1605,7 +1695,7 @@ func _role_available(role: String) -> bool:
 		"guarding": return chamber_ready
 		"foraging": return not sheltering() and departure_clock <= 0 and (_plant_food_needed() or _protein_needed())
 		"processing":
-			return farming_slot() >= 0 or (waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1) or (raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2) or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0) or _mine_available()
+			return farming_slot() >= 0 or _cleaning_open() or _processing_open() or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0) or _mine_available()
 	return false
 
 func _assign_role(agent: Dictionary, role: String) -> void:
@@ -1614,10 +1704,10 @@ func _assign_role(agent: Dictionary, role: String) -> void:
 		"nursing": _start_station(agent, "nursing", _nursing_slot(agent), 6.0)
 		"guarding": _start_station(agent, "guarding", -1, 8.0)
 		"processing":
-			if waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1 and not (food_warning() and raw_protein > 0.001 and processing_slot() >= 0 and _task_count(["processing"]) < 2):
-				_start_station(agent, "cleaning", _nearest_room_slot("REFUSE_ROOM", int(agent.slot)), 4.0)
-			elif raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2:
-				_start_station(agent, "processing", _nearest_room_slot("PROCESSING_ROOM", int(agent.slot)), 6.0)
+			if _cleaning_open() and not (food_warning() and _processing_open()):
+				_start_station(agent, "cleaning", _nearest_room_slot("REFUSE_ROOM", int(agent.slot), "cleaning", 1), 4.0)
+			elif _processing_open():
+				_start_station(agent, "processing", _nearest_room_slot("PROCESSING_ROOM", int(agent.slot), "processing", 2), 6.0)
 				agent.processing_amount = minf(2.0, raw_protein)
 				raw_protein -= agent.processing_amount
 			elif farming_slot() >= 0:
@@ -1680,7 +1770,7 @@ func _assign_idle(agent: Dictionary) -> void:
 	var score := -1
 	for role in ["digging", "processing", "nursing", "guarding", "foraging"]:
 		var priority := work_priority(role)
-		if priority <= 0 or int(counts[role]) >= _role_limit(role) or not _role_available(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
+		if priority <= 0 or int(counts[role]) >= _pass_limit(role) or not _role_available(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
 			continue
 		var candidate := priority * 100
 		if (role == "nursing" and agent.get("caste", "worker") == "nurse") or (role == "guarding" and agent.get("caste", "worker") == "soldier") or (role == "digging" and agent.get("caste", "worker") in ["digger","miner"]) or (role == "foraging" and agent.get("caste", "worker") == "carrier"):
@@ -1699,6 +1789,8 @@ func _assign_idle(agent: Dictionary) -> void:
 		best = "foraging"
 	if best != "":
 		_assign_role(agent, best)
+	else:
+		_start_plant_care(agent)
 
 func _specialist_handoff_pending(agent: Dictionary, counts: Dictionary) -> bool:
 	var role := "nursing" if agent.get("caste", "worker") == "nurse" else ("guarding" if agent.get("caste", "worker") == "soldier" else "")
@@ -2010,7 +2102,7 @@ func tick_workers() -> void:
 				agent.travel = roundf(minf(1.0, agent.travel + WALK_SPEED * condition_speed() * STEP / worker_route_length(agent)) * 1000000.0) / 1000000.0
 				if agent.travel >= 1:
 					agent.phase = "combat" if agent.get("expedition", false) else ("carcass_collect" if agent.cargo_kind == "protein" else "collect")
-					agent.timer = 1.5
+					agent.timer = PLANT_CARE_TIME if agent.cargo_kind == "care" else 1.5
 			"collect", "carcass_collect":
 				agent.timer = maxf(0.0, agent.timer - STEP)
 				if agent.timer <= 0:
@@ -2019,6 +2111,11 @@ func tick_workers() -> void:
 						var same_site := Vector2(agent.carcass_x, agent.carcass_y).distance_to(carcass_position) < 0.01
 						agent.cargo = minf(cargo_capacity(agent), carcass_remaining) if same_site else 0.0
 						carcass_remaining -= agent.cargo
+					elif agent.cargo_kind == "care":
+						var plant := surface_site_at(int(agent.forage_site))
+						if not plant.is_empty() and float(plant.remaining) <= 0:
+							plant.regrow_clock = maxf(0.0, float(plant.regrow_clock) - PLANT_CARE_BONUS)
+						_no_plant_care = false
 					else:
 						var site := surface_site_at(maxi(0,int(agent.get("forage_site",0))))
 						agent.cargo = minf(cargo_capacity(agent),float(site.get("remaining",0)))
@@ -2026,6 +2123,7 @@ func tick_workers() -> void:
 							site.remaining -= agent.cargo
 							if site.remaining <= 0:
 								site.regrow_clock = SITE_REGROW_DELAY
+								_no_plant_care = false
 					agent.phase = "return"
 			"return":
 				agent.travel = roundf(maxf(0.0, agent.travel - WALK_SPEED * condition_speed() * STEP / worker_route_length(agent)) * 1000000.0) / 1000000.0
@@ -2039,12 +2137,15 @@ func tick_workers() -> void:
 						raw_protein += agent.cargo
 						agent.cargo = 0.0
 					else:
-						var amount := minf(agent.cargo, maxf(0.0, food_capacity() - food))
-						food += amount
-						delivered += amount
+						var keep := FOOD_STORE_KEEP if room_at(int(agent.slot)).get("kind", "") == "PANTRY_ROOM" else 1.0
+						var amount := minf(agent.cargo, maxf(0.0, food_capacity() - food) / keep)
+						food += amount * keep
+						delivered += amount * keep
 						agent.cargo -= amount
 					if agent.cargo <= 0:
 						agent.phase = "idle"
+						if agent.cargo_kind == "care":
+							agent.cargo_kind = "plant"
 			"farming":
 				_tick_farming(agent)
 			"processing":
@@ -2080,6 +2181,8 @@ func tick_workers() -> void:
 					agent.phase = "idle"
 
 	_topology_frozen = false
+	_no_plant_care = false
+	_limit_cache.clear()
 	_phase_tally.clear()
 	_assignment_counts.clear()
 	_supply_cache.clear()
@@ -2441,11 +2544,11 @@ func tick() -> void:
 		refresh_topology()
 	# Founding queen uses finite reserves; workers later supply the colony.
 	_consume_food(STEP * food_upkeep())
-	lay_clock += STEP
+	lay_clock += STEP * laying_speed()
 	if not can_raise_caste(selected_brood_caste):
 		selected_brood_caste = "worker"
 	var egg_cost := brood_caste_cost(selected_brood_caste)
-	if lay_clock >= 9.0 and brood.size() + workers < population_capacity() and food >= egg_cost:
+	if lay_clock >= LAY_INTERVAL and brood.size() + workers < population_capacity() and food >= egg_cost:
 		lay_clock = 0.0
 		_consume_food(egg_cost)
 		brood.append({"id": next_brood_id, "caste": selected_brood_caste, "stage": 0, "age": 0.0})
@@ -2504,7 +2607,7 @@ func _cut_snapshot(items: Array) -> Array:
 func snapshot(observe_quests: bool = true) -> Dictionary:
 	if observe_quests:
 		_observe_quests()
-	return {"version": 18, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
+	return {"version": 19, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
 		"selected_brood_caste": selected_brood_caste,
 		"assignment_manual": assignment_manual, "resource_patches": resource_patches.duplicate(true), "clay_stock": clay_stock, "lining_spent": lining_spent,
 		"brood": _caste_snapshot(brood), "chamber_ready": chamber_ready,
@@ -2722,7 +2825,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	if not data is Dictionary:
 		return false
 	var version = data.get("version")
-	if not version is float or not is_finite(version) or version != floor(version) or version < 1 or version > 18:
+	if not version is float or not is_finite(version) or version != floor(version) or version < 1 or version > 19:
 		return false
 	if not data.get("brood") is Array:
 		return false
@@ -3055,7 +3158,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if (data.version < 12 and agent.slot >= 9) or (data.version < 13 and (agent.slot >= MapLayout.SLOT_COUNT or agent.cargo > 2)):
 			return false
-		if agent.cargo_kind not in ["plant", "protein", "clay"] or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
+		if agent.cargo_kind not in ["plant", "protein", "clay", "care"] or (agent.cargo_kind == "care" and (data.version < 19 or agent.cargo > 0 or agent.forage_site < 0)) or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
 			return false
 		var queen_work: bool = agent.work_job >= QUEEN_CONNECTION_JOB_BASE
 		if agent.work_job < -1 or agent.work_job >= (QUEEN_CONNECTION_JOB_BASE + MAX_ROOM_ID if queen_work else CONNECTION_JOB_BASE + MAX_ROOM_ID * MAX_ROOM_ID) or agent.work_job != floor(agent.work_job) or agent.work_delay < 0 or agent.work_delay > 1000 or agent.task_delay < 0 or agent.task_delay > 1000:

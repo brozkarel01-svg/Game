@@ -953,6 +953,10 @@ func eta_text(seconds: float) -> String:
 	var estimate := tr("ETA_SECONDS") % real_seconds if real_seconds < 60 else tr("ETA_MINUTES") % [real_seconds / 60, real_seconds % 60]
 	return tr("ETA_FROZEN") % estimate if paused else estimate
 
+func task_text(agent: Dictionary) -> String:
+	var caring: bool = agent.get("cargo_kind", "plant") == "care" and agent.phase in ["outbound", "collect", "return"]
+	return tr("TASK_PLANT_CARE" if caring else "TASK_" + str(agent.phase).to_upper())
+
 func refresh_inspector() -> void:
 	var title := ""
 	var body := ""
@@ -975,7 +979,7 @@ func refresh_inspector() -> void:
 				var caste_name := tr("CASTE_" + str(agent.get("caste", "worker")).to_upper())
 				title = tr("ANT_NUMBER") % [caste_name, inspector_id]
 				body = tr("ANT_CASTE") % caste_name
-				body += "\n" + tr("WORKER_TASK") % tr("TASK_" + str(agent.phase).to_upper())
+				body += "\n" + tr("WORKER_TASK") % task_text(agent)
 				var role: String = colony.work_role(agent)
 				if role in Colony.WORK_ROLES:
 					body += "\n" + tr("WORKER_PRIORITY") % tr("PRIORITY_" + str(colony.work_priority(role)))
@@ -990,7 +994,7 @@ func refresh_inspector() -> void:
 					body += "\n\n" + tr("WORKER_PATROL")
 		"queen":
 			title = tr("QUEEN")
-			body = tr("QUEEN_DETAILS") % [colony.workers, colony.brood.size(), eta_text(maxf(0, 9 - colony.lay_clock))]
+			body = tr("QUEEN_DETAILS") % [colony.workers, colony.brood.size(), eta_text(maxf(0, Colony.LAY_INTERVAL - colony.lay_clock) / colony.laying_speed())]
 			body += "\n" + tr("QUEEN_BROOD_CHOICE") % [tr("CASTE_" + colony.selected_brood_caste.to_upper()), colony.brood_caste_cost(colony.selected_brood_caste)]
 			if colony.food < colony.brood_caste_cost(colony.selected_brood_caste) or colony.workers + colony.brood.size() >= colony.population_capacity():
 				body += "\n\n" + tr("QUEEN_WAIT")
@@ -1033,6 +1037,8 @@ func refresh_inspector() -> void:
 				if Colony.is_brood_room(room.kind):
 					body += "\n" + tr("ROOM_BROOD") % [room_brood_count(int(room.slot), 0), room_brood_count(int(room.slot), 1), room_brood_count(int(room.slot), 2)]
 					body += "\n" + tr("BROOD_CARE") % [colony.active_nurses(), colony.brood_care_bonus() * 100]
+				if room.kind == "NURSERY_ROOM":
+					body += "\n" + tr("LAYING_SPEED") % [(colony.laying_speed() - 1.0) * 100, colony.staffed_nurseries()]
 				if room.kind == "VENTILATION_ROOM":
 					body += "\n" + tr("ROOM_CLIMATE") % [colony.humidity * 100, colony.development_factor() * 100]
 				if room.kind == "PROCESSING_ROOM":
@@ -1769,7 +1775,7 @@ func refresh_assignments() -> void:
 			reserved += 1
 		var caste_name := tr("CASTE_" + str(agent.get("caste", "worker")).to_upper())
 		var reservation := tr("ANT_RESERVED") % tr(colony.assignment_room_kind(agent)) if int(agent.get("assigned_room", -1)) >= 0 else tr("ANT_UNRESERVED")
-		checkbox.text = tr("ANT_NUMBER") % [caste_name, int(agent.id)] + "\n" + reservation + "\n" + tr("TASK_" + str(agent.phase).to_upper())
+		checkbox.text = tr("ANT_NUMBER") % [caste_name, int(agent.id)] + "\n" + reservation + "\n" + task_text(agent)
 	_assignment_mode_control.text = tr("WORK_MODE") % tr("MODE_MANUAL" if colony.assignment_manual else "MODE_AUTO")
 	assignment_mode_button.text = _assignment_mode_control.text
 	var room := colony.room_at(_assignment_room)
@@ -2202,7 +2208,7 @@ func refresh_follow_controls() -> void:
 		return
 	for agent in colony.agents:
 		if int(agent.id) == id:
-			follow_label.text = tr("FOLLOW_STATUS") % [tr("CASTE_" + str(agent.caste).to_upper()), id, tr("TASK_" + str(agent.phase).to_upper())]
+			follow_label.text = tr("FOLLOW_STATUS") % [tr("CASTE_" + str(agent.caste).to_upper()), id, task_text(agent)]
 			return
 
 func open_guidance_action() -> void:
