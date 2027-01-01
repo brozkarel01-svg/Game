@@ -25,7 +25,7 @@ Klepnutí na dokončenou místnost při zvoleném stavebním nástroji určí po
 | Ventilation chamber | Regulace vlhkosti pro lepší podmínky vývoje |
 | Refuse chamber | Práce dělnice odstraňuje odpad vznikající při zpracování kořisti |
 | Rearing hall | Odemyká budoucí plod Nurse, Soldier, Digger, Carrier a Miner; hostí plod a pracoviště pečovatelek |
-| Guard chamber | V Auto při zapnutém Guarding přidává jednu patrolní pozici, nejvýše tři celkem; zvyšuje bojové poškození výprav o 10 % |
+| Guard chamber | V Auto při zapnutém Guarding přidává jednu patrolní pozici, nejvýše tři celkem; zvyšuje bojové poškození výprav o 25 % |
 | Mining chamber | Vysílá mravence ke zpřístupněným konečným ložiskům jílu a živin; materiál musí skutečně dopravit domů |
 | Fungus farm | Přítomný zahradník mění dvě jednotky rostlinné potravy na jednu houbu; jedna pracovní pozice na farmu |
 

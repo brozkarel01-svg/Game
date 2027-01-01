@@ -50,6 +50,7 @@ Rozsah, pravidla a omezení: [docs/FIRST_PLAYABLE.md](docs/FIRST_PLAYABLE.md).
 - Dopravený jíl se spotřebovává na zpevnění a přidává až 20 % rychlosti kopání; surové živiny ze země vyžadují zpracovnu.
 - Po dokončení Processing chamber tým nejméně dvou mravenců dojde k poraženému pavoukovi a odtáhne celé tělo do komory. Teprve po příchodu se připíše 18 syrových bílkovin ke zpracování; další těla čekají na povrchu.
 - Přežití, varování před deštěm a pavoukem, skupinové výpravy a ústup; první milník 50 a další rozvoj až do 150 dospělců napříč kastami.
+- Rozmanité návštěvy na povrchu: pavouk, velký lovec, brouk vyjídající rostliny a spadané plody. Karta Expedition ukazuje sílu skupiny potřebnou k boji beze ztrát.
 - Connect rooms propojí také Queen room s dokončenou komorou; nová chodba prochází skutečným výkopem a po dokončení může zkrátit přepravu.
 - Třináct průvodních questů od založení po 150 mravenců s tlačítkem pro další potřebnou akci a rozbalitelnou cestou. Celkem 26 hub za výslovné jednorázové vyzvednutí; volitelná Forest bounty přidává 3 houby za první společnou dopravu pavouka. průběh i dřívější dosažené milníky se ukládají.
 - Populační kapacita roste 8 → 50 → 75 → 100 → 125 → 150: první Living chamber přidá prostor do 50, další vždy 25. Horní ukazatel zobrazuje skutečnou obsazenost a kapacitu.

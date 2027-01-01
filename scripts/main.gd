@@ -549,7 +549,9 @@ func _process(delta: float) -> void:
 	fungus_button.text = tr("CURRENCY_BALANCE") % colony.fungus
 	refresh_quest_button()
 	var job := colony.active_job()
-	if colony.danger_active():
+	if colony.visit_is_harmless():
+		labels.status.text = tr("EXPEDITION_HARMLESS")
+	elif colony.danger_active():
 		labels.status.text = tr("SPIDER_FIGHTING" if colony.expedition_status() == "fighting" else "HUNTER_ACTIVE" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTERING" if colony.behavior_status() == "sheltering" else "SPIDER_ACTIVE")
 	elif colony.danger_warning():
 		labels.status.text = tr("HUNTER_WARNING" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTER_WARNING" if colony.behavior_status() == "sheltering" else "SPIDER_WARNING")
@@ -591,7 +593,7 @@ func _process(delta: float) -> void:
 		labels.conditions.text += tr("LOSSES_SHORT") % colony.lost_workers
 	# The forecast is already useful during the warning, before a team leaves.
 	var predator: bool = colony.danger_warning() or colony.danger_active()
-	var expedition_details := tr("EXPEDITION_INFO") % [colony.expedition_strength(), colony.safe_strength(), colony.enemy_health, colony.enemy_max_health()] if predator else tr("EXPEDITION_BEETLE") % [colony.enemy_health, colony.enemy_max_health()] if colony.enemy_present() else tr("EXPEDITION_CLEAR") % colony.defeated_predators
+	var expedition_details := tr("EXPEDITION_HARMLESS") if colony.visit_is_harmless() else tr("EXPEDITION_INFO") % [colony.expedition_strength(), colony.safe_strength(), colony.enemy_health, colony.enemy_max_health()] if predator else tr("EXPEDITION_BEETLE") % [colony.enemy_health, colony.enemy_max_health()] if colony.enemy_present() else tr("EXPEDITION_CLEAR") % colony.defeated_predators
 	labels.expedition_info.text = tr("EXPEDITION_" + colony.expedition_status().to_upper()) + " · %d / 6\n" % colony.expedition_size + expedition_details
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6

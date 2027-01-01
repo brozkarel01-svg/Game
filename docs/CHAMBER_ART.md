@@ -58,7 +58,7 @@ Tabulka popisuje v0.15; pozdější přínosy komor jsou v [CHAMBER_ROLES.md](CH
 | Ventilation | První komora zlepšuje regulaci vlhkosti a přidává 8 % rychlosti práce a cest. | Libovolné snadno vykopatelné místo. Účinek je globální, bez nutného obsazení a bez násobení dalšími komorami. |
 | Refuse | Uklízeči odstraňují odpad, který může zpomalit vývoj plodu až o 45 %. | Krátké cesty od pracovišť. Vzdálenost od plodu zatím zdravotní účinek nemění. |
 | Rearing hall | Odemkne všech pět specializovaných kast a poskytuje prostor plodu. | Krátký přístup ošetřovatelů; další hala neodemkne další kasty. |
-| Guard chamber | První komora přidává 10 % poškození vyslané expedice a jeden automatický hlídkový slot, nejvýše tři. | Poloha obranný bonus nemění. Útok provádí vyslaná expedice. |
+| Guard chamber | První komora přidává 25 % poškození vyslané expedice a jeden automatický hlídkový slot, nejvýše tři. | Poloha obranný bonus nemění. Útok provádí vyslaná expedice. |
 | Mining chamber | Dosažený jíl může zrychlit kopání až o 20 %; živiny se zpracují na jídlo. | Odkryté ložisko a krátká dopravní cesta. Automatika používá první důl, další vyžadují ruční přiřazení. |
 | Fungus farm | Dvě rostlinné potravy → jedna houba na stavby; farma samotná stojí nula hub. | Krátký přístup pěstitele. Sdílené zásoby nevyžadují vedlejší sklad; automatická rezerva je 24 hub. |
 

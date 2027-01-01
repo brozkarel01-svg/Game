@@ -261,7 +261,7 @@ func _draw() -> void:
 			var seed := position_ + direction * 10
 			ellipse(seed, Vector2(2, 1.1), Color("bcad72"))
 	draw_surface_sites()
-	draw_spider()
+	draw_visitors()
 	draw_weather()
 	# Hints stay attached to the viewport while the world moves underneath.
 	draw_set_transform(Vector2.ZERO)
@@ -900,7 +900,7 @@ func draw_carcass_haul() -> void:
 	var scale_ := lerpf(SPIDER_SCALE,HAUL_BODY_SCALE,smoothstep(0,1,fold))
 	draw_spider_body(point,angle,true,scale_,false,fold)
 
-func draw_spider() -> void:
+func draw_visitors() -> void:
 	for body in colony.pending_carcasses:
 		draw_spider_body(Vector2(body.x, body.y), -0.08, true, SPIDER_SCALE, false)
 	if colony.carcass_remaining > 0 and colony.carcass_haul.is_empty():

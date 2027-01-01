@@ -37,6 +37,7 @@ static func apply(colony: Colony, now: float) -> Dictionary:
 	var food_before := colony.food
 	var workers_before := colony.workers
 	var eggs_before := colony.count_stage(0)
+	var left_at := colony.elapsed
 	var was_away := colony.away_mode
 	colony.away_mode = true
 	var remaining := duration
@@ -47,7 +48,7 @@ static func apply(colony: Colony, now: float) -> Dictionary:
 	# Suppressed danger cannot become an immediate lethal backlog on resume.
 	# Conditions may still be poor; the fresh recovery window lets the player
 	# react to the visible warning before any online starvation/contact damage.
-	colony.finish_away_progress()
+	colony.finish_away_progress(left_at)
 	colony.away_mode = was_away
 	result.seconds = duration
 	result.food_delta = colony.food - food_before

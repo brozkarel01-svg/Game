@@ -27,7 +27,7 @@ Uživatel zařadil pavouka a setkání před grafiku. Pravidla: [SURFACE_ENCOUNT
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
 2. Sjednotit **veškerou herní grafiku** do 8bitového stylu. Tato nová etapa ještě nezačala; interiéry komor z v0.15 jsou už hotové a slouží jako základ.
-3. Hotovo: pavouk.
+3. Chování pavouka je hotové; jeho vzhled patří do grafické etapy (bod 2).
 4. Hotovo: rozmanitá setkání na povrchu.
 5. Předložit konkrétní ukázky a rozhodnutí ano/ne. Před novým veřejným vydáním získat souhlas. Uživatel výslovně schválil nahrání zdrojů a handoffu na veřejný GitHub `brozkarel01-svg/Game`; souhlas s tímto uploadem není souhlas s novým nasazením hry.
 

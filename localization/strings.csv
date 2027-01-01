@@ -63,7 +63,7 @@ HUNTER_ACTIVE,Large hunter nearby. Foraging is paused for safety.
 BEETLE_WARNING,Hungry beetle approaching. It will eat plant food.
 BEETLE_ACTIVE,A beetle is eating plants. A team can drive it off.
 WINDFALL_WARNING,Wind is rising. Ripe food may fall soon.
-WINDFALL_ACTIVE,Ripe food fell and refilled a plant source.
+WINDFALL_ACTIVE,Ripe food is falling near the nest.
 SPIDER_BEATEN,Spider defeated. Its body waits on the surface.
 HUNTER_BEATEN,Large hunter defeated. You found 4 fungus.
 BEETLE_BEATEN,The beetle was driven off.
@@ -96,7 +96,8 @@ FOOD_WARNING,Food is running low. Brood development is slowing.
 WEATHER_RAIN,Rain
 WEATHER_CLEAR,Clear
 CONDITIONS,%s · Moisture %.0f%% · Development %.0f%%
-EXPEDITION_INFO,Strength: %.0f (no losses at %d+) · Spider health: %.0f / %.0f
+EXPEDITION_INFO,Strength: %.0f (no losses at %d+) · Enemy health: %.0f / %.0f
+EXPEDITION_HARMLESS,This visitor came while you were away and is harmless.
 EXPEDITION_BEETLE,Beetle health: %.0f / %.0f · It harms only plants.
 EXPEDITION_NONE,No expedition
 EXPEDITION_TRAVELLING,Travelling to the surface

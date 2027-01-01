@@ -142,7 +142,10 @@ var delivered := 0.0
 # Excavation remains on the surface after a room is cancelled or backfilled.
 var retired_excavation := 0.0
 var lost_workers := 0
+# The visit in which an ordinary exposed worker already died.
 var attacked_cycle := -1
+# The visit whose warning the player missed: nobody fights, dies or eats.
+var harmless_cycle := -1
 # Away progress is a bounded resource simulation, never a source of casualties.
 var away_mode := false
 var saved_at := 0.0
@@ -164,7 +167,8 @@ const STARVATION_INTERVAL := 60.0
 # Visitors with health can be fought; predators make surface workers shelter.
 const ENCOUNTERS := {"spider": {"health": 24.0, "stay": 18.0}, "hunter": {"health": 60.0, "stay": 30.0}, "beetle": {"health": 36.0, "stay": 18.0}, "windfall": {"health": 0.0, "stay": 18.0}}
 const PREDATORS := ["spider", "hunter"]
-const FIRST_HUNTER_VISIT := 4
+# Varied visits before the first possible hunter, also in migrated colonies.
+const VISITS_BEFORE_HUNTER := 3
 const HUNTER_FUNGUS := 4
 const MAX_VISIT_DELAY := 30
 const BEETLE_APPETITE := 1.0
@@ -250,16 +254,18 @@ func condition_speed() -> float:
 	var nutrition := 0.65 if food <= 0.25 else 1.0
 	return weather * nutrition * (1.08 if completed("VENTILATION_ROOM") > 0 else 1.0)
 
-func finish_away_progress() -> void:
+# left_at is the colony time when the absence began.
+func finish_away_progress(left_at: float = -1.0) -> void:
 	# Absence never accumulates a lethal deadline waiting for the next frame.
 	away_mode = false
 	hunger_time = 0.0
 	starvation_clock = 0.0
-	contact_time = 0.0
-	if danger_active():
-		# The player did not see this visit's warning while away. Its remaining
-		# duration stays nonlethal; a later warned visit can threaten workers.
-		attacked_cycle = danger_cycle()
+	var cycle := danger_cycle()
+	if (encounter_warning() or enemy_present()) and left_at < encounter_start(cycle):
+		# The warning started while the player was away, so the whole visit stays
+		# harmless. Leaving after it appeared must not disarm the visitor.
+		harmless_cycle = cycle
+		contact_time = 0.0
 
 func _lose_worker(index: int) -> void:
 	if away_mode or index < 0 or index >= agents.size():
@@ -324,7 +330,7 @@ func _visit(cycle: int) -> Dictionary:
 		kinds[i] = kinds[other]
 		kinds[other] = kind
 	var chosen: String = kinds[index % 4]
-	if chosen == "hunter" and cycle < FIRST_HUNTER_VISIT:
+	if chosen == "hunter" and index < VISITS_BEFORE_HUNTER:
 		chosen = "spider"
 	rng.seed = hash(key)
 	_visit_cache = {"key": key, "kind": chosen, "delay": rng.randi_range(0, MAX_VISIT_DELAY), "reversed": rng.randi_range(0, 1) == 1}
@@ -416,12 +422,16 @@ func reinforce_expedition() -> bool:
 	return expedition_size > 0 and expedition_size < 6 and _send_group(mini(3, 6 - expedition_size))
 
 func retreat_expedition() -> void:
+	_update_expedition_size()
 	for agent in agents:
 		if not agent.get("expedition", false):
 			continue
 		agent["expedition"] = false
 		if agent.phase in ["outbound", "collect", "combat"]:
 			agent.phase = "return"
+	# Leaving before the strike saves the team.
+	if expedition_size > 0:
+		contact_time = 0.0
 	_update_expedition_size()
 
 func expedition_status() -> String:
@@ -438,18 +448,21 @@ func expedition_status() -> String:
 
 # The whole team at the surface engages together.
 func is_fighting(agent: Dictionary) -> bool:
-	return agent.get("expedition", false) and agent.phase == "combat" and enemy_present() and SURFACE_FOOD.distance_to(enemy_position()) <= 52
+	return agent.get("expedition", false) and agent.phase == "combat" and enemy_present() and harmless_cycle != danger_cycle() and SURFACE_FOOD.distance_to(enemy_position()) <= 52
 
+# Once a fight runs, only the ants already there count.
 func expedition_strength() -> float:
+	var fighting := expedition_status() == "fighting"
 	var total := 0.0
 	for agent in agents:
-		if agent.get("expedition", false):
+		if agent.get("expedition", false) and (not fighting or agent.phase == "combat"):
 			total += combat_strength(agent)
 	return total
 
-# The smallest team strength that wins before the predator's first strike.
+# The smallest team strength that wins before the predator's next strike. The
+# team still deals damage in the step of the strike, before it lands.
 func safe_strength() -> int:
-	return ceili(enemy_health / (FIGHTER_DAMAGE * CONTACT_GRACE * guard_combat_bonus()))
+	return ceili(enemy_health / (FIGHTER_DAMAGE * maxf(STEP, CONTACT_GRACE - contact_time) * guard_combat_bonus()))
 
 func combat_progress() -> float:
 	return clampf(1.0 - enemy_health / maxf(1.0, enemy_max_health()), 0, 1)
@@ -462,7 +475,9 @@ func tick_danger() -> void:
 		contact_time = 0.0
 	if encounter_kind() == "windfall":
 		_tick_windfall()
-	if away_mode or not enemy_present():
+	if away_mode and enemy_present():
+		return # The strike clock waits for the player; absence cannot reset it.
+	if cycle == harmless_cycle or not enemy_present():
 		contact_time = 0.0
 		return
 	var kind := encounter_kind()
@@ -493,14 +508,16 @@ func tick_danger() -> void:
 			var agent: Dictionary = agents[i]
 			if agent.phase not in ["outbound", "collect", "return", "carcass_outbound", "carcass_collect"]:
 				continue
+			if cycle == attacked_cycle and not agent.get("expedition", false):
+				continue
 			var position := worker_route_position(agent, agent.travel)
 			if position.y < 275 and position.distance_to(enemy) <= 24:
 				exposed = i
 				break
-	if exposed >= 0 and cycle != attacked_cycle:
+	if exposed >= 0:
 		contact_time += STEP
 		if contact_time >= CONTACT_GRACE:
-			if fighters <= 0:
+			if not agents[exposed].get("expedition", false):
 				attacked_cycle = cycle
 			_lose_worker(exposed)
 			contact_time = 0.0
@@ -1699,8 +1716,11 @@ func _role_limit(role: String) -> int:
 			return maxi(1, int(ceil(float(workers) * (3 if work_priority(role) == 2 else 1) / maxi(1, weight))))
 	return 0
 
+func visit_is_harmless() -> bool:
+	return harmless_cycle >= 0 and harmless_cycle == danger_cycle() and (encounter_warning() or enemy_present())
+
 func sheltering() -> bool:
-	return not away_mode and encounter_kind() in PREDATORS and (encounter_warning() or enemy_present())
+	return not away_mode and not visit_is_harmless() and encounter_kind() in PREDATORS and (encounter_warning() or enemy_present())
 
 func _stored_worth(agent: Dictionary) -> float:
 	return FOOD_STORE_KEEP if room_at(int(agent.slot)).get("kind", "") == "PANTRY_ROOM" else 1.0
@@ -2232,7 +2252,8 @@ func tick_workers() -> void:
 					else:
 						var site := surface_site_at(maxi(0,int(agent.get("forage_site",0))))
 						agent.cargo = minf(cargo_capacity(agent),float(site.get("remaining",0)))
-						if not site.is_empty():
+						# An empty trip must not restart the plant's recovery.
+						if agent.cargo > 0:
 							site.remaining -= agent.cargo
 							if site.remaining <= 0:
 								site.regrow_clock = SITE_REGROW_DELAY
@@ -2727,7 +2748,7 @@ func snapshot(observe_quests: bool = true) -> Dictionary:
 		"founding_progress": founding_progress, "founding_elapsed": founding_elapsed, "lay_clock": lay_clock,
 		"gather_priority": gather_priority, "work_priorities": work_priorities.duplicate(), "stock_tended_at": stock_tended_at, "departure_clock": departure_clock, "rooms": _cut_snapshot(rooms), "connections": _cut_snapshot(connections),
 		"agents": _caste_snapshot(agents), "next_agent_id": next_agent_id, "surface_food": surface_food, "delivered": delivered,
-		"retired_excavation": retired_excavation, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle,
+		"retired_excavation": retired_excavation, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle, "harmless_cycle": harmless_cycle,
 		"saved_at": saved_at, "saved_paused": saved_paused, "hunger_time": hunger_time, "humidity": humidity,
 		"starvation_clock": starvation_clock, "contact_time": contact_time,
 		"enemy_health": enemy_health, "enemy_cycle": enemy_cycle, "defeated_predators": defeated_predators,
@@ -3130,6 +3151,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		# The window already running keeps its spider; varied visits follow it.
 		data.encounter_seed = float(hash(data.elapsed) & 0x7fffffff)
 		data.encounter_from = maxf(1.0, floorf((data.elapsed - DANGER_START) / DANGER_INTERVAL) + 1.0)
+		data.harmless_cycle = -1.0
 	for key in snapshot(false):
 		if not data.has(key):
 			return false
@@ -3339,14 +3361,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 				return false
 	if not data.surface_food is float or not is_finite(data.surface_food) or data.surface_food < 0 or data.surface_food > (384 if data.version >= 14 else 60) or not data.delivered is float or not is_finite(data.delivered) or data.delivered < 0:
 		return false
-	for key in ["retired_excavation", "lost_workers", "attacked_cycle"]:
+	for key in ["retired_excavation", "lost_workers", "attacked_cycle", "harmless_cycle"]:
 		if not data[key] is float or not is_finite(data[key]):
 			return false
 	if data.retired_excavation < 0 or data.lost_workers < 0 or data.lost_workers != floor(data.lost_workers) or data.attacked_cycle < -1 or data.attacked_cycle != floor(data.attacked_cycle):
 		return false
-	# A save cannot claim an attack from a visit that has not started yet.
+	# A save cannot claim an attack or a harmless visit that has not started yet.
 	var latest_cycle := int(floor((data.elapsed - DANGER_START) / DANGER_INTERVAL)) if data.elapsed >= DANGER_START else -1
-	if data.attacked_cycle > latest_cycle:
+	if data.attacked_cycle > latest_cycle or data.harmless_cycle > latest_cycle or data.harmless_cycle < -1 or data.harmless_cycle != floor(data.harmless_cycle):
 		return false
 	for key in ["saved_at", "hunger_time", "humidity", "starvation_clock", "contact_time", "enemy_health", "enemy_cycle", "defeated_predators", "expedition_size"]:
 		if not data[key] is float or not is_finite(data[key]):
@@ -3551,6 +3573,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	retired_excavation = data.retired_excavation
 	lost_workers = int(data.lost_workers)
 	attacked_cycle = int(data.attacked_cycle)
+	harmless_cycle = int(data.harmless_cycle)
 	agents = data.agents
 	next_agent_id = int(data.next_agent_id)
 	for agent in agents:
