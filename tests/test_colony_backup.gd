@@ -11,7 +11,36 @@ func check(ok: bool, message: String) -> void:
 func encode(data: Dictionary) -> String:
 	return JSON.stringify(data, "", true, true)
 
+func check_branch_fixtures() -> void:
+	for name in ["claude_v20", "playtest_v22"]:
+		var payload := FileAccess.get_file_as_string("res://tests/fixtures/branch_saves/%s.json" % name)
+		var source: Dictionary = JSON.parse_string(payload)
+		var result := Backup.decode(payload)
+		check(result.ok, "Original branch fixture failed import: " + name)
+		if not result.ok:
+			continue
+		var candidate: Colony = result.candidate
+		var restored: Dictionary = JSON.parse_string(encode(candidate.snapshot(false)))
+		check(candidate.elapsed == source.elapsed and candidate.workers == source.workers, "Branch import changed time or population: " + name)
+		if name == "claude_v20":
+			check(candidate.encounter_seed == 4242 and candidate.encounter_from == 30 and candidate.enemy_health == 7.0, "Claude encounter state was replaced during migration")
+			check(candidate.agents.filter(func(a): return a.cargo_kind == "care").size() == 6, "Claude migration lost travelling plant carers")
+			check(restored.agents == source.agents, "Claude migration changed saved agents")
+		else:
+			check(candidate.surface_site_at(Colony.RAIN_SEED_SITE_ID).remaining == 9.0, "Playtest migration lost active rain seeds")
+			var hollows := candidate.rooms.filter(func(room): return room.kind == Colony.ROOT_HOLLOW)
+			check(hollows.size() == 1 and hollows[0].progress == 0.25, "Playtest migration lost root hollow construction")
+			check(restored.rooms == source.rooms and restored.agents == source.agents, "Playtest migration changed rooms or agents")
+		var migrated := Backup.decode(Backup.encode(candidate, true, 12345.0))
+		check(migrated.ok, "Migrated branch fixture could not be exported and restored: " + name)
+		if migrated.ok:
+			var expected := candidate.snapshot(false)
+			expected.saved_at = 12345.0
+			expected.saved_paused = true
+			check(encode(migrated.candidate.snapshot(false)) == encode(expected), "Current-format roundtrip changed migrated branch state: " + name)
+
 func _initialize() -> void:
+	check_branch_fixtures()
 	var original := Colony.new()
 	original.chamber_ready = true
 	original.founding_progress = 1.0
@@ -47,7 +76,7 @@ func _initialize() -> void:
 	check(result.ok, "Version 17 backup failed migration")
 	if result.ok:
 		check(result.candidate.surface_sites.all(func(site): return site.priority == 1), "Old sources did not migrate to Normal")
-	for version in range(1, 19):
+	for version in range(1, Colony.SAVE_VERSION + 1):
 		var old := Colony.new().snapshot(false)
 		old.version = version
 		check(Backup.decode(encode(old)).ok, "Supported save version failed: " + str(version))
@@ -73,5 +102,5 @@ func _initialize() -> void:
 		check(menu.format_backup_date(timestamp) == tr("BACKUP_OLD_DATE"), "Unrepresentable backup date overflowed")
 	menu.free()
 	if failures == 0:
-		print("PASS: portable backup roundtrip, old migrations, malformed/future/oversized files, unchanged live save and safe date display")
+		print("PASS: portable backup roundtrip, original branch fixtures, old migrations, malformed/future/oversized files, unchanged live save and safe date display")
 	quit(0 if failures == 0 else 1)

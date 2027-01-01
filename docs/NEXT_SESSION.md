@@ -1,6 +1,13 @@
 # Under the Roots předání pro další konverzaci
 
-Aktualizováno 12. prosince 2026 po kontrole simulace a úpravách mapy a rozhraní. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
+Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
+
+## Sloučená pracovní verze
+
+- Větev `feature/8bit-art` sjednocuje soukromou verzi 9 a práci z `claude/practical-feynman-kzq637`. Při dalším vývoji vycházet z této větve.
+- Z verze 9 zůstává navádění k první komoře, náhled stavby s cenou a trasou, náklady komor, výnos hlíny, kořenová dutina a dočasná semínka po dešti.
+- Navazující změny přidávají rychlejší plánování práce, odměny za obsazené komory, péči o prázdné zdroje, rozmanitá [setkání na povrchu](SURFACE_ENCOUNTERS.md) a [pixelový vzhled](PIXEL_STYLE.md). V rozhraní se kombinuje pixelové písmo VT323 s písmem Nunito pro souvislý text.
+- Formát uložení 23 slučuje obě větve. Test záloh používá původní uložené kolonie z playtestu verze 22 i z Claudovy větve verze 20.
 
 ## Stav a první krok
 
@@ -13,7 +20,7 @@ Aktualizováno 12. prosince 2026 po kontrole simulace a úpravách mapy a rozhra
 - Od posledního předání přibyly další cesty dělnic s hlínou, cena stavby a průběžná spotřeba jídla u pokročilých komor, kořenová dutina, vlhká půda a dočasná semínka po dešti.
 - Revize `9b92f2e` zahrnuje zesvětlenou kresbu chodeb, královnu na světlejším podkladu, nové mravence a pavouka, les ze SpriteCook a maskota z Pixel Engine. Rozhraní používá písmo Nunito dodávané s licencí v `assets/fonts/OFL.txt`. Karty komor měří skutečnou výšku řádků. Souřadnice mapy zůstávají stejné, popisky se kreslí v měřítku obrazovky. Při kolizi na okraji se pozdější popisek skryje.
 - Při vypršení semínek zůstávají členové výpravy ve skupině. Zasypání zkratky i přilehlé komory počká na probíhající donášku. Po dokončení zkratky zůstávají dělnice na společném úseku na stejném místě. Na odlišných podzemních větvích se poloha promítá na nejbližší bod nové trasy. Načtení hry ruší rozpracovaný výběr stavby.
-- Soukromá zkušební verze 7 vychází z herního commitu `9e40ff5`. Hlášení výpravy a tip k odnášení pavouka se vejdou na dva řádky. Veřejná verze se nezměnila.
+- Soukromá zkušební verze 9 vychází z herního commitu `d459958` a přidává navádění k první komoře.
 - Prošlo 68/68 sad Godotu, tři testy webových funkcí, kontrola zápisu při nedostatku místa i kontrola hudebních souborů. Webový export prošel v Chromiu se SwiftShader při 390 × 844. Ověřeno otevření nastavení, přepínání záložek, rychlost 16×, založení kolonie, pauza, uložení a načtení. V Godotu jsou ověřené snímky 360 × 640 a 480 × 900. Kontrola přímo na fyzickém telefonu zbývá.
 
 ## Fronta podle uživatele

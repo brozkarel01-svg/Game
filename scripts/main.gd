@@ -124,9 +124,9 @@ var previous_rooms: Dictionary = {}
 var previous_connections: Dictionary = {}
 var previous_elapsed := 0.0
 var previous_founding := 0.0
-var previous_spider := Vector2.ZERO
+var previous_enemy := Vector2.ZERO
 var previous_haul: Dictionary = {}
-var previous_danger := false
+var previous_enemy_present := false
 var previous_ready := false
 var have_previous := false
 var heading_cache: Dictionary = {}
@@ -148,9 +148,9 @@ func _ready() -> void:
 	interface_preferences.load_preferences()
 	worker_frames = PixelAnt.frames()
 	queen_frames = PixelAnt.frames(true)
-	# UI fonts render at the display's resolution; pixel art opts into nearest
-	# filtering locally instead of forcing the entire interface through it.
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Frames are 2-unit pixel art and must stay hard-edged. Labels opt back into
+	# linear filtering, because text breaks up at fractional display scales.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	TranslationServer.set_locale("en")
 	Engine.max_fps = 60
 	RenderingServer.set_default_clear_color(NestUIArt.FOREST)
@@ -175,7 +175,9 @@ func _ready() -> void:
 	world_view.clip_contents = true
 	map_frame.add_child(world_view)
 	build_ui()
+	_set_text_and_window_filters(self)
 	if restore_on_start:
+		colony.encounter_seed = randi() & 0x7fffffff
 		restore_colony(true)
 	# Music keeps its own preferences and waits for the first touch before
 	# resuming an enabled preference, as required by mobile browsers.
@@ -196,6 +198,15 @@ func _notification(what: int) -> void:
 		if not _suspended:
 			save_current()
 		get_tree().quit()
+
+# Windows are their own viewports and do not inherit the filter above.
+func _set_text_and_window_filters(node: Node) -> void:
+	if node is Window:
+		node.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	elif node is Label:
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for child in node.get_children(true):
+		_set_text_and_window_filters(child)
 
 func label_at(key: String, position: Vector2, font_size: int, color: Color = ink, wrap_width: float = 0) -> Label:
 	var label := Label.new()
@@ -241,8 +252,10 @@ func panel_at(rect: Rect2, kind: String) -> Panel:
 func build_interface_theme() -> void:
 	theme = Theme.new()
 	theme.default_font = NestUIArt.typeface(700)
-	theme.set_font("font", "Button", font)
-	theme.set_font("title_font", "Window", font)
+	for type in ["Button", "OptionButton", "PopupMenu"]:
+		theme.set_font("font", type, NestUIArt.pixel_font())
+	theme.set_font("font", "CheckBox", theme.default_font)
+	theme.set_font("title_font", "Window", NestUIArt.pixel_font())
 	theme.set_color("font_color", "Label", ink)
 	theme.set_color("font_color", "Button", light_ink)
 	theme.set_color("font_hover_color", "Button", light_ink)
@@ -255,21 +268,14 @@ func build_interface_theme() -> void:
 	focus.draw_center = false
 	focus.border_color = Color("e9ab44")
 	focus.set_border_width_all(2)
-	focus.set_corner_radius_all(10)
 	theme.set_stylebox("focus", "Button", focus)
-	var window_style := StyleBoxFlat.new()
-	window_style.bg_color = NestUIArt.FOREST
-	window_style.border_color = Color("326454")
-	window_style.set_border_width_all(2)
+	var window_style := NestUIArt.panel("pine").duplicate()
 	# Embedded window titles are drawn above the client rectangle. Expand
 	# the opaque frame there too, so the world never shows through the title.
 	window_style.expand_margin_left = 8
 	window_style.expand_margin_right = 8
 	window_style.expand_margin_bottom = 8
 	window_style.expand_margin_top = 34
-	window_style.set_corner_radius_all(15)
-	window_style.shadow_color = Color("0d211d", 0.45)
-	window_style.shadow_size = 12
 	window_style.content_margin_left = 8
 	window_style.content_margin_right = 8
 	window_style.content_margin_top = 28
@@ -277,15 +283,11 @@ func build_interface_theme() -> void:
 	theme.set_stylebox("embedded_border", "Window", window_style)
 	theme.set_stylebox("embedded_unfocused_border", "Window", window_style)
 	theme.set_color("title_color", "Window", light_ink)
-	theme.set_font_size("title_font_size", "Window", 20)
+	theme.set_font_size("title_font_size", "Window", NestUIArt.pixel_size(20))
 	var dialog_style := NestUIArt.panel("paper").duplicate()
 	dialog_style.set_content_margin_all(8)
 	theme.set_stylebox("panel", "AcceptDialog", dialog_style)
-	var popup_style := StyleBoxFlat.new()
-	popup_style.bg_color = NestUIArt.FOREST
-	popup_style.border_color = Color("407460")
-	popup_style.set_border_width_all(1)
-	popup_style.set_corner_radius_all(8)
+	var popup_style := NestUIArt.panel("pine").duplicate()
 	popup_style.set_content_margin_all(10)
 	theme.set_stylebox("panel", "PopupMenu", popup_style)
 	theme.set_color("font_color", "PopupMenu", light_ink)
@@ -295,6 +297,26 @@ func build_interface_theme() -> void:
 	theme.set_stylebox("pressed", "Button", NestUIArt.panel("pine"))
 	theme.set_stylebox("hover_pressed", "Button", NestUIArt.panel("pine"))
 	theme.set_stylebox("disabled", "Button", NestUIArt.panel("disabled"))
+	theme.set_stylebox("hover", "PopupMenu", NestUIArt.panel("leaf"))
+	for type in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", type, _bar_style(Color("d7c698")))
+		for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+			theme.set_stylebox(state, type, _bar_style(Color("38574b")))
+	theme.set_stylebox("slider", "HSlider", _bar_style(Color("d7c698")))
+	for state in ["grabber_area", "grabber_area_highlight"]:
+		theme.set_stylebox(state, "HSlider", _bar_style(Color("1b7458")))
+	var knob := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	knob.fill(NestUIArt.FOREST)
+	knob.fill_rect(Rect2i(2, 2, 12, 12), NestUIArt.HONEY)
+	var knob_texture := ImageTexture.create_from_image(knob)
+	for state in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		theme.set_icon(state, "HSlider", knob_texture)
+
+func _bar_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_content_margin_all(3)
+	return style
 
 func build_ui() -> void:
 	build_interface_theme()
@@ -303,7 +325,7 @@ func build_ui() -> void:
 	panel_at(Rect2(-12, 595, 504, 218), "paper")
 	NestUIArt.sprite(self, NestUIArt.MASCOT, Rect2(13, 6, 55, 46))
 	var title := label_at("TITLE", Vector2(76, 15), 21, light_ink)
-	title.add_theme_font_override("font", NestUIArt.typeface(1000))
+	title.add_theme_font_override("font", NestUIArt.pixel_font())
 	settings_button = button_at("SETTINGS_ICON", Rect2(293, 8, 63, 46), func(_b): open_settings())
 	settings_button.tooltip_text = tr("SETTINGS")
 	settings_button.add_theme_font_size_override("font_size", 16)
@@ -333,7 +355,7 @@ func build_ui() -> void:
 		NestUIArt.sprite(self, portraits[i], Rect2(x, 120, 46, 34))
 		label_at("stat_title_" + str(i), Vector2(x + 49, 114), 15, muted).text = tr(stat_key)
 		var value := label_at("stat_value_" + str(i), Vector2(x + 49, 131), 22)
-		value.add_theme_font_override("font", font)
+		value.add_theme_font_override("font", NestUIArt.pixel_font())
 		if i > 0:
 			var divider := ColorRect.new()
 			divider.color = Color("ddceaa")
@@ -348,7 +370,7 @@ func build_ui() -> void:
 	var brood_row := label_at("brood", Vector2(14, 598), 17)
 	brood_row.size.x = 452
 	brood_row.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	brood_row.add_theme_font_override("font", font)
+	brood_row.add_theme_font_override("font", NestUIArt.pixel_font())
 	var status := label_at("status", Vector2(14, 624), 15, muted)
 	status.size.x = 452
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -564,7 +586,10 @@ func _process(delta: float) -> void:
 	set_screen_playing(not paused and not reading)
 	visual_delta = 0.0 if paused or reading else minf(delta, 0.5) * speed * Colony.BASE_TEMPO
 	if not paused and not reading:
+		var enemy_before := colony.enemy_present()
 		colony.advance(visual_delta)
+		if enemy_before and colony.encounter_present() and colony.enemy_health <= 0:
+			show_notice(colony.encounter_kind().to_upper() + "_BEATEN")
 	if music != null:
 		music.set_combat(colony.expedition_status() == "fighting")
 	update_actor_motion(visual_delta)
@@ -588,14 +613,18 @@ func _process(delta: float) -> void:
 	fungus_button.text = tr("CURRENCY_BALANCE") % colony.fungus
 	refresh_quest_button()
 	var job := colony.active_job()
-	if colony.danger_active():
-		labels.status.text = tr("SPIDER_FIGHTING" if colony.expedition_status() == "fighting" else "SPIDER_SHELTERING" if colony.behavior_status() == "sheltering" else "SPIDER_ACTIVE")
+	if colony.visit_is_harmless():
+		labels.status.text = tr("EXPEDITION_HARMLESS")
+	elif colony.danger_active():
+		labels.status.text = tr("SPIDER_FIGHTING" if colony.expedition_status() == "fighting" else "HUNTER_ACTIVE" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTERING" if colony.behavior_status() == "sheltering" else "SPIDER_ACTIVE")
 	elif colony.danger_warning():
-		labels.status.text = tr("SPIDER_SHELTER_WARNING" if colony.behavior_status() == "sheltering" else "SPIDER_WARNING")
+		labels.status.text = tr("HUNTER_WARNING" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTER_WARNING" if colony.behavior_status() == "sheltering" else "SPIDER_WARNING")
 	elif colony.chamber_ready and colony.workers == 0 and colony.brood.is_empty() and colony.food < 2:
 		labels.status.text = tr("COLONY_STRANDED")
 	elif colony.food_warning():
 		labels.status.text = tr("FOOD_WARNING")
+	elif colony.encounter_warning() or colony.enemy_present() or (colony.encounter_kind() == "windfall" and colony.encounter_present()):
+		labels.status.text = tr(colony.encounter_kind().to_upper() + ("_WARNING" if colony.encounter_warning() else "_ACTIVE"))
 	elif colony.rain_warning():
 		labels.status.text = tr("RAIN_WARNING")
 	elif colony.rain_active():
@@ -630,10 +659,18 @@ func _process(delta: float) -> void:
 	labels.conditions.text = tr("CONDITIONS") % [weather, colony.humidity * 100, colony.development_factor() * 100]
 	if colony.lost_workers > 0:
 		labels.conditions.text += tr("LOSSES_SHORT") % colony.lost_workers
-	var expedition_details := tr("EXPEDITION_INFO") % [colony.expedition_size, colony.enemy_health, colony.defeated_predators] if colony.danger_active() else tr("EXPEDITION_CLEAR") % [colony.expedition_size, colony.defeated_predators]
 	var expedition_state := colony.expedition_status()
-	var show_haul_tip := expedition_state == "none" and not colony.danger_active() and colony.completed("PROCESSING_ROOM") == 0
-	labels.expedition_info.text = tr("EXPEDITION_HAUL_HINT" if show_haul_tip else "EXPEDITION_" + expedition_state.to_upper()) + "\n" + expedition_details
+	var expedition_details := tr("EXPEDITION_CLEAR") % colony.defeated_predators
+	var heading := tr("EXPEDITION_" + expedition_state.to_upper()) + " · %d / 6" % colony.expedition_size
+	if colony.visit_is_harmless():
+		expedition_details = tr("EXPEDITION_HARMLESS")
+	elif colony.danger_warning() or colony.danger_active():
+		expedition_details = tr("EXPEDITION_INFO") % [colony.expedition_strength(), colony.safe_strength(), colony.enemy_health, colony.enemy_max_health()]
+	elif colony.enemy_present():
+		expedition_details = tr("EXPEDITION_BEETLE") % [colony.enemy_health, colony.enemy_max_health()]
+	elif expedition_state == "none" and colony.completed("PROCESSING_ROOM") == 0:
+		heading = tr("EXPEDITION_HAUL_HINT")
+	labels.expedition_info.text = heading + "\n" + expedition_details
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6
 	retreat_button.disabled = colony.expedition_size <= 0
@@ -1059,6 +1096,10 @@ func eta_text(seconds: float) -> String:
 	var estimate := tr("ETA_SECONDS") % real_seconds if real_seconds < 60 else tr("ETA_MINUTES") % [real_seconds / 60, real_seconds % 60]
 	return tr("ETA_FROZEN") % estimate if paused else estimate
 
+func task_text(agent: Dictionary) -> String:
+	var caring: bool = agent.get("cargo_kind", "plant") == "care" and agent.phase in ["outbound", "collect", "return"]
+	return tr("TASK_PLANT_CARE" if caring else "TASK_" + str(agent.phase).to_upper())
+
 func refresh_inspector() -> void:
 	var title := ""
 	var body := ""
@@ -1081,7 +1122,7 @@ func refresh_inspector() -> void:
 				var caste_name := tr("CASTE_" + str(agent.get("caste", "worker")).to_upper())
 				title = tr("ANT_NUMBER") % [caste_name, inspector_id]
 				body = tr("ANT_CASTE") % caste_name
-				body += "\n" + tr("WORKER_TASK") % tr("TASK_" + str(agent.phase).to_upper())
+				body += "\n" + tr("WORKER_TASK") % task_text(agent)
 				var role: String = colony.work_role(agent)
 				if role in Colony.WORK_ROLES:
 					body += "\n" + tr("WORKER_PRIORITY") % tr("PRIORITY_" + str(colony.work_priority(role)))
@@ -1098,7 +1139,7 @@ func refresh_inspector() -> void:
 					body += "\n\n" + tr("WORKER_PATROL")
 		"queen":
 			title = tr("QUEEN")
-			body = tr("QUEEN_DETAILS") % [colony.workers, colony.brood.size(), eta_text(maxf(0, 9 - colony.lay_clock))]
+			body = tr("QUEEN_DETAILS") % [colony.workers, colony.brood.size(), eta_text(maxf(0, Colony.LAY_INTERVAL - colony.lay_clock) / colony.laying_speed())]
 			body += "\n" + tr("QUEEN_BROOD_CHOICE") % [tr("CASTE_" + colony.selected_brood_caste.to_upper()), colony.brood_caste_cost(colony.selected_brood_caste)]
 			if colony.food < colony.brood_caste_cost(colony.selected_brood_caste) or colony.workers + colony.brood.size() >= colony.population_capacity():
 				body += "\n\n" + tr("QUEEN_WAIT")
@@ -1145,6 +1186,8 @@ func refresh_inspector() -> void:
 				if Colony.is_brood_room(room.kind):
 					body += "\n" + tr("ROOM_BROOD") % [room_brood_count(int(room.slot), 0), room_brood_count(int(room.slot), 1), room_brood_count(int(room.slot), 2)]
 					body += "\n" + tr("BROOD_CARE") % [colony.active_nurses(), colony.brood_care_bonus() * 100]
+				if room.kind == "NURSERY_ROOM":
+					body += "\n" + tr("LAYING_SPEED") % [(colony.laying_speed() - 1.0) * 100, colony.staffed_nurseries()]
 				if room.kind == "VENTILATION_ROOM":
 					body += "\n" + tr("ROOM_CLIMATE") % [colony.humidity * 100, colony.development_factor() * 100]
 				if room.kind == "PROCESSING_ROOM":
@@ -1194,8 +1237,8 @@ func capture_previous() -> void:
 	previous_elapsed = colony.elapsed
 	previous_founding = colony.founding_elapsed
 	previous_ready = colony.chamber_ready
-	previous_spider = colony.spider_position()
-	previous_danger = colony.danger_active()
+	previous_enemy = colony.enemy_position()
+	previous_enemy_present = colony.enemy_present()
 	have_previous = true
 
 func reset_visuals() -> void:
@@ -1372,6 +1415,7 @@ func show_away_report() -> void:
 
 func start_new_colony() -> void:
 	colony = Colony.new()
+	colony.encounter_seed = randi() & 0x7fffffff
 	colony.before_tick.connect(capture_previous)
 	paused = false
 	connect_mode = false
@@ -1845,6 +1889,7 @@ func rebuild_assignment_roster() -> void:
 	if colony.agents.is_empty():
 		var empty := Label.new()
 		empty.text = tr("ASSIGNMENT_EMPTY")
+		empty.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.custom_minimum_size = Vector2(374, 60)
 		_assignment_roster.add_child(empty)
@@ -1888,7 +1933,7 @@ func refresh_assignments() -> void:
 			reserved += 1
 		var caste_name := tr("CASTE_" + str(agent.get("caste", "worker")).to_upper())
 		var reservation := tr("ANT_RESERVED") % tr(colony.assignment_room_kind(agent)) if int(agent.get("assigned_room", -1)) >= 0 else tr("ANT_UNRESERVED")
-		checkbox.text = tr("ANT_NUMBER") % [caste_name, int(agent.id)] + "\n" + reservation + "\n" + tr("TASK_" + str(agent.phase).to_upper())
+		checkbox.text = tr("ANT_NUMBER") % [caste_name, int(agent.id)] + "\n" + reservation + "\n" + task_text(agent)
 	_assignment_mode_control.text = tr("WORK_MODE") % tr("MODE_MANUAL" if colony.assignment_manual else "MODE_AUTO")
 	assignment_mode_button.text = _assignment_mode_control.text
 	var room := colony.room_at(_assignment_room)
@@ -2328,7 +2373,7 @@ func refresh_follow_controls() -> void:
 		return
 	for agent in colony.agents:
 		if int(agent.id) == id:
-			follow_label.text = tr("FOLLOW_STATUS") % [tr("CASTE_" + str(agent.caste).to_upper()), id, tr("TASK_" + str(agent.phase).to_upper())]
+			follow_label.text = tr("FOLLOW_STATUS") % [tr("CASTE_" + str(agent.caste).to_upper()), id, task_text(agent)]
 			return
 
 func open_guidance_action() -> void:

@@ -238,9 +238,10 @@ func occupied_shortcut() -> void:
 		return
 	for i in 200:
 		c.tick_workers()
-		if c.delivered == 2.0:
+		if c.agents[0].phase == "idle":
 			break
-	check(c.delivered == 2.0 and c.request_connection_removal(-1, 1), "An unoccupied shortcut did not allow backfilling after delivery")
+	check(c.agents[0].phase == "idle" and is_equal_approx(c.delivered, 2.0 * Colony.FOOD_STORE_KEEP), "The worker did not deliver the full load to the pantry")
+	check(c.request_connection_removal(-1, 1), "An unoccupied shortcut did not allow backfilling after delivery")
 	check(c.request_removal(1), "An unoccupied shortcut blocked room removal after delivery")
 
 func opening_shortcut_preserves_delivery() -> void:

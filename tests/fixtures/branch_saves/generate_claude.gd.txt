@@ -1,0 +1,26 @@
+extends SceneTree
+func _initialize() -> void:
+ var c := Colony.new()
+ c.chamber_ready = true
+ c.founding_elapsed = Colony.FOUNDING_DURATION
+ c.founding_progress = 1.0
+ c.plan_room("LIVING_ROOM", 0)
+ c.room_at(0).progress = 1.0
+ c.workers = 12
+ c.sync_agents()
+ c.food = 39.9
+ for site in c.surface_sites:
+  site.remaining = 0.0
+  site.regrow_clock = Colony.SITE_REGROW_DELAY
+ for i in 12:
+  c.tick()
+ c.elapsed = 440.0
+ c.encounter_seed = 4242
+ c.encounter_from = 30
+ c.enemy_health = 7.0
+ print("carers ", c.agents.filter(func(a): return a.cargo_kind == "care").size())
+ var path := "res://fixture.json"
+ print("save ", c.save_game(path))
+ var loaded := Colony.new()
+ print("load ", loaded.load_game(path))
+ quit(0 if loaded.load_game(path) else 1)

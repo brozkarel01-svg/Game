@@ -31,7 +31,7 @@ func verify_whole_body_render() -> void:
 	var renderer := RecordingRenderer.new()
 	renderer.controller = harness
 	renderer.draw_carcass_haul()
-	renderer.draw_spider()
+	renderer.draw_visitors()
 	check(renderer.bodies.size() == 2,"Moving spider duplicated the original surface body or hid queued remains")
 	if renderer.bodies.size() >= 2:
 		var moving: Dictionary = renderer.bodies[0]
@@ -41,11 +41,11 @@ func verify_whole_body_render() -> void:
 	check(c.snapshot(false) == before,"Drawing a shared carcass changed saved biomass, progress or team membership")
 	c.carcass_haul.clear()
 	renderer.bodies.clear()
-	renderer.draw_spider()
+	renderer.draw_visitors()
 	check(renderer.bodies.size() == 2,"Unclaimed remains disappeared before a processing team was allowed to collect them")
 	c.carcass_remaining = 0
 	renderer.bodies.clear()
-	renderer.draw_spider()
+	renderer.draw_visitors()
 	check(renderer.bodies.size() == 1,"A delivered body was still drawn on the surface")
 	renderer.free()
 	harness.free()

@@ -70,6 +70,7 @@ func check_typed_food() -> void:
 	assert(Colony.write_snapshot_file(path, JSON.stringify(corrupt)) == OK)
 	check(not Colony.new().load_game(path),"A save added more berries than the whole food inventory")
 	corrupt.erase("plant_food")
+	corrupt.version = 22
 	assert(Colony.write_snapshot_file(path, JSON.stringify(corrupt)) == OK)
 	var old := Colony.new()
 	check(old.load_game(path) and is_equal_approx(old.plant_food_stocks().seed, c.food),"An older save lost its untyped supplies")
@@ -130,6 +131,7 @@ func rain_foragers(count: int) -> Colony:
 
 func check_rain_after_shelter() -> void:
 	var colony := fixture(8)
+	colony.encounter_from = 2
 	colony.food = 16.0
 	colony.set_work_priority("foraging", 1)
 	colony.elapsed = Colony.RAIN_START + Colony.RAIN_SEED_START_AGE - Colony.STEP
@@ -322,7 +324,7 @@ func _initialize() -> void:
 	check(site.remaining == 0 and site.regrow_clock == 65,"Empty source regenerated invisibly during the cooldown")
 	for i in 260:
 		f._tick_surface_sites()
-	check(site.remaining == 8 and site.regrow_clock == 0,"Source did not recover its bounded visible harvest")
+	check(site.remaining == Colony.SITE_REGROW_AMOUNT and site.regrow_clock == 0,"Source did not recover its bounded visible harvest")
 	var partial := fixture(1)
 	var paid_room := partial.plan_room_at("NURSERY_ROOM",Vector2(-140,620))
 	partial.room_at(paid_room).progress = 0.5

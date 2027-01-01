@@ -13,7 +13,7 @@ const CASTE_COSTS := {"worker": 2.0, "nurse": 3.0, "soldier": 4.0, "digger": 3.0
 const CASTE_DURATIONS := {"worker": [8.0, 12.0, 10.0], "nurse": [8.0, 12.0, 11.0], "soldier": [8.0, 15.0, 14.0], "digger": [8.0, 13.0, 11.0], "carrier": [8.0, 12.0, 12.0], "miner": [8.0, 15.0, 14.0]}
 var selected_brood_caste := "worker"
 const SAVE_PATH := "user://colony.json"
-const SAVE_VERSION := 22
+const SAVE_VERSION := 23
 const FOUNDING_APPROACH_DURATION := 3.0
 const FOUNDING_TUNNEL_DURATION := 9.0
 const FOUNDING_CHAMBER_DURATION := 8.0
@@ -29,6 +29,9 @@ var chamber_ready := false
 var founding_progress := 0.0
 var founding_elapsed := 0.0
 var lay_clock := 0.0
+const LAY_INTERVAL := 9.0
+const NURSERY_LAY_BONUS := 0.4
+const MAX_LAYING_NURSERIES := 3
 var gather_priority := true
 const WORK_ROLES := ["digging", "foraging", "nursing", "processing", "guarding"]
 var work_priorities: Dictionary = {"digging": 1, "foraging": 1, "nursing": 1, "processing": 1, "guarding": 0}
@@ -37,6 +40,9 @@ var departure_clock := 0.0
 const DEPARTURE_INTERVAL := 0.5
 var _assignment_counts: Dictionary = {}
 var _supply_cache: Dictionary = {}
+var _phase_tally: Dictionary = {}
+var _limit_cache: Dictionary = {}
+var _no_plant_care := false
 var accumulator := 0.0
 const ROOM_TYPES := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "PROCESSING_ROOM", "VENTILATION_ROOM", "REFUSE_ROOM", "REARING_ROOM", "GUARD_ROOM", "MINE_ROOM", "FUNGUS_FARM"]
 const DAMP_FARM_SPEED := 1.25
@@ -82,6 +88,7 @@ var rooms: Array = []
 var connections: Array = []
 var _topology_revision := 0
 var _topology_signature := ""
+var _topology_frozen := false
 var _access_cache: Dictionary = {}
 var _segment_cache: Dictionary = {}
 var _rock_face_job := -1
@@ -123,6 +130,13 @@ const DEFAULT_SURFACE_SITES := [
 	{"id":5,"kind":"fruit","x":1070.0,"y":249.0,"remaining":4.0,"capacity":4.0,"regrow_clock":0.0,"priority":1},
 	{"id":RAIN_SEED_SITE_ID,"kind":"seed","x":RAIN_SEED_POSITION.x,"y":RAIN_SEED_POSITION.y,"remaining":0.0,"capacity":RAIN_SEED_AMOUNT,"regrow_clock":0.0,"priority":1}]
 const SITE_REGROW_DELAY := 75.0
+const PLANT_CARE_TIME := 3.0
+const PLANT_CARE_BONUS := 8.0
+const PLANT_CARERS_PER_SITE := 6
+const PLANT_CARE_RESERVE := 3
+const SITE_REGROW_AMOUNT := 12.0
+const PROCESSING_PLACES := 2
+const FOOD_STORE_KEEP := 1.25
 var surface_sites: Array = DEFAULT_SURFACE_SITES.duplicate(true)
 var surface_food: float:
 	get:
@@ -150,7 +164,10 @@ var spoil_pending := 0.0
 const SPOIL_BATCH := 0.24
 const SPOIL_PILE := Vector2(322, 261)
 var lost_workers := 0
+# The visit in which an ordinary exposed worker already died.
 var attacked_cycle := -1
+# The visit whose warning the player missed: nobody fights, dies or eats.
+var harmless_cycle := -1
 # Away progress is a bounded resource simulation, never a source of casualties.
 var away_mode := false
 var saved_at := 0.0
@@ -159,7 +176,7 @@ var hunger_time := 0.0
 var humidity := 0.55
 var starvation_clock := 0.0
 var contact_time := 0.0
-var enemy_health := 12.0
+var enemy_health := 24.0
 var enemy_cycle := -1
 var defeated_predators := 0
 var expedition_size := 0
@@ -171,12 +188,24 @@ const RAIN_SEED_START_AGE := RAIN_WARNING + RAIN_DURATION
 const RAIN_SEED_END_AGE := RAIN_SEED_START_AGE + RAIN_SEED_DURATION
 const HUNGER_GRACE := 120.0
 const STARVATION_INTERVAL := 60.0
-const ENEMY_MAX_HEALTH := 12.0
+# Visitors with health can be fought; predators make surface workers shelter.
+const DANGER_DURATION := 18.0
+const ENCOUNTERS := {"spider": {"health": 24.0, "stay": DANGER_DURATION}, "hunter": {"health": 60.0, "stay": 30.0}, "beetle": {"health": 36.0, "stay": 18.0}, "windfall": {"health": 0.0, "stay": 18.0}}
+const PREDATORS := ["spider", "hunter"]
+# Varied visits before the first possible hunter, also in migrated colonies.
+const VISITS_BEFORE_HUNTER := 3
+const HUNTER_FUNGUS := 4
+const MAX_VISIT_DELAY := 30
+const BEETLE_APPETITE := 1.0
+var encounter_seed := 0
+# Visits before this one keep the original spider and timing (older saves).
+var encounter_from := 1
+var _visit_cache: Dictionary = {}
 const CONTACT_GRACE := 3.5
+const FIGHTER_DAMAGE := 2.0
 const DANGER_START := 120.0
 const DANGER_INTERVAL := 100.0
 const DANGER_WARNING := 12.0
-const DANGER_DURATION := 18.0
 
 const SURFACE_FOOD := Vector2(429, 250)
 const WALK_SPEED := 42.0
@@ -257,21 +286,35 @@ func development_factor() -> float:
 	var nursery := 1.2 if completed("NURSERY_ROOM") > 0 else 1.0
 	return clampf(nourishment * climate * nursery * sanitation * (1.0 + brood_care_bonus()), 0.15, 1.38)
 
+func staffed_nurseries() -> int:
+	var staffed: Dictionary = {}
+	for agent in agents:
+		if agent.phase == "nursing" and int(agent.slot) >= 0 and float(agent.get("task_delay", 0)) <= 0 and room_at(int(agent.slot)).get("kind", "") == "NURSERY_ROOM":
+			staffed[int(agent.slot)] = true
+	return staffed.size()
+
+func laying_speed() -> float:
+	# Carers who take eggs away free the queen to lay. Without any Nursery she
+	# keeps her original rhythm, so no existing colony becomes slower.
+	return 1.0 + NURSERY_LAY_BONUS * mini(MAX_LAYING_NURSERIES, staffed_nurseries())
+
 func condition_speed() -> float:
 	var weather := 0.72 if rain_active() else 1.0
 	var nutrition := 0.65 if food <= 0.25 else 1.0
 	return weather * nutrition * (1.08 if completed("VENTILATION_ROOM") > 0 else 1.0)
 
-func finish_away_progress() -> void:
+# left_at is the colony time when the absence began.
+func finish_away_progress(left_at: float = -1.0) -> void:
 	# Absence never accumulates a lethal deadline waiting for the next frame.
 	away_mode = false
 	hunger_time = 0.0
 	starvation_clock = 0.0
-	contact_time = 0.0
-	if danger_active():
-		# The player did not see this visit's warning while away. Its remaining
-		# duration stays nonlethal; a later warned visit can threaten workers.
-		attacked_cycle = danger_cycle()
+	var cycle := danger_cycle()
+	if (encounter_warning() or enemy_present()) and left_at < encounter_start(cycle):
+		# The warning started while the player was away, so the whole visit stays
+		# harmless. Leaving after it appeared must not disarm the visitor.
+		harmless_cycle = cycle
+		contact_time = 0.0
 
 func _lose_worker(index: int) -> void:
 	if away_mode or index < 0 or index >= agents.size():
@@ -320,22 +363,68 @@ func tick_conditions() -> void:
 func danger_cycle() -> int:
 	return int(floor((elapsed - DANGER_START) / DANGER_INTERVAL)) if elapsed >= DANGER_START else -1
 
-func danger_warning() -> bool:
+# Each set of four visits holds every kind in a shuffled order. The seed and the
+# visit number decide everything, so loading a save can never change a visit.
+func _visit(cycle: int) -> Dictionary:
+	if cycle < encounter_from:
+		return {"kind": "spider", "delay": 0, "reversed": false}
+	var key := Vector3i(encounter_seed, encounter_from, cycle)
+	if _visit_cache.get("key") == key:
+		return _visit_cache
+	var index := cycle - encounter_from
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(encounter_seed, index / 4))
+	var kinds: Array = ENCOUNTERS.keys()
+	for i in range(3, 0, -1):
+		var other := rng.randi_range(0, i)
+		var kind: String = kinds[i]
+		kinds[i] = kinds[other]
+		kinds[other] = kind
+	var chosen: String = kinds[index % 4]
+	if chosen == "hunter" and index < VISITS_BEFORE_HUNTER:
+		chosen = "spider"
+	rng.seed = hash(key)
+	_visit_cache = {"key": key, "kind": chosen, "delay": rng.randi_range(0, MAX_VISIT_DELAY), "reversed": rng.randi_range(0, 1) == 1}
+	return _visit_cache
+
+func encounter_kind(cycle: int = danger_cycle()) -> String:
+	return _visit(cycle).kind
+
+func encounter_start(cycle: int) -> float:
+	return DANGER_START + cycle * DANGER_INTERVAL + float(_visit(cycle).delay)
+
+func _encounter_age() -> float:
 	var cycle := danger_cycle()
-	return cycle >= 0 and elapsed - DANGER_START - cycle * DANGER_INTERVAL < DANGER_WARNING
+	return elapsed - encounter_start(cycle) if cycle >= 0 else -1.0
+
+func encounter_warning() -> bool:
+	var age := _encounter_age()
+	return age >= 0 and age < DANGER_WARNING
+
+func encounter_present() -> bool:
+	var age := _encounter_age() - DANGER_WARNING
+	return age >= 0 and age < float(ENCOUNTERS[encounter_kind()].stay)
+
+func enemy_max_health() -> float:
+	return ENCOUNTERS[encounter_kind()].health
+
+# A spider or beetle that is here and not yet beaten.
+func enemy_present() -> bool:
+	return encounter_present() and enemy_max_health() > 0 and (enemy_cycle != danger_cycle() or enemy_health > 0)
+
+func danger_warning() -> bool:
+	return encounter_warning() and encounter_kind() in PREDATORS
 
 func danger_active() -> bool:
-	var cycle := danger_cycle()
-	if cycle < 0:
-		return false
-	var age := elapsed - DANGER_START - cycle * DANGER_INTERVAL
-	return age >= DANGER_WARNING and age < DANGER_WARNING + DANGER_DURATION and (enemy_cycle != cycle or enemy_health > 0)
+	return enemy_present() and encounter_kind() in PREDATORS
 
-func spider_position() -> Vector2:
-	var cycle := danger_cycle()
-	var age := elapsed - DANGER_START - maxf(cycle, 0) * DANGER_INTERVAL - DANGER_WARNING
-	var progress := clampf(age / DANGER_DURATION, 0, 1)
-	return Vector2(lerpf(500, 300, progress), 249 + sin(progress * TAU) * 1.5)
+func enemy_moves_right() -> bool:
+	return _visit(maxi(0, danger_cycle())).reversed
+
+func enemy_position() -> Vector2:
+	var visit := _visit(maxi(0, danger_cycle()))
+	var progress := clampf((_encounter_age() - DANGER_WARNING) / float(ENCOUNTERS[visit.kind].stay), 0, 1)
+	return Vector2(lerpf(300, 500, progress) if visit.reversed else lerpf(500, 300, progress), 249 + sin(progress * TAU) * 1.5)
 
 func combat_position(agent: Dictionary) -> Vector2:
 	var id := int(agent.id)
@@ -392,6 +481,7 @@ func reinforce_expedition() -> bool:
 	return expedition_size > 0 and expedition_size < 6 and _send_group(mini(3, 6 - expedition_size))
 
 func retreat_expedition() -> void:
+	_update_expedition_size()
 	for agent in agents:
 		if not agent.get("expedition", false):
 			continue
@@ -399,6 +489,9 @@ func retreat_expedition() -> void:
 		agent.forage_site = -1
 		if agent.phase in ["outbound", "collect", "combat"]:
 			agent.phase = "return"
+	# Leaving before the strike saves the team.
+	if expedition_size > 0:
+		contact_time = 0.0
 	_update_expedition_size()
 
 func expedition_status() -> String:
@@ -411,57 +504,107 @@ func expedition_status() -> String:
 			at_surface += 1
 	if at_surface == 0:
 		return "travelling"
-	if danger_active():
-		var spider := spider_position()
-		for agent in agents:
-			if agent.get("expedition", false) and agent.phase == "combat" and combat_position(agent).distance_to(spider) <= 52:
-				return "fighting"
-	return "guarding"
+	return "fighting" if agents.any(is_fighting) else "guarding"
+
+# The whole team at the surface engages together.
+func is_fighting(agent: Dictionary) -> bool:
+	return agent.get("expedition", false) and agent.phase == "combat" and enemy_present() and harmless_cycle != danger_cycle() and SURFACE_FOOD.distance_to(enemy_position()) <= 52
+
+# Once a fight runs, only the ants already there count.
+func expedition_strength() -> float:
+	var fighting := expedition_status() == "fighting"
+	var total := 0.0
+	for agent in agents:
+		if agent.get("expedition", false) and (not fighting or agent.phase == "combat"):
+			total += combat_strength(agent)
+	return total
+
+# The smallest team strength that wins before the predator's next strike. The
+# team still deals damage in the step of the strike, before it lands.
+func safe_strength() -> int:
+	return ceili(enemy_health / (FIGHTER_DAMAGE * maxf(STEP, CONTACT_GRACE - contact_time) * guard_combat_bonus()))
 
 func combat_progress() -> float:
-	return clampf(1.0 - enemy_health / ENEMY_MAX_HEALTH, 0, 1)
+	return clampf(1.0 - enemy_health / maxf(1.0, enemy_max_health()), 0, 1)
 
 func tick_danger() -> void:
 	var cycle := danger_cycle()
 	if cycle != enemy_cycle:
 		enemy_cycle = cycle
-		enemy_health = ENEMY_MAX_HEALTH
+		enemy_health = enemy_max_health()
 		contact_time = 0.0
-	if not danger_active():
+	if encounter_kind() == "windfall":
+		_tick_windfall()
+	if away_mode and enemy_present():
+		return # The strike clock waits for the player; absence cannot reset it.
+	if cycle == harmless_cycle or not enemy_present():
 		contact_time = 0.0
 		return
-	if away_mode:
-		contact_time = 0.0
-		return
-	var spider := spider_position()
+	var kind := encounter_kind()
+	var enemy := enemy_position()
 	var fighters := 0.0
-	for agent in agents:
-		if agent.get("expedition", false) and agent.phase == "combat" and combat_position(agent).distance_to(spider) <= 52:
-			fighters += combat_strength(agent)
-	if fighters > 0:
-		enemy_health = maxf(0.0, enemy_health - STEP * fighters * 2.0 * guard_combat_bonus())
-		if enemy_health <= 0:
-			defeated_predators += 1
-			_create_carcass(cycle, spider)
-			contact_time = 0.0
-			return
 	var exposed := -1
-	for i in range(agents.size() - 1, -1, -1):
-		var agent: Dictionary = agents[i]
-		if agent.phase not in ["outbound", "collect", "return", "combat", "carcass_outbound", "carcass_collect"]:
-			continue
-		var position := combat_position(agent) if agent.phase == "combat" else worker_route_position(agent, agent.travel)
-		if position.y < 275 and position.distance_to(spider) <= 24:
+	for i in agents.size():
+		if is_fighting(agents[i]):
+			fighters += combat_strength(agents[i])
 			exposed = i
-			break
-	if exposed >= 0 and cycle != attacked_cycle:
+	if fighters > 0:
+		enemy_health = maxf(0.0, enemy_health - STEP * fighters * FIGHTER_DAMAGE * guard_combat_bonus())
+		if enemy_health <= 0:
+			contact_time = 0.0
+			if kind in PREDATORS:
+				defeated_predators += 1
+				_create_carcass(cycle, enemy)
+			if kind == "hunter":
+				fungus = mini(MAX_FUNGUS, fungus + HUNTER_FUNGUS)
+			return
+	if kind == "beetle":
+		if fighters <= 0:
+			_beetle_eats(enemy)
+		return
+	# Fighters hold the spider's attention; each strike takes one of them.
+	if exposed < 0:
+		for i in range(agents.size() - 1, -1, -1):
+			var agent: Dictionary = agents[i]
+			if agent.phase not in ["outbound", "collect", "return", "carcass_outbound", "carcass_collect"]:
+				continue
+			if cycle == attacked_cycle and not agent.get("expedition", false):
+				continue
+			var position := worker_route_position(agent, agent.travel)
+			if position.y < 275 and position.distance_to(enemy) <= 24:
+				exposed = i
+				break
+	if exposed >= 0:
 		contact_time += STEP
 		if contact_time >= CONTACT_GRACE:
+			if not agents[exposed].get("expedition", false):
+				attacked_cycle = cycle
 			_lose_worker(exposed)
-			attacked_cycle = cycle
 			contact_time = 0.0
 	else:
 		contact_time = maxf(0.0, contact_time - STEP)
+
+func _tick_windfall() -> void:
+	var age := _encounter_age() - DANGER_WARNING
+	if age < 0 or age >= STEP:
+		return
+	var emptiest: Dictionary = surface_sites[0]
+	for site in surface_sites:
+		if int(site.id) != RAIN_SEED_SITE_ID and float(site.capacity) - float(site.remaining) > float(emptiest.capacity) - float(emptiest.remaining):
+			emptiest = site
+	emptiest.remaining = minf(float(emptiest.capacity), float(emptiest.remaining) + SITE_REGROW_AMOUNT)
+	emptiest.regrow_clock = 0.0
+
+func _beetle_eats(position: Vector2) -> void:
+	var nearest: Dictionary = {}
+	for site in surface_sites:
+		if int(site.id) != RAIN_SEED_SITE_ID and float(site.remaining) > 0 and (nearest.is_empty() or absf(float(site.x) - position.x) < absf(float(nearest.x) - position.x)):
+			nearest = site
+	if nearest.is_empty():
+		return
+	nearest.remaining = maxf(0.0, float(nearest.remaining) - STEP * BEETLE_APPETITE)
+	if nearest.remaining <= 0:
+		nearest.regrow_clock = SITE_REGROW_DELAY
 
 static func is_removing(room: Dictionary) -> bool:
 	return room.get("removing", false)
@@ -739,7 +882,7 @@ func combat_strength(agent: Dictionary) -> float:
 	return 2.0 if agent.get("caste", "worker") == "soldier" else 1.0
 
 func guard_combat_bonus() -> float:
-	return 1.1 if completed("GUARD_ROOM") > 0 else 1.0
+	return 1.25 if completed("GUARD_ROOM") > 0 else 1.0
 
 func room_at(slot: int) -> Dictionary:
 	for room in rooms:
@@ -899,6 +1042,8 @@ func room_is_open(slot: int) -> bool:
 	return not room.is_empty() and room.progress >= 1.0 and not is_removing(room)
 
 func refresh_topology() -> void:
+	if _topology_frozen:
+		return
 	# Nine rooms make a compact fingerprint cheap; this also covers editor/test
 	# preview changes without retaining stale routes after a corridor opens.
 	var signature := str(can_excavate_rock()) + ";"
@@ -1255,13 +1400,55 @@ func _choose_surface_site(agent: Dictionary) -> int:
 			chosen = int(site.id)
 	return chosen
 
+func _choose_plant_care() -> int:
+	# Resting ants can help a harvested plant recover. Every trip must arrive
+	# while it still matters; Rest and Priority keep their usual meaning.
+	var chosen := -1
+	var best := INF
+	for site in surface_sites:
+		var priority := int(site.get("priority", 1))
+		if int(site.id) == RAIN_SEED_SITE_ID or priority <= 0 or float(site.remaining) > 0:
+			continue
+		var carers := 0
+		for other in agents:
+			if other.get("cargo_kind", "plant") == "care" and other.phase in ["outbound", "collect"] and int(other.get("forage_site", -1)) == int(site.id):
+				carers += 1
+		if carers >= PLANT_CARERS_PER_SITE:
+			continue
+		var distance := _path_length(_route_to_surface(storage_slot(), surface_site_position(int(site.id))))
+		if float(site.regrow_clock) - carers * PLANT_CARE_BONUS <= distance / (WALK_SPEED * condition_speed()) + PLANT_CARE_TIME:
+			continue
+		var score := distance - priority * 5000.0
+		if score < best:
+			best = score
+			chosen = int(site.id)
+	return chosen
+
+func _start_plant_care(agent: Dictionary) -> void:
+	if _no_plant_care or sheltering() or departure_clock > 0 or work_priority("foraging") <= 0:
+		return
+	# Keep a few ants home for digging, hauling and sudden work.
+	if _task_count(["idle"]) <= PLANT_CARE_RESERVE:
+		return
+	var site := _choose_plant_care()
+	if site < 0:
+		# Later ants in this pass would only repeat the same empty search.
+		_no_plant_care = _topology_frozen
+		return
+	agent.phase = "outbound"
+	agent.cargo_kind = "care"
+	agent.slot = _nearest_room_slot("PANTRY_ROOM", int(agent.slot))
+	agent.forage_site = site
+	agent.travel = 0.0
+	departure_clock = DEPARTURE_INTERVAL
+
 func _tick_surface_sites() -> void:
 	for site in surface_sites:
 		if int(site.id) == RAIN_SEED_SITE_ID or float(site.remaining) > 0:
 			continue
 		site.regrow_clock = maxf(0, float(site.regrow_clock) - STEP)
 		if site.regrow_clock <= 0:
-			site.remaining = minf(8.0,float(site.capacity))
+			site.remaining = minf(SITE_REGROW_AMOUNT,float(site.capacity))
 			site.regrow_clock = 0.0
 
 func worker_route(agent: Dictionary) -> PackedVector2Array:
@@ -1397,7 +1584,7 @@ func _assign_manual(agent: Dictionary) -> bool:
 		departure_clock = DEPARTURE_INTERVAL
 		if not _supply_cache.is_empty():
 			_supply_cache.surface -= cargo_capacity(agent)
-			_supply_cache.space -= cargo_capacity(agent)
+			_supply_cache.space -= cargo_capacity(agent) * _stored_worth(agent)
 	else:
 		_start_station(agent,"room_service",slot,5.0)
 	if not _assignment_counts.is_empty():
@@ -1407,10 +1594,20 @@ func _assign_manual(agent: Dictionary) -> bool:
 
 func _task_count(phases: Array) -> int:
 	var result := 0
+	# Protein carriers are the one case the phase name alone cannot identify.
+	if not _phase_tally.is_empty() and "carcass_outbound" not in phases:
+		for phase in phases:
+			result += int(_phase_tally.get(phase, 0))
+		return result
 	for agent in agents:
 		if agent.phase in phases or (agent.get("cargo_kind", "plant") == "protein" and agent.phase in ["return", "deliver"] and "carcass_outbound" in phases):
 			result += 1
 	return result
+
+func _recount_phase(from: String, to: String) -> void:
+	if from != to:
+		_phase_tally[from] -= 1
+		_phase_tally[to] = int(_phase_tally.get(to, 0)) + 1
 
 func work_priority(role: String) -> int:
 	if role == "foraging" and not gather_priority:
@@ -1443,7 +1640,8 @@ func work_role(agent: Dictionary) -> String:
 func role_counts() -> Dictionary:
 	var counts := {"digging": 0, "foraging": 0, "nursing": 0, "processing": 0, "guarding": 0, "idle": 0}
 	for agent in agents:
-		counts[work_role(agent)] += 1
+		# Plant care is spare-time work; it must not fill real foraging places.
+		counts["idle" if agent.get("cargo_kind", "plant") == "care" and agent.phase in ["outbound", "collect", "return", "deliver"] else work_role(agent)] += 1
 	return counts
 
 static func is_brood_room(kind: String) -> bool:
@@ -1481,7 +1679,7 @@ func _room_travel_distance(origin: int, destination: int) -> float:
 		shared += from_path[index - 1].distance_to(from_path[index])
 	return maxf(0.0, _path_length(from_path) + _path_length(to_path) - shared * 2)
 
-func _nearest_room_slot(kind: String, origin: int) -> int:
+func _nearest_room_slot(kind: String, origin: int, phase: String = "", places: int = 0) -> int:
 	var choice := -1
 	var best := INF
 	for room in rooms:
@@ -1489,6 +1687,12 @@ func _nearest_room_slot(kind: String, origin: int) -> int:
 		if room.kind != kind or not room_is_open(slot):
 			continue
 		var distance := _room_travel_distance(origin, slot)
+		if places > 0:
+			# Full chambers stay eligible as a last resort for saved older crews.
+			var present := 0
+			for other in agents:
+				present += int(other.phase == phase and int(other.slot) == slot)
+			distance += 100000.0 if present >= places else 0.0
 		if distance < best:
 			best = distance
 			choice = slot
@@ -1504,11 +1708,14 @@ func _nursing_slot(agent: Dictionary) -> int:
 		var distance := _room_travel_distance(int(agent.slot), slot)
 		for nurse in agents:
 			if nurse.phase == "nursing" and int(nurse.slot) == slot:
-				distance += 180.0
+				distance += 100000.0
 		if distance < best:
 			best = distance
 			choice = slot
 	return choice
+
+func _nurses_at(slot: int) -> int:
+	return agents.filter(func(ant: Dictionary): return ant.phase == "nursing" and int(ant.slot) == slot).size()
 
 func _nursing_site_valid(agent: Dictionary) -> bool:
 	if _nursery_brood_count(int(agent.slot)) == 0:
@@ -1567,12 +1774,27 @@ func _start_station(agent: Dictionary, phase: String, slot: int, duration: float
 	agent.phase = phase
 	agent.timer = duration
 
+func _pass_limit(role: String) -> int:
+	# Chambers, adults and priorities cannot change while the pass is running.
+	if not _topology_frozen:
+		return _role_limit(role)
+	if not _limit_cache.has(role):
+		_limit_cache[role] = _role_limit(role)
+	return _limit_cache[role]
+
 func _role_limit(role: String) -> int:
 	match role:
 		"digging": return 2
 		"nursing":
-			return (2 if work_priority(role) == 2 and workers >= 6 else 1) if workers >= 4 else 0
-		"processing": return 4
+			# Every brood room needs its own carer once enough adults are free.
+			var brood_rooms := completed("NURSERY_ROOM") + completed("REARING_ROOM")
+			var carers := maxi(1, mini(mini(brood_rooms, brood.size()), workers / 4))
+			return carers + (1 if work_priority(role) == 2 and workers >= 6 else 0) if workers >= 4 else 0
+		"processing":
+			var extra := 0
+			for kind in ["PROCESSING_ROOM", "REFUSE_ROOM", "FUNGUS_FARM", "MINE_ROOM"]:
+				extra += maxi(0, completed(kind) - 1) * (PROCESSING_PLACES if kind == "PROCESSING_ROOM" else 1)
+			return 4 + extra
 		"guarding":
 			var base := 2 if work_priority(role) == 2 and workers >= 6 else (1 if workers >= 3 else 0)
 			return mini(3, base + (1 if base > 0 and completed("GUARD_ROOM") > 0 else 0))
@@ -1583,8 +1805,17 @@ func _role_limit(role: String) -> int:
 			return maxi(1, int(ceil(float(workers) * (3 if work_priority(role) == 2 else 1) / maxi(1, weight))))
 	return 0
 
+func visit_is_harmless() -> bool:
+	return harmless_cycle >= 0 and harmless_cycle == danger_cycle() and (encounter_warning() or enemy_present())
+
 func sheltering() -> bool:
-	return not away_mode and (danger_warning() or danger_active())
+	return not away_mode and not visit_is_harmless() and encounter_kind() in PREDATORS and (encounter_warning() or enemy_present())
+
+func _stored_worth(agent: Dictionary) -> float:
+	# The finite underground cache is delivered in exact seed units.
+	if int(agent.get("resource_id", -1)) == ROOT_SEED_CACHE_ID:
+		return 1.0
+	return FOOD_STORE_KEEP if room_at(int(agent.slot)).get("kind", "") == "PANTRY_ROOM" else 1.0
 
 func _incoming_plant_food() -> float:
 	var amount := 0.0
@@ -1592,9 +1823,9 @@ func _incoming_plant_food() -> float:
 		if agent.get("expedition", false) or agent.get("cargo_kind", "plant") != "plant":
 			continue
 		if agent.phase in ["return", "deliver", "mining_return"]:
-			amount += float(agent.cargo)
+			amount += float(agent.cargo) * _stored_worth(agent)
 		elif agent.phase in ["outbound", "collect", "mining_outbound", "mining_collect"]:
-			amount += cargo_capacity(agent)
+			amount += cargo_capacity(agent) * _stored_worth(agent)
 	return amount
 
 func _plant_food_needed() -> bool:
@@ -1675,6 +1906,13 @@ func _tick_farming(agent: Dictionary) -> void:
 			_refund_farming_food(agent)
 		agent.phase = "idle"
 
+func _cleaning_open() -> bool:
+	# Each cleaner removes one unit, and each Refuse chamber seats one cleaner.
+	return waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < mini(int(waste), completed("REFUSE_ROOM"))
+
+func _processing_open() -> bool:
+	return raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < PROCESSING_PLACES * completed("PROCESSING_ROOM")
+
 func _role_available(role: String) -> bool:
 	match role:
 		"digging": return not active_job().is_empty() and diggers() < 2
@@ -1682,7 +1920,7 @@ func _role_available(role: String) -> bool:
 		"guarding": return chamber_ready
 		"foraging": return _seed_cache_available() or (not sheltering() and departure_clock <= 0 and (_plant_food_needed() or _protein_needed()))
 		"processing":
-			return farming_slot() >= 0 or _mine_available() or (waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1) or (raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2) or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0)
+			return farming_slot() >= 0 or _cleaning_open() or _processing_open() or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0) or _mine_available()
 	return false
 
 func _assign_role(agent: Dictionary, role: String) -> void:
@@ -1691,10 +1929,10 @@ func _assign_role(agent: Dictionary, role: String) -> void:
 		"nursing": _start_station(agent, "nursing", _nursing_slot(agent), 6.0)
 		"guarding": _start_station(agent, "guarding", -1, 8.0)
 		"processing":
-			if waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1 and not (food_warning() and raw_protein > 0.001 and processing_slot() >= 0 and _task_count(["processing"]) < 2):
-				_start_station(agent, "cleaning", _nearest_room_slot("REFUSE_ROOM", int(agent.slot)), 4.0)
-			elif raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2:
-				_start_station(agent, "processing", _nearest_room_slot("PROCESSING_ROOM", int(agent.slot)), 6.0)
+			if _cleaning_open() and not (food_warning() and _processing_open()):
+				_start_station(agent, "cleaning", _nearest_room_slot("REFUSE_ROOM", int(agent.slot), "cleaning", 1), 4.0)
+			elif _processing_open():
+				_start_station(agent, "processing", _nearest_room_slot("PROCESSING_ROOM", int(agent.slot), "processing", PROCESSING_PLACES), 6.0)
 				agent.processing_amount = minf(2.0, raw_protein)
 				raw_protein -= agent.processing_amount
 			elif farming_slot() >= 0:
@@ -1724,7 +1962,7 @@ func _assign_role(agent: Dictionary, role: String) -> void:
 				departure_clock = DEPARTURE_INTERVAL
 				if agent.cargo_kind == "plant" and not _supply_cache.is_empty():
 					_supply_cache.surface -= cargo_capacity(agent)
-					_supply_cache.space -= cargo_capacity(agent)
+					_supply_cache.space -= cargo_capacity(agent) * _stored_worth(agent)
 	if not _assignment_counts.is_empty():
 		_assignment_counts[role] += 1
 		_assignment_counts.idle = maxi(0, int(_assignment_counts.idle) - 1)
@@ -1758,7 +1996,7 @@ func _assign_idle(agent: Dictionary) -> void:
 	var score := -1
 	for role in ["digging", "processing", "nursing", "guarding", "foraging"]:
 		var priority := work_priority(role)
-		if priority <= 0 or not _role_available(role) or int(counts[role]) >= _role_limit(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
+		if priority <= 0 or int(counts[role]) >= _pass_limit(role) or not _role_available(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
 			continue
 		var candidate := priority * 100
 		if (role == "nursing" and agent.get("caste", "worker") == "nurse") or (role == "guarding" and agent.get("caste", "worker") == "soldier") or (role == "digging" and agent.get("caste", "worker") in ["digger","miner"]) or (role == "foraging" and agent.get("caste", "worker") == "carrier"):
@@ -1777,6 +2015,8 @@ func _assign_idle(agent: Dictionary) -> void:
 		best = "foraging"
 	if best != "":
 		_assign_role(agent, best)
+	else:
+		_start_plant_care(agent)
 
 func _specialist_handoff_pending(agent: Dictionary, counts: Dictionary) -> bool:
 	var role := "nursing" if agent.get("caste", "worker") == "nurse" else ("guarding" if agent.get("caste", "worker") == "soldier" else "")
@@ -1805,6 +2045,8 @@ func _continue_station(agent: Dictionary) -> bool:
 	if food_warning() and work_priority("foraging") > 0 and not sheltering() and int(role_counts().foraging) < _urgent_foragers():
 		return false
 	if role == "nursing" and not _nursing_site_valid(agent):
+		return false
+	if role == "nursing" and _nurses_at(int(agent.slot)) > 1 and _nurses_at(_nursing_slot(agent)) == 0:
 		return false
 	var preferred := "nurse" if role == "nursing" else "soldier"
 	if agent.get("caste", "worker") != preferred:
@@ -2084,12 +2326,28 @@ func tick_workers() -> void:
 	_supply_cache = {"surface": _available_surface_food(), "space": food_capacity() - food - _incoming_plant_food()}
 	# Give specialists first choice of an open matching job. Existing assignments
 	# keep their physical trip, cargo and reservations until their normal boundary.
-	var ordered_agents := agents.duplicate()
-	ordered_agents.sort_custom(func(a: Dictionary, b: Dictionary):
-		var rank_a := _assignment_rank(a)
-		var rank_b := _assignment_rank(b)
-		return rank_a < rank_b if rank_a != rank_b else int(a.id) < int(b.id))
+	# Rank each ant once; native [rank, id, index] sorting then needs no callbacks.
+	var order: Array = []
+	for index in agents.size():
+		order.append([_assignment_rank(agents[index]), int(agents[index].id), index])
+	order.sort()
+	var ordered_agents: Array = order.map(func(entry: Array): return agents[entry[2]])
+	# Agents cannot open or close passages in this pass; the excavation that can
+	# runs later in tick(). Fingerprint the nest once, not for every route lookup.
+	refresh_topology()
+	_topology_frozen = true
+	var hiding := sheltering()
+	for agent in agents:
+		_phase_tally[agent.phase] = int(_phase_tally.get(agent.phase, 0)) + 1
+	# An ant changes only its own phase here, so settling the previous one keeps
+	# the tally exact without rescanning the colony for every resting ant.
+	var previous: Dictionary = {}
+	var counted_phase := ""
 	for agent in ordered_agents:
+		if not previous.is_empty():
+			_recount_phase(counted_phase, previous.phase)
+		previous = agent
+		counted_phase = agent.phase
 		if agent.phase in ["haul_outbound","haul_wait","haul_return"]:
 			continue
 		if agent.phase == "digging" and (active_job().is_empty() or work_priority("digging") == 0):
@@ -2110,9 +2368,11 @@ func tick_workers() -> void:
 		if agent.phase == "tending_stock" and (not room_is_open(int(agent.slot)) or room_at(int(agent.slot)).get("kind", "") != "PANTRY_ROOM"):
 			agent.phase = "idle"
 		if agent.phase == "idle":
+			_recount_phase(counted_phase, "idle")
+			counted_phase = "idle"
 			_assign_idle(agent)
-		var manual_supplier: bool = assignment_manual and int(agent.get("assigned_room",-1)) >= 0 and assignment_room_kind(agent) == "PANTRY_ROOM" and int(agent.slot) == int(agent.assigned_room)
-		if ((work_priority("foraging") == 0 and not manual_supplier) or sheltering()) and not agent.get("expedition", false) and agent.phase in ["outbound", "collect", "carcass_outbound", "carcass_collect"]:
+		var manual_supplier: bool = assignment_manual and agent.cargo_kind != "care" and int(agent.get("assigned_room",-1)) >= 0 and assignment_room_kind(agent) == "PANTRY_ROOM" and int(agent.slot) == int(agent.assigned_room)
+		if ((work_priority("foraging") == 0 and not manual_supplier) or hiding) and not agent.get("expedition", false) and agent.phase in ["outbound", "collect", "carcass_outbound", "carcass_collect"]:
 			agent.phase = "return"
 		if agent.phase == "digging":
 			if int(agent.get("work_job", -1)) != work_key():
@@ -2135,7 +2395,7 @@ func tick_workers() -> void:
 				agent.travel = roundf(minf(1.0, agent.travel + WALK_SPEED * condition_speed() * STEP / worker_route_length(agent)) * 1000000.0) / 1000000.0
 				if agent.travel >= 1:
 					agent.phase = "combat" if agent.get("expedition", false) else ("carcass_collect" if agent.cargo_kind == "protein" else "collect")
-					agent.timer = 1.5
+					agent.timer = PLANT_CARE_TIME if agent.cargo_kind == "care" else 1.5
 			"collect", "carcass_collect":
 				agent.timer = maxf(0.0, agent.timer - STEP)
 				if agent.timer <= 0:
@@ -2144,13 +2404,20 @@ func tick_workers() -> void:
 						var same_site := Vector2(agent.carcass_x, agent.carcass_y).distance_to(carcass_position) < 0.01
 						agent.cargo = minf(cargo_capacity(agent), carcass_remaining) if same_site else 0.0
 						carcass_remaining -= agent.cargo
+					elif agent.cargo_kind == "care":
+						var plant := surface_site_at(int(agent.forage_site))
+						if not plant.is_empty() and float(plant.remaining) <= 0:
+							plant.regrow_clock = maxf(0.0, float(plant.regrow_clock) - PLANT_CARE_BONUS)
+						_no_plant_care = false
 					else:
 						var site := surface_site_at(maxi(0,int(agent.get("forage_site",0))))
 						agent.cargo = minf(cargo_capacity(agent),float(site.get("remaining",0)))
-						if not site.is_empty():
+						# An empty trip must not restart the plant's recovery.
+						if agent.cargo > 0:
 							site.remaining -= agent.cargo
 							if site.remaining <= 0 and int(site.id) != RAIN_SEED_SITE_ID:
 								site.regrow_clock = SITE_REGROW_DELAY
+								_no_plant_care = false
 					agent.phase = "return"
 			"return":
 				agent.travel = roundf(maxf(0.0, agent.travel - WALK_SPEED * condition_speed() * STEP / worker_route_length(agent)) * 1000000.0) / 1000000.0
@@ -2167,6 +2434,8 @@ func tick_workers() -> void:
 						_deposit_plant_food(agent)
 					if agent.cargo <= 0:
 						agent.phase = "idle"
+						if agent.cargo_kind == "care":
+							agent.cargo_kind = "plant"
 			"farming":
 				_tick_farming(agent)
 			"processing":
@@ -2201,6 +2470,10 @@ func tick_workers() -> void:
 					waste = maxf(0.0, waste - 1.0)
 					agent.phase = "idle"
 
+	_topology_frozen = false
+	_no_plant_care = false
+	_limit_cache.clear()
+	_phase_tally.clear()
 	_assignment_counts.clear()
 	_supply_cache.clear()
 
@@ -2657,11 +2930,11 @@ func tick() -> void:
 		refresh_topology()
 	# Founding queen uses finite reserves; workers later supply the colony.
 	_consume_food(STEP * food_upkeep())
-	lay_clock += STEP
+	lay_clock += STEP * laying_speed()
 	if not can_raise_caste(selected_brood_caste):
 		selected_brood_caste = "worker"
 	var egg_cost := brood_caste_cost(selected_brood_caste)
-	if lay_clock >= 9.0 and brood.size() + workers < population_capacity() and food >= egg_cost:
+	if lay_clock >= LAY_INTERVAL and brood.size() + workers < population_capacity() and food >= egg_cost:
 		lay_clock = 0.0
 		_consume_food(egg_cost)
 		brood.append({"id": next_brood_id, "caste": selected_brood_caste, "stage": 0, "age": 0.0})
@@ -2682,13 +2955,15 @@ func tick() -> void:
 	_observe_quests()
 
 func _deposit_plant_food(agent: Dictionary) -> void:
-	var amount := minf(float(agent.cargo), maxf(0.0, food_capacity() - food))
+	var keep := _stored_worth(agent)
+	var amount := minf(float(agent.cargo), maxf(0.0, food_capacity() - food) / keep)
 	if amount <= 0.0:
 		return
 	var kind := carried_plant_kind(agent)
-	plant_food[kind] = float(plant_food.get(kind, 0.0)) + amount
-	food += amount
-	delivered += amount
+	var stored := amount * keep
+	plant_food[kind] = float(plant_food.get(kind, 0.0)) + stored
+	food += stored
+	delivered += stored
 	agent.cargo -= amount
 
 func _consume_food(amount: float, reservation: Variant = null) -> void:
@@ -2790,7 +3065,7 @@ func _cut_snapshot(items: Array) -> Array:
 func snapshot(observe_quests: bool = true) -> Dictionary:
 	if observe_quests:
 		_observe_quests()
-	return {"version": SAVE_VERSION, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
+	return {"version": SAVE_VERSION, "encounter_seed": encounter_seed, "encounter_from": encounter_from, "carcass_haul":carcass_haul.duplicate(true),"carcasses_delivered":carcasses_delivered,"bounty_claimed":bounty_claimed,"quest_progress":quest_progress.duplicate(), "quest_claimed":quest_claimed, "fungus_harvested":fungus_harvested, "fungus": fungus, "surface_sites": surface_sites.duplicate(true), "elapsed": elapsed, "food": food, "workers": workers,
 		"selected_brood_caste": selected_brood_caste,
 		"plant_food": plant_food.duplicate(),
 		"assignment_manual": assignment_manual, "resource_patches": resource_patches.duplicate(true), "clay_stock": clay_stock, "lining_spent": lining_spent,
@@ -2798,7 +3073,7 @@ func snapshot(observe_quests: bool = true) -> Dictionary:
 		"founding_progress": founding_progress, "founding_elapsed": founding_elapsed, "lay_clock": lay_clock,
 		"gather_priority": gather_priority, "work_priorities": work_priorities.duplicate(), "stock_tended_at": stock_tended_at, "departure_clock": departure_clock, "rooms": _cut_snapshot(rooms), "connections": _cut_snapshot(connections),
 		"agents": _caste_snapshot(agents), "next_agent_id": next_agent_id, "surface_food": surface_food, "delivered": delivered,
-		"retired_excavation": retired_excavation, "spoil_pending": spoil_pending, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle,
+		"retired_excavation": retired_excavation, "spoil_pending": spoil_pending, "lost_workers": lost_workers, "attacked_cycle": attacked_cycle, "harmless_cycle": harmless_cycle,
 		"saved_at": saved_at, "saved_paused": saved_paused, "hunger_time": hunger_time, "humidity": humidity,
 		"starvation_clock": starvation_clock, "contact_time": contact_time,
 		"enemy_health": enemy_health, "enemy_cycle": enemy_cycle, "defeated_predators": defeated_predators,
@@ -3074,7 +3349,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		data.humidity = 0.55
 		data.starvation_clock = 0.0
 		data.contact_time = 0.0
-		data.enemy_health = ENEMY_MAX_HEALTH
+		data.enemy_health = 12.0
 		data.enemy_cycle = -1.0
 		data.defeated_predators = 0.0
 		data.expedition_size = 0.0
@@ -3200,11 +3475,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			if not site is Dictionary:
 				return false
 			site.priority = 1.0
-	if data.version < 19:
+	# The two branches released different v19 and v20 schemas.
+	var has_encounters: bool = data.has("encounter_seed") or data.has("encounter_from") or data.has("harmless_cycle")
+	var claude_v20: bool = data.version == 20 and has_encounters
+	if data.version < 19 or (data.version == 19 and not data.has("spoil_pending")) or (claude_v20 and not data.has("spoil_pending")):
 		data.spoil_pending = 0.0
 	if data.version < 22 and data.get("surface_sites") is Array and data.surface_sites.size() == RAIN_SEED_SITE_ID:
 		data.surface_sites.append(DEFAULT_SURFACE_SITES[RAIN_SEED_SITE_ID].duplicate(true))
-	if data.version < 20:
+	if data.version < 20 or claude_v20:
 		if not data.get("resource_patches") is Array:
 			return false
 		if not data.resource_patches.any(func(patch): return patch is Dictionary and patch.get("id") == ROOT_SEED_CACHE_ID):
@@ -3212,10 +3490,20 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			patch.id = float(patch.id)
 			patch.access_slot = float(patch.access_slot)
 			data.resource_patches.append(patch)
-	if not data.has("plant_food"):
-		data["plant_food"] = {}
+	if not data.has("plant_food") and data.version < SAVE_VERSION:
+		data.plant_food = {}
+	if data.version < SAVE_VERSION and not claude_v20:
+		if not data.get("elapsed") is float or not is_finite(data.elapsed):
+			return false
+		# The current visit keeps its spider and timing. Varied visits follow it.
+		data.encounter_seed = float(hash(data.elapsed) & 0x7fffffff)
+		data.encounter_from = maxf(1.0, floorf((data.elapsed - DANGER_START) / DANGER_INTERVAL) + 1.0)
+		data.harmless_cycle = -1.0
 	for key in snapshot(false):
 		if not data.has(key):
+			return false
+	for key in ["encounter_seed", "encounter_from"]:
+		if not data[key] is float or data[key] < 0 or data[key] > 0x7fffffff or data[key] != floorf(data[key]):
 			return false
 	if data.version < 15:
 		if not data.rooms is Array or not data.connections is Array:
@@ -3374,7 +3662,9 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			return false
 		if (data.version < 12 and agent.slot >= 9) or (data.version < 13 and (agent.slot >= MapLayout.SLOT_COUNT or agent.cargo > 2)):
 			return false
-		if agent.cargo_kind not in ["plant", "protein", "clay", "soil"] or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
+		if agent.cargo_kind not in ["plant", "protein", "clay", "soil", "care"] or agent.processing_amount < 0 or agent.processing_amount > 2 or agent.carcass_x < 0 or agent.carcass_x > 520 or agent.carcass_y < 190 or agent.carcass_y > 280:
+			return false
+		if agent.cargo_kind == "care" and (data.version < 19 or agent.cargo > 0 or agent.forage_site < 0 or agent.forage_site == RAIN_SEED_SITE_ID or agent.expedition or agent.phase not in ["outbound", "collect", "return", "deliver"]):
 			return false
 		if agent.phase == "spoil":
 			if data.version < 19 or agent.cargo_kind != "soil" or agent.cargo <= 0 or agent.expedition or agent.slot != -1 or agent.work_job != -1 or agent.timer > 1.0 or not _valid_path_points(agent.get("spoil_path")) or agent.spoil_path.is_empty() or agent.spoil_path.size() > 4096:
@@ -3445,23 +3735,23 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	var surface_limit := 384.0 + RAIN_SEED_AMOUNT if data.version >= 22 else (384.0 if data.version >= 14 else 60.0)
 	if not data.surface_food is float or not is_finite(data.surface_food) or data.surface_food < 0 or data.surface_food > surface_limit or not data.delivered is float or not is_finite(data.delivered) or data.delivered < 0:
 		return false
-	for key in ["retired_excavation", "lost_workers", "attacked_cycle"]:
+	for key in ["retired_excavation", "lost_workers", "attacked_cycle", "harmless_cycle"]:
 		if not data[key] is float or not is_finite(data[key]):
 			return false
 	if data.retired_excavation < 0 or data.lost_workers < 0 or data.lost_workers != floor(data.lost_workers) or data.attacked_cycle < -1 or data.attacked_cycle != floor(data.attacked_cycle):
 		return false
 	if not data.spoil_pending is float or not is_finite(data.spoil_pending) or data.spoil_pending < 0:
 		return false
-	# A save cannot claim an attack from a visit that has not started yet.
+	# A save cannot claim an attack or a harmless visit that has not started yet.
 	var latest_cycle := int(floor((data.elapsed - DANGER_START) / DANGER_INTERVAL)) if data.elapsed >= DANGER_START else -1
-	if data.attacked_cycle > latest_cycle:
+	if data.attacked_cycle > latest_cycle or data.harmless_cycle > latest_cycle or data.harmless_cycle < -1 or data.harmless_cycle != floor(data.harmless_cycle):
 		return false
 	for key in ["saved_at", "hunger_time", "humidity", "starvation_clock", "contact_time", "enemy_health", "enemy_cycle", "defeated_predators", "expedition_size"]:
 		if not data[key] is float or not is_finite(data[key]):
 			return false
 	if not data.saved_paused is bool or data.saved_at < 0 or data.hunger_time < 0 or data.humidity < 0 or data.humidity > 1 or data.starvation_clock < 0 or data.starvation_clock > STARVATION_INTERVAL or data.contact_time < 0 or data.contact_time > CONTACT_GRACE:
 		return false
-	if data.enemy_health < 0 or data.enemy_health > ENEMY_MAX_HEALTH or data.enemy_cycle < -1 or data.enemy_cycle != floor(data.enemy_cycle) or data.enemy_cycle > latest_cycle or data.defeated_predators < 0 or data.defeated_predators != floor(data.defeated_predators):
+	if data.enemy_health < 0 or data.enemy_health > ENCOUNTERS.hunter.health or data.enemy_cycle < -1 or data.enemy_cycle != floor(data.enemy_cycle) or data.enemy_cycle > latest_cycle or data.defeated_predators < 0 or data.defeated_predators != floor(data.defeated_predators):
 		return false
 	if data.expedition_size < 0 or data.expedition_size > 6 or data.expedition_size != floor(data.expedition_size):
 		return false
@@ -3688,6 +3978,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	starvation_clock = data.starvation_clock
 	contact_time = data.contact_time
 	enemy_health = data.enemy_health
+	encounter_seed = int(data.encounter_seed)
+	encounter_from = int(data.encounter_from)
 	enemy_cycle = int(data.enemy_cycle)
 	defeated_predators = int(data.defeated_predators)
 	expedition_size = int(data.expedition_size)
@@ -3696,6 +3988,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	spoil_pending = data.spoil_pending
 	lost_workers = int(data.lost_workers)
 	attacked_cycle = int(data.attacked_cycle)
+	harmless_cycle = int(data.harmless_cycle)
 	agents = data.agents
 	next_agent_id = int(data.next_agent_id)
 	for agent in agents:

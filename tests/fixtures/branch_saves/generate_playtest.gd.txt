@@ -1,0 +1,20 @@
+extends SceneTree
+func _initialize() -> void:
+ var c := Colony.new()
+ c.chamber_ready = true
+ c.founding_elapsed = Colony.FOUNDING_DURATION
+ c.founding_progress = 1.0
+ c.plan_room("LIVING_ROOM", 0)
+ c.room_at(0).progress = 1.0
+ c.workers = 12
+ c.sync_agents()
+ c.food = 39.9
+ c.elapsed = 230.0
+ c.surface_site_at(Colony.RAIN_SEED_SITE_ID).remaining = 9.0
+ var hollow := c.plan_room_at(Colony.ROOT_HOLLOW, Colony.ROOT_HOLLOW_CENTER)
+ c.room_at(hollow).progress = 0.25
+ var path := "res://fixture.json"
+ print("save ", c.save_game(path))
+ var loaded := Colony.new()
+ print("load ", loaded.load_game(path))
+ quit(0 if loaded.load_game(path) else 1)

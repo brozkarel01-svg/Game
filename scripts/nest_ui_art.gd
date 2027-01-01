@@ -2,7 +2,10 @@ class_name NestUIArt
 extends RefCounted
 
 const TYPEFACE := preload("res://assets/fonts/Nunito.ttf")
+const PIXEL_FONT := preload("res://assets/fonts/vt323-latin-400-normal.ttf")
 const MASCOT := preload("res://assets/generated/pixel_engine_leaf_ant.png")
+const ART_SIZE := 12
+const ART_PIXEL := 2
 const INK := Color("183c33")
 const CREAM := Color("fff8e4")
 const FOREST := Color("143c35")
@@ -23,6 +26,13 @@ const PALETTE := {
 static var _styles: Dictionary = {}
 static var _fonts: Dictionary = {}
 
+static func pixel_font() -> Font:
+	return PIXEL_FONT
+
+static func pixel_size(size: int) -> int:
+	# VT323 draws small at the same point size as the reading font.
+	return int(round(size * 1.25))
+
 static func typeface(weight: int) -> FontVariation:
 	if not _fonts.has(weight):
 		var face := FontVariation.new()
@@ -31,18 +41,35 @@ static func typeface(weight: int) -> FontVariation:
 		_fonts[weight] = face
 	return _fonts[weight]
 
-static func panel(kind: String = "paper") -> StyleBoxFlat:
+static func panel(kind: String = "paper") -> StyleBoxTexture:
 	if _styles.has(kind):
 		return _styles[kind]
 	var tones: Array = PALETTE[kind]
-	var style := StyleBoxFlat.new()
-	style.bg_color = tones[0]
-	style.border_color = tones[1]
+	var base: Color = tones[0]
+	var edge: Color = tones[1]
+	var art := Image.create(ART_SIZE, ART_SIZE, false, Image.FORMAT_RGBA8)
+	art.fill(base)
 	if kind != "forest":
-		style.set_corner_radius_all(10)
-		style.border_width_bottom = 3
-		if kind.begins_with("paper"):
-			style.set_border_width_all(2)
+		# A stepped corner and bevel are sampled from a small nine-patch.
+		var light := base.lightened(0.13)
+		var shade := base.darkened(0.18)
+		for y in ART_SIZE:
+			for x in ART_SIZE:
+				var dx := mini(x, ART_SIZE - 1 - x)
+				var dy := mini(y, ART_SIZE - 1 - y)
+				if dx + dy < 2:
+					art.set_pixel(x, y, Color.TRANSPARENT)
+				elif dx == 0 or dy == 0 or dx + dy == 2:
+					art.set_pixel(x, y, edge)
+				elif dy == 1:
+					art.set_pixel(x, y, light if y == 1 else shade)
+				elif dx == 1:
+					art.set_pixel(x, y, light if x == 1 else shade)
+	art.resize(ART_SIZE * ART_PIXEL, ART_SIZE * ART_PIXEL, Image.INTERPOLATE_NEAREST)
+	var style := StyleBoxTexture.new()
+	style.texture = ImageTexture.create_from_image(art)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		style.set_texture_margin(side, 8)
 	style.content_margin_left = 8
 	style.content_margin_right = 8
 	style.content_margin_top = 3

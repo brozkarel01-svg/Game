@@ -23,6 +23,10 @@ func save_preferences(path: String = PREFS_PATH) -> bool:
 func font_size(base: int) -> int:
 	return int(round(base * LARGE_SCALE)) if large_text else base
 
+# Scales the base size further when the control draws with the pixel font.
+func _sized(node: Node, base: int) -> int:
+	return NestUIArt.pixel_size(base) if node.get_theme_font("font") == NestUIArt.pixel_font() else base
+
 func apply(controller: Control) -> void:
 	_apply_fonts(controller, controller)
 	# The wordmark and compact numeric cards share fixed rows. Grow reading
@@ -31,19 +35,19 @@ func apply(controller: Control) -> void:
 		var label: Label = controller.labels[key]
 		var base := int(label.get_meta("standard_font_size", label.get_theme_font_size("font_size")))
 		if key == "TITLE" or key == "notice":
-			label.add_theme_font_size_override("font_size", base)
+			label.add_theme_font_size_override("font_size", _sized(label, base))
 		elif key in ["conditions", "status", "expedition_info"]:
 			label.add_theme_font_size_override("font_size", 16 if large_text else base)
 		elif str(key).begins_with("stat_title_"):
 			label.add_theme_font_size_override("font_size", 15 if large_text else base)
 		elif str(key).begins_with("stat_value_"):
-			label.add_theme_font_size_override("font_size", 23 if large_text else base)
+			label.add_theme_font_size_override("font_size", _sized(label, 23 if large_text else base))
 	# Their longest values (bonus reward, four-digit balance, 16× and
 	# prices including upkeep) can appear long after preferences were set.
-	controller.quest_button.add_theme_font_size_override("font_size", 16)
-	controller.fungus_button.add_theme_font_size_override("font_size", 16)
-	controller.speed_button.add_theme_font_size_override("font_size", 18)
-	controller.build_catalog_button.add_theme_font_size_override("font_size", 22 if large_text else 19)
+	controller.quest_button.add_theme_font_size_override("font_size", _sized(controller.quest_button, 16))
+	controller.fungus_button.add_theme_font_size_override("font_size", _sized(controller.fungus_button, 16))
+	controller.speed_button.add_theme_font_size_override("font_size", _sized(controller.speed_button, 18))
+	controller.build_catalog_button.add_theme_font_size_override("font_size", _sized(controller.build_catalog_button, 22 if large_text else 19))
 	controller.refresh_placement_controls()
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132
@@ -75,7 +79,7 @@ func _apply_fonts(node: Node, controller: Control) -> void:
 		if not node.has_meta("standard_font_size"):
 			node.set_meta("standard_font_size", node.get_theme_font_size("font_size"))
 		var base := int(node.get_meta("standard_font_size"))
-		var wanted := font_size(base)
+		var wanted := _sized(node, font_size(base))
 		if node is Button and node.get_parent() == controller and not node.text.is_empty():
 			# Fixed HUD buttons retain their hit areas. Use the largest readable
 			# size that fits their existing width rather than truncating an action.

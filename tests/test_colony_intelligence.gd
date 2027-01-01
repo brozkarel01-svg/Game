@@ -73,7 +73,7 @@ func supply_decisions() -> void:
 	scarce.food = 5
 	for i in 8:
 		scarce.tick_workers()
-	check(scarce.role_counts().foraging <= 1, "Workers rushed a source already reserved by another forager")
+	check(scarce.agents.filter(func(ant): return ant.cargo_kind == "plant" and ant.phase in ["outbound", "collect"]).size() <= 1, "Workers rushed a source already reserved by another forager")
 
 func continuity_and_nearby_work() -> void:
 	var c := fixture(6)
@@ -146,7 +146,7 @@ func predator_awareness() -> void:
 		if worker.get("expedition", false):
 			check(worker.phase == "outbound" and c.assignment_reason(worker) == "ordered_expedition", "An ordered expedition was automatically recalled")
 	save_roundtrip(c)
-	c.elapsed = Colony.DANGER_START + Colony.DANGER_WARNING + Colony.DANGER_DURATION + 1
+	c.elapsed = Colony.DANGER_START + Colony.DANGER_WARNING + 18.0 + 1
 	check(not c.sheltering(), "Colony stayed sheltered after the visit ended")
 	var away := fixture(3)
 	away.elapsed = Colony.DANGER_START

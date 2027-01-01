@@ -119,6 +119,8 @@ func run() -> void:
 	var rain_pickup := Colony.RAIN_SEED_POSITION
 	var rain_caption := rain_pickup + Vector2(0,30)
 	check(not scene.inspect_at(rain_pickup) and not scene.inspect_at(rain_caption),"Dormant rain seeds intercepted a map tap")
+	# Keep the fixed spider schedule through the rain crossover being tested.
+	scene.colony.encounter_from = 2
 	scene.colony.elapsed = Colony.RAIN_START + Colony.RAIN_SEED_START_AGE - Colony.STEP
 	scene.colony.advance(Colony.STEP)
 	scene._process(0)

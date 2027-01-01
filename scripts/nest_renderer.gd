@@ -27,12 +27,18 @@ var have_previous: bool:
 	get: return controller.have_previous
 var previous_ready: bool:
 	get: return controller.previous_ready
-var previous_danger: bool:
-	get: return controller.previous_danger
-var previous_spider: Vector2:
-	get: return controller.previous_spider
+var previous_enemy_present: bool:
+	get: return controller.previous_enemy_present
+var previous_enemy: Vector2:
+	get: return controller.previous_enemy
 var _environment: EnvironmentLayer
-var _lettering: Node2D
+var _lettering: Control
+var _caption_layer: Control
+var _pixel_filter: ColorRect
+var _health_bar_at := Vector2.INF
+var _hunter_coat := false
+const WARNING_MARK := Color("b3472f")
+const PIXEL_SHADER := preload("res://scripts/pixel_map.gdshader")
 var _captions: Array[Dictionary] = []
 # Kept as an instance switch for native pixel-equivalence checks. Culling
 # changes which offscreen work is submitted, never the camera or geometry.
@@ -45,6 +51,7 @@ const SOURCE_MARKER_X := 73
 const QUEEN_SCALE := 1.18
 const QUEEN_MOUTH_REACH := 19.0
 const SPIDER_SCALE := 0.90
+const HUNTER_SCALE := 1.3
 const HAUL_BODY_SCALE := 0.70
 const BROOD_SCALES := [0.74,0.86,0.88]
 # One shared, fixed-size unit circle serves every ellipse. Dynamic centres and
@@ -92,10 +99,21 @@ func _ready() -> void:
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	add_child(_environment)
-	_lettering = Node2D.new()
+	var material_ := ShaderMaterial.new()
+	material_.shader = PIXEL_SHADER
+	material_.set_shader_parameter("palette_lut", PixelMap.lut())
+	_pixel_filter = ColorRect.new()
+	_pixel_filter.material = material_
+	_pixel_filter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_pixel_filter)
+	_pixel_filter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lettering = Control.new()
+	_caption_layer = _lettering
+	_lettering.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lettering.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_lettering.draw.connect(_draw_lettering)
 	add_child(_lettering)
+	_lettering.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func world_offset() -> Vector2:
 	return Vector2(0, -MapLayout.WORLD_TOP - controller.map_scroll)
@@ -207,8 +225,9 @@ static func caste_scale(caste: String) -> float:
 func _draw() -> void:
 	if controller == null:
 		return
-	reset_world_transform()
 	_captions.clear()
+	_health_bar_at = Vector2.INF
+	reset_world_transform()
 	_environment.position = world_offset()
 	_environment.scale = Vector2.ONE * view_zoom()
 	draw_mound()
@@ -278,7 +297,7 @@ func _draw() -> void:
 			ellipse(seed, Vector2(2, 1.1), Color("bcad72"))
 	draw_weather()
 	draw_surface_sites()
-	draw_spider()
+	draw_visitors()
 	# Hints stay attached to the viewport while the world moves underneath.
 	draw_set_transform(Vector2.ZERO)
 	var hint_size := 17 if controller.interface_preferences.large_text else 14
@@ -286,6 +305,9 @@ func _draw() -> void:
 	var hint := Rect2(6, 4, hint_width, hint_size + 11)
 	if caption_space_free(hint):
 		_captions.append({"position": Vector2(14, hint_size + 7), "text": tr("MAP_DRAG"), "size": hint_size, "plate": hint})
+	if _pixel_filter != null:
+		_pixel_filter.material.set_shader_parameter("grid_phase", world_offset().posmod(1.0))
+		_pixel_filter.material.set_shader_parameter("map_size", size)
 	_lettering.queue_redraw()
 	draw_line(Vector2(475, 8), Vector2(475, 391), Color("251e18", 0.35), 3)
 	var thumb := clampf(visible_fraction(), 0, 1) * 383.0
@@ -302,6 +324,10 @@ static func _map_hint_style() -> StyleBoxFlat:
 	return _hint_style
 
 func _draw_lettering() -> void:
+	if _health_bar_at.is_finite():
+		var point := world_to_view(_health_bar_at)
+		_lettering.draw_rect(Rect2(point + Vector2(-19, -29), Vector2(38, 4)), Color("443b2b"))
+		_lettering.draw_rect(Rect2(point + Vector2(-18, -28), Vector2(36 * colony.enemy_health / colony.enemy_max_health(), 2)), Color("d0a573"))
 	for caption in _captions:
 		_lettering.draw_style_box(_map_hint_style(), caption.plate)
 		_lettering.draw_string(font, caption.position, caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, caption.size, NestUIArt.CREAM)
@@ -682,9 +708,9 @@ func draw_rooms() -> void:
 			for j in perimeter.size():
 				var next := (j + 1) % perimeter.size()
 				if not Geometry2D.is_point_in_polygon(perimeter[j].lerp(perimeter[next], 0.5), passage):
-					draw_line(perimeter[j], perimeter[next], Color("db9774") if removal_slot != slot else Color("f6c298"), 2, true)
-			draw_line(center - Vector2(7, 7), center + Vector2(7, 7), Color("cf8d6c"), 2, true)
-			draw_line(center + Vector2(-7, 7), center + Vector2(7, -7), Color("cf8d6c"), 2, true)
+					draw_line(perimeter[j], perimeter[next], WARNING_MARK if removal_slot != slot else Color("f6c298"), 2, true)
+			draw_line(center - Vector2(7, 7), center + Vector2(7, 7), WARNING_MARK, 2, true)
+			draw_line(center + Vector2(-7, 7), center + Vector2(7, -7), WARNING_MARK, 2, true)
 		if progress < 1:
 			var outline := NestArt.outline(room.kind, center)
 			for j in range(0, outline.size(), 2):
@@ -778,7 +804,7 @@ func draw_connections() -> void:
 			var pair := Vector2i(int(connection.a), int(connection.b))
 			var middle := NestArt.point_along(path, 0.5)
 			draw_circle(middle, 8, Color("d19770", 0.55))
-			var color := Color("ffe0aa") if controller.removal_connection == pair else Color("dca477")
+			var color := Color("ffe0aa") if controller.removal_connection == pair else WARNING_MARK
 			draw_line(middle - Vector2(4, 4), middle + Vector2(4, 4), color, 1.5, true)
 			draw_line(middle + Vector2(-4, 4), middle + Vector2(4, -4), color, 1.5, true)
 	var job := colony.active_job()
@@ -825,7 +851,7 @@ func draw_build_choices() -> void:
 	if preview.is_empty():
 		return
 	var center: Vector2 = preview.center
-	var color := Color("c9f3cb") if preview.valid else Color("ffd2b8")
+	var color := Color("e8dfb7") if preview.get("valid", false) else WARNING_MARK
 	var shape := NestArt.outline(str(preview.kind), center)
 	draw_colored_polygon(shape, Color(color, 0.19))
 	for j in range(0, shape.size(), 2):
@@ -1015,20 +1041,24 @@ func draw_carcass_haul() -> void:
 	var scale_ := lerpf(SPIDER_SCALE,HAUL_BODY_SCALE,smoothstep(0,1,fold))
 	draw_spider_body(point,angle,true,scale_,false,fold)
 
-func draw_spider() -> void:
+func draw_visitors() -> void:
 	for body in colony.pending_carcasses:
 		draw_spider_body(Vector2(body.x, body.y), -0.08, true, SPIDER_SCALE, false)
 	if colony.carcass_remaining > 0 and colony.carcass_haul.is_empty():
 		var remains := clampf(colony.carcass_remaining / 18.0, 0, 1)
 		draw_spider_body(colony.carcass_position, 0.12, true, SPIDER_SCALE * (0.7 + remains * 0.3), false)
-	if colony.danger_warning():
-		draw_map_caption(Vector2(115, 240), tr("SURFACE_WARNING"), 15, 180)
-	if not colony.danger_active() or colony.enemy_health <= 0:
+	var kind := colony.encounter_kind()
+	if colony.encounter_warning():
+		draw_map_caption(Vector2(115, 240), tr("SURFACE_WARNING_" + kind.to_upper()), 15, 220)
+	if kind == "windfall" and colony.encounter_present():
+		draw_windfall()
+	if not colony.enemy_present():
 		return
-	var position_: Vector2 = colony.spider_position()
-	if have_previous and previous_danger:
-		position_ = previous_spider.lerp(position_, visual_alpha())
-	var angle := 0.0
+	var position_: Vector2 = colony.enemy_position()
+	if have_previous and previous_enemy_present:
+		position_ = previous_enemy.lerp(position_, visual_alpha())
+	# The body faces left; visitors from the left side walk the other way.
+	var angle := PI if colony.enemy_moves_right() else 0.0
 	var fighting := false
 	var nearest := 1000.0
 	var opponent := position_
@@ -1048,9 +1078,38 @@ func draw_spider() -> void:
 		var strike := fposmod(visual_time() * 1.8, 1.0)
 		position_ += direction * (sin(strike / 0.24 * PI) * 4 if strike < 0.24 else 0)
 	var damaged := fighting and fposmod(visual_time() * 3.0, 1.0) < 0.10
-	draw_spider_body(position_, angle, false, SPIDER_SCALE, damaged)
-	draw_rect(Rect2(position_ + Vector2(-19, -29), Vector2(38, 4)), Color("443b2b"))
-	draw_rect(Rect2(position_ + Vector2(-18, -28), Vector2(36 * colony.enemy_health / Colony.ENEMY_MAX_HEALTH, 2)), Color("d0a573"))
+	if kind == "beetle":
+		draw_beetle(position_, angle, damaged)
+	else:
+		_hunter_coat = kind == "hunter"
+		draw_spider_body(position_, angle, false, HUNTER_SCALE if _hunter_coat else SPIDER_SCALE, damaged)
+		_hunter_coat = false
+	_health_bar_at = position_
+
+func draw_beetle(position_: Vector2, angle: float, damaged: bool) -> void:
+	draw_actor_transform(position_, angle, 1.0)
+	ellipse(Vector2(2, 4), Vector2(17, 10), Color("3d3425", 0.23))
+	var step := visual_time() * 6.0
+	for side in [-1, 1]:
+		for leg in 3:
+			var root := Vector2(-6 + leg * 7, side * 6)
+			var foot := root + Vector2(-3 + leg * 3 + sin(step + leg * 2.1 + side) * 2.0, side * 8)
+			draw_line(root, foot, Color("2b2a22"), 2, false)
+	ellipse(Vector2(3, 0), Vector2(14, 9), Color("20261c"))
+	ellipse(Vector2(3, -1), Vector2(12, 7.5), Color("b9996b") if damaged else Color("3f5f3c"))
+	draw_rect(Rect2(-5, -5, 10, 2), Color("6f9460"))
+	draw_line(Vector2(-8, 0), Vector2(16, 0), Color("20261c"), 1, false)
+	ellipse(Vector2(-12, 0), Vector2(5, 6), Color("2b2a22"))
+	for side in [-1, 1]:
+		draw_line(Vector2(-16, side * 2), Vector2(-21, side * 4), Color("6b5532"), 1.5, false)
+	reset_world_transform()
+
+func draw_windfall() -> void:
+	for site in colony.surface_sites:
+		for i in 8:
+			var t := fposmod(visual_time() * 0.35 + i * 0.137, 1.0)
+			var point := Vector2(float(site.x) + (i - 4) * 11 + sin(t * 9.0 + i) * 4, 205 + t * 46)
+			draw_rect(Rect2(point, Vector2(4, 2) if i % 2 else Vector2(2, 3)), Color("b98a3d", 1.0 - t * 0.4) if i % 3 else Color("7f9a45", 1.0 - t * 0.4))
 
 static func spider_leg_points(leg: int, side: int, dead: bool, step: float = 0.0, compacted: float = 0.0) -> PackedVector2Array:
 	var root := Vector2(-7 + leg * 4, side * 3)
@@ -1075,6 +1134,14 @@ func draw_spider_body(position_: Vector2, angle: float, dead: bool, body_scale: 
 	var highlight := Color("a49690") if dead else Color("e4a5b2") if damaged else Color("8771a9")
 	var gold := Color("ae8b6d") if dead else Color("dda45f")
 	var step := visual_time() * 8.0
+	# Hard-edged shapes: eight legs, a waist and two bodies survive the pixel grid.
+	# The hunter is rust orange with black bands, the spider dark with pale spots.
+	var hunter := _hunter_coat and not dead
+	if hunter:
+		outline = Color("1c1108")
+		shell = Color("d28a43") if not damaged else Color("c4a071")
+		highlight = Color("e9b463")
+		gold = Color("1c1108")
 	for side in [-1, 1]:
 		for leg in 4:
 			var points := spider_leg_points(leg,side,dead,step,compacted)
@@ -1098,6 +1165,9 @@ func draw_spider_body(position_: Vector2, angle: float, dead: bool, body_scale: 
 	draw_rect(Rect2(3, -6, 7, 2), highlight)
 	draw_rect(Rect2(6, -4, 7, 3), highlight)
 	draw_rect(Rect2(5, 4, 8, 2), outline.lightened(0.14))
+	if hunter:
+		for x in [4, 9, 14]:
+			draw_rect(Rect2(x, -6, 2, 12), outline)
 	draw_rect(Rect2(10, -5, 3, 2), gold)
 	draw_rect(Rect2(13, -2, 2, 3), gold)
 	draw_rect(Rect2(-16, -5, 14, 10), outline)
