@@ -34,6 +34,7 @@ var departure_clock := 0.0
 const DEPARTURE_INTERVAL := 0.5
 var _assignment_counts: Dictionary = {}
 var _supply_cache: Dictionary = {}
+var _phase_tally: Dictionary = {}
 var accumulator := 0.0
 const ROOM_TYPES := ["NURSERY_ROOM", "PANTRY_ROOM", "LIVING_ROOM", "PROCESSING_ROOM", "VENTILATION_ROOM", "REFUSE_ROOM", "REARING_ROOM", "GUARD_ROOM", "MINE_ROOM", "FUNGUS_FARM"]
 const MAX_ROOMS := 64
@@ -72,6 +73,7 @@ var rooms: Array = []
 var connections: Array = []
 var _topology_revision := 0
 var _topology_signature := ""
+var _topology_frozen := false
 var _access_cache: Dictionary = {}
 var _segment_cache: Dictionary = {}
 var _rock_face_job := -1
@@ -818,6 +820,8 @@ func room_is_open(slot: int) -> bool:
 	return not room.is_empty() and room.progress >= 1.0 and not is_removing(room)
 
 func refresh_topology() -> void:
+	if _topology_frozen:
+		return
 	# Nine rooms make a compact fingerprint cheap; this also covers editor/test
 	# preview changes without retaining stale routes after a corridor opens.
 	var signature := str(can_excavate_rock()) + ";"
@@ -1323,10 +1327,20 @@ func _assign_manual(agent: Dictionary) -> bool:
 
 func _task_count(phases: Array) -> int:
 	var result := 0
+	# Protein carriers are the one case the phase name alone cannot identify.
+	if not _phase_tally.is_empty() and "carcass_outbound" not in phases:
+		for phase in phases:
+			result += int(_phase_tally.get(phase, 0))
+		return result
 	for agent in agents:
 		if agent.phase in phases or (agent.get("cargo_kind", "plant") == "protein" and agent.phase in ["return", "deliver"] and "carcass_outbound" in phases):
 			result += 1
 	return result
+
+func _recount_phase(from: String, to: String) -> void:
+	if from != to:
+		_phase_tally[from] -= 1
+		_phase_tally[to] = int(_phase_tally.get(to, 0)) + 1
 
 func work_priority(role: String) -> int:
 	if role == "foraging" and not gather_priority:
@@ -1591,7 +1605,7 @@ func _role_available(role: String) -> bool:
 		"guarding": return chamber_ready
 		"foraging": return not sheltering() and departure_clock <= 0 and (_plant_food_needed() or _protein_needed())
 		"processing":
-			return farming_slot() >= 0 or _mine_available() or (waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1) or (raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2) or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0)
+			return farming_slot() >= 0 or (waste >= 1 and refuse_slot() >= 0 and _task_count(["cleaning"]) < 1) or (raw_protein > 0.001 and processing_slot() >= 0 and food < food_capacity() and _task_count(["processing"]) < 2) or (storage_slot() >= 0 and food > 5 and elapsed - stock_tended_at >= 20 and _task_count(["tending_stock"]) == 0) or _mine_available()
 	return false
 
 func _assign_role(agent: Dictionary, role: String) -> void:
@@ -1666,7 +1680,7 @@ func _assign_idle(agent: Dictionary) -> void:
 	var score := -1
 	for role in ["digging", "processing", "nursing", "guarding", "foraging"]:
 		var priority := work_priority(role)
-		if priority <= 0 or not _role_available(role) or int(counts[role]) >= _role_limit(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
+		if priority <= 0 or int(counts[role]) >= _role_limit(role) or not _role_available(role) or (role == "digging" and work_hits_rock() and agent.get("caste","worker") != "miner"):
 			continue
 		var candidate := priority * 100
 		if (role == "nursing" and agent.get("caste", "worker") == "nurse") or (role == "guarding" and agent.get("caste", "worker") == "soldier") or (role == "digging" and agent.get("caste", "worker") in ["digger","miner"]) or (role == "foraging" and agent.get("caste", "worker") == "carrier"):
@@ -1929,12 +1943,27 @@ func tick_workers() -> void:
 	_supply_cache = {"surface": _available_surface_food(), "space": food_capacity() - food - _incoming_plant_food()}
 	# Give specialists first choice of an open matching job. Existing assignments
 	# keep their physical trip, cargo and reservations until their normal boundary.
-	var ordered_agents := agents.duplicate()
-	ordered_agents.sort_custom(func(a: Dictionary, b: Dictionary):
-		var rank_a := _assignment_rank(a)
-		var rank_b := _assignment_rank(b)
-		return rank_a < rank_b if rank_a != rank_b else int(a.id) < int(b.id))
+	# Rank each ant once; native [rank, id, index] sorting then needs no callbacks.
+	var order: Array = []
+	for index in agents.size():
+		order.append([_assignment_rank(agents[index]), int(agents[index].id), index])
+	order.sort()
+	var ordered_agents: Array = order.map(func(entry: Array): return agents[entry[2]])
+	# Agents cannot open or close passages in this pass; the excavation that can
+	# runs later in tick(). Fingerprint the nest once, not for every route lookup.
+	refresh_topology()
+	_topology_frozen = true
+	for agent in agents:
+		_phase_tally[agent.phase] = int(_phase_tally.get(agent.phase, 0)) + 1
+	# An ant changes only its own phase here, so settling the previous one keeps
+	# the tally exact without rescanning the colony for every resting ant.
+	var previous: Dictionary = {}
+	var counted_phase := ""
 	for agent in ordered_agents:
+		if not previous.is_empty():
+			_recount_phase(counted_phase, previous.phase)
+		previous = agent
+		counted_phase = agent.phase
 		if agent.phase in ["haul_outbound","haul_wait","haul_return"]:
 			continue
 		if agent.phase == "digging" and (active_job().is_empty() or work_priority("digging") == 0):
@@ -1956,6 +1985,8 @@ func tick_workers() -> void:
 		if agent.phase == "tending_stock" and (not room_is_open(int(agent.slot)) or room_at(int(agent.slot)).get("kind", "") != "PANTRY_ROOM"):
 			agent.phase = "idle"
 		if agent.phase == "idle":
+			_recount_phase(counted_phase, "idle")
+			counted_phase = "idle"
 			_assign_idle(agent)
 		var manual_supplier: bool = assignment_manual and int(agent.get("assigned_room",-1)) >= 0 and assignment_room_kind(agent) == "PANTRY_ROOM" and int(agent.slot) == int(agent.assigned_room)
 		if ((work_priority("foraging") == 0 and not manual_supplier) or sheltering()) and not agent.get("expedition", false) and agent.phase in ["outbound", "collect", "carcass_outbound", "carcass_collect"]:
@@ -2048,6 +2079,8 @@ func tick_workers() -> void:
 					waste = maxf(0.0, waste - 1.0)
 					agent.phase = "idle"
 
+	_topology_frozen = false
+	_phase_tally.clear()
 	_assignment_counts.clear()
 	_supply_cache.clear()
 

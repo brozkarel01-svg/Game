@@ -11,6 +11,10 @@ Aktualizováno 4. prosince 2026 při obnově zdrojů a dokončení uživatelem s
 - Při navázání přečíst tento soubor, `AGENTS.md`, `git status --short --branch` a `git log -3 --oneline`; zachovat případné novější úpravy. Hudbu znovu neskládat bez zpětné vazby.
 - **Další implementační krok:** sjednocení ostatní herní grafiky do soudržného 8bitového stylu. Nejprve prohlédnout skutečný obraz hry a stávající assety; zachovat čitelnost na telefonu. Uživatel tímto handoffem nežádá přechod do Unity.
 
+## Výkon velkých kolonií (1. ledna 2027)
+
+Uživatel zařadil zrychlení před grafickou etapu. `tick_workers()` nyní během jednoho průchodu drží otisk chodeb a součty činností a pořadí mravenců počítá jednou. Chování simulace, uložení ani RNG se nezměnily: otisky stavu před úpravou a po ní byly shodné v pěti scénářích. Při asi 124 mravencích a 15 komorách klesl medián kroku z 33 na 4,6 ms s aktivními ložisky (18 na 6 ms bez nich), dohnání 5 minut nepřítomnosti z 10,6 na 1,3 s (stolní Linux, headless; telefon neměřen). Kontrola: `tests/test_worker_pass_cache.gd`. Prošlo 66/66 sad; `test_pixels` a `test_caste_art` stále vyžadují existující složku `/workspace/qa`.
+
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
