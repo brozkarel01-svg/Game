@@ -47,6 +47,8 @@ Video skutečného rendereru zachycuje 15 simulačních sekund (4× běžné her
 
 Audit skutečné simulace potvrdil herní přínos všech deseti typů. Tato etapa je zpřístupňuje v popisech a doplňuje samostatnou část **Where to place it** při výběru stavby, v inspektoru komory i v nápovědě. Delší podrobnosti lze posouvat prstem; zůstává dostupné potvrzení i zavření. Texty hry zůstávají anglické.
 
+Tabulka popisuje v0.15; pozdější přínosy komor jsou v [CHAMBER_ROLES.md](CHAMBER_ROLES.md).
+
 | Komora | Konkrétní důvod ke stavbě | Podložené doporučení umístění |
 |---|---|---|
 | Nursery | První líheň násobí vývoj plodu 1,2 před celkovým limitem; tlumí změny vlhkosti za deště. | Krátké přístupové cesty ošetřovatelů. Hloubka bonus nezvyšuje. |

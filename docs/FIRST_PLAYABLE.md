@@ -92,7 +92,7 @@ Colony → Work priorities dovoluje nastavit pět skupin na Off, Normal nebo Hig
 
 - Digging: existující fronta výkopů, nejvýše dvě dělnice současně kvůli rychlosti čela výkopu.
 - Foraging: sběr rostlinné potravy a doprava kořisti; vyšší priorita přidělí větší podíl volných pracovníků.
-- Brood care: pečovatelky dojdou k lůžkům a ošetřují plod; Nurse poskytuje 7,5 % vývoje navíc, ostatní kasty 5 %. Auto přiděluje nejvýše dvě pečovatelky; společný bonus nepřesáhne 15 % ani při ručním přidělení více jedinců. Královna zvládne počáteční plod sama.
+- Brood care: pečovatelky dojdou k lůžkům a ošetřují plod; Nurse poskytuje 7,5 % vývoje navíc, ostatní kasty 5 %. Auto přiděluje jednu pečovatelku na každou plodovou komoru (nejvýše jednu na čtyři dospělce, při High o jednu víc); společný bonus nepřesáhne 15 % ani při ručním přidělení více jedinců. Královna zvládne počáteční plod sama.
 - Handling: zpracování bílkovin, úklid, pěstování hub, těžba zpřístupněných ložisek a krátké třídění již uložené potravy. Třídění nevytváří potravu.
 - Guarding: patrola u vstupu do hnízda. Bojové výpravy dál zadává hráč z karty Expedition.
 

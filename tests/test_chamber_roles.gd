@@ -165,6 +165,70 @@ func test_plant_carers_survive_a_save() -> void:
 	FileAccess.open(path, FileAccess.WRITE).store_string(JSON.stringify(old))
 	check(not Colony.new().load_game(path), "Format 18 cannot contain plant carers")
 
+func test_hunger_outranks_plant_care() -> void:
+	var c := bare(6)
+	for i in 4:
+		c.agents[i].phase = "outbound"
+		c.agents[i].cargo_kind = "care"
+		c.agents[i].forage_site = 1
+	c.food = 2.5
+	c.surface_site_at(0).remaining = 12.0
+	c.set_work_priority("guarding", 2)
+	c.tick()
+	check(c.agents.any(func(ant): return ant.cargo_kind == "plant" and ant.phase == "outbound"), "Plant carers used up the urgent foraging places")
+
+func test_each_nursery_gets_its_own_carer() -> void:
+	var c := colony(["NURSERY_ROOM", "NURSERY_ROOM", "NURSERY_ROOM", "LIVING_ROOM"], 30)
+	for i in 12:
+		c.brood.append({"id": i + 1, "caste": "worker", "stage": 0, "age": 0.0})
+	c.next_brood_id = 13
+	# Two carers already crowd one chamber, as they can after a new one opens.
+	for i in 3:
+		c.agents[i].phase = "nursing"
+		c.agents[i].slot = int(c.rooms[i % 2].slot)
+		c.agents[i].timer = 2.0
+	for i in 160:
+		for item in c.brood:
+			item.age = 0.0
+		c.food = 30.0
+		c.tick()
+	check(c.staffed_nurseries() == 3, "Carers crowded together: %d" % c.staffed_nurseries())
+	var sparse := colony(["REARING_ROOM", "NURSERY_ROOM", "NURSERY_ROOM"], 30)
+	sparse.brood = [{"id": 1, "caste": "worker", "stage": 0, "age": 0.0}]
+	sparse.next_brood_id = 2
+	sparse.tick()
+	check(sparse.role_counts().nursing == 1, "Several carers crowded around one egg")
+
+func test_plant_care_keeps_a_reserve() -> void:
+	for adults in [6, 20]:
+		var c := bare(adults)
+		c.set_work_priority("nursing", 0)
+		var fewest: int = adults
+		for i in 60:
+			c.tick()
+			fewest = mini(fewest, c.agents.filter(func(ant): return ant.phase == "idle").size())
+		check(fewest >= 3, "Plant care left only %d of %d ants free" % [fewest, adults])
+
+func test_store_bonus_reserves_its_space() -> void:
+	var c := colony(["PANTRY_ROOM"], 1)
+	c.agents[0].phase = "return"
+	c.agents[0].cargo = 2.0
+	c.agents[0].slot = c.storage_slot()
+	check(is_equal_approx(c._incoming_plant_food(), 2.5), "The store bonus has no reserved space")
+
+func test_foraging_off_recalls_reserved_carers() -> void:
+	var c := colony(["PANTRY_ROOM"], 1)
+	c.set_assignment_mode(true)
+	var ant: Dictionary = c.agents[0]
+	check(c.assign_agent_to_room(int(ant.id), c.storage_slot()), "Could not reserve a supplier")
+	ant.phase = "outbound"
+	ant.cargo_kind = "care"
+	ant.forage_site = 1
+	ant.slot = c.storage_slot()
+	c.set_work_priority("foraging", 0)
+	c.tick()
+	check(ant.phase not in ["outbound", "collect"], "A reserved carer ignored Foraging Off")
+
 func _initialize() -> void:
 	test_staffed_nurseries_speed_up_the_queen()
 	test_second_chambers_open_work_places()
@@ -173,6 +237,11 @@ func _initialize() -> void:
 	test_idle_ants_help_plants_recover()
 	test_plant_care_respects_rest_and_shelter()
 	test_plant_carers_survive_a_save()
+	test_hunger_outranks_plant_care()
+	test_each_nursery_gets_its_own_carer()
+	test_store_bonus_reserves_its_space()
+	test_foraging_off_recalls_reserved_carers()
+	test_plant_care_keeps_a_reserve()
 	if failures == 0:
 		print("PASS: nurseries, work places, food stores and plant care")
 	quit(1 if failures > 0 else 0)

@@ -15,6 +15,10 @@ Aktualizováno 4. prosince 2026 při obnově zdrojů a dokončení uživatelem s
 
 Uživatel zařadil zrychlení před grafickou etapu. `tick_workers()` nyní během jednoho průchodu drží otisk chodeb a součty činností a pořadí mravenců počítá jednou. Chování simulace, uložení ani RNG se nezměnily: otisky stavu před úpravou a po ní byly shodné v pěti scénářích. Při asi 124 mravencích a 15 komorách klesl medián kroku z 33 na 4,6 ms s aktivními ložisky (18 na 6 ms bez nich), dohnání 5 minut nepřítomnosti z 10,6 na 1,3 s (stolní Linux, headless; telefon neměřen). Kontrola: `tests/test_worker_pass_cache.gd`. Prošlo 66/66 sad; `test_pixels` a `test_caste_art` stále vyžadují existující složku `/workspace/qa`.
 
+## Smysl komor (1. ledna 2027)
+
+Uživatel zařadil význam komor před grafickou etapu. Pravidla a důvody: [CHAMBER_ROLES.md](CHAMBER_ROLES.md). Obsazené Nursery zrychlují kladení, další pracovní komory otevírají místa, Food store dává +25 % z nákladu a volní mravenci pečují o prázdné rostliny. Formát uložení je 19. Ve skriptovaných hrách (čas při 1×) dosáhla pestrá kolonie 100 mravenců za 49–52 minut, kolonie jen s Living chambers za 68; nečinných bylo 46–51 % proti 71 %. Neověřeno na telefonu ani hráčem; veřejná verze zůstává v0.15.
+
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
