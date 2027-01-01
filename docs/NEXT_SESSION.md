@@ -1,6 +1,6 @@
 # Under the Roots předání pro další konverzaci
 
-Aktualizováno 4. prosince 2026 při obnově zdrojů a dokončení uživatelem schváleného uploadu na veřejný GitHub. Hudební etapa je hotová; další grafická etapa zatím nezačala. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
+Aktualizováno 1. ledna 2027. Hudební i grafická etapa jsou hotové, veřejně nenasazené. Hlavní vstupní dokument je [HANDOFF.md](../HANDOFF.md).
 
 ## Stav a první krok
 
@@ -9,14 +9,30 @@ Aktualizováno 4. prosince 2026 při obnově zdrojů a dokončení uživatelem s
 - Pracovní projekt `/workspace/Game`, větev `main`, **Godot 4.6.3**, GDScript. Vždy použít **Ponytail**, nejprve existující kód a nativní funkce; žádné zbytečné závislosti. Pravidla jsou v `AGENTS.md`.
 - Uživatel chce řešit **jeden bod až do dokončení a ověření**, teprve poté další. Paralelní pomoc pouze v rámci téhož bodu.
 - Při navázání přečíst tento soubor, `AGENTS.md`, `git status --short --branch` a `git log -3 --oneline`; zachovat případné novější úpravy. Hudbu znovu neskládat bez zpětné vazby.
-- **Další implementační krok:** sjednocení ostatní herní grafiky do soudržného 8bitového stylu. Nejprve prohlédnout skutečný obraz hry a stávající assety; zachovat čitelnost na telefonu. Uživatel tímto handoffem nežádá přechod do Unity.
+- **Další krok:** zpětná vazba uživatele a zkouška na telefonu, potom rozhodnutí o novém veřejném vydání. Přechod do Unity uživatel nežádá.
+
+## Výkon velkých kolonií (1. ledna 2027)
+
+Uživatel zařadil zrychlení před grafickou etapu. `tick_workers()` nyní během jednoho průchodu drží otisk chodeb a součty činností a pořadí mravenců počítá jednou. Chování simulace, uložení ani RNG se nezměnily: otisky stavu před úpravou a po ní byly shodné v pěti scénářích. Při asi 124 mravencích a 15 komorách klesl medián kroku z 33 na 4,6 ms s aktivními ložisky (18 na 6 ms bez nich), dohnání 5 minut nepřítomnosti z 10,6 na 1,3 s (stolní Linux, headless; telefon neměřen). Kontrola: `tests/test_worker_pass_cache.gd`. Prošlo 66/66 sad; `test_pixels` a `test_caste_art` stále vyžadují existující složku `/workspace/qa`.
+
+## Smysl komor (1. ledna 2027)
+
+Uživatel zařadil význam komor před grafickou etapu. Pravidla a důvody: [CHAMBER_ROLES.md](CHAMBER_ROLES.md). Obsazené Nursery zrychlují kladení, další pracovní komory otevírají místa, Food store dává +25 % z nákladu a volní mravenci pečují o prázdné rostliny. Formát uložení je 19. Ve skriptovaných hrách (čas při 1×) dosáhla pestrá kolonie 100 mravenců za 49–52 minut, kolonie jen s Living chambers za 68; nečinných bylo 46–51 % proti 71 %. Neověřeno na telefonu ani hráčem; veřejná verze zůstává v0.15.
+
+## Pavouk a setkání na povrchu (1. ledna 2027)
+
+Uživatel zařadil pavouka a setkání před grafiku. Pravidla: [SURFACE_ENCOUNTERS.md](SURFACE_ENCOUNTERS.md). Pavouk vrací údery, přibyl velký Hunter, Beetle a Windfall, karta Expedition ukazuje bezpečnou sílu. Formát uložení je 20. Skriptované hry (1×, 100 mravenců): nikdy nebojovat 49 min, vždy poslat tři dělnice 53 min a 6 ztrát, řídit se silou 46–47 min bez ztrát. Neověřeno na telefonu ani hráčem.
+
+## Jednotný 8bitový styl (1. ledna 2027)
+
+Pravidla: [PIXEL_STYLE.md](PIXEL_STYLE.md). Mapu převádí na mřížku a paletu 48 barev jeden shader (`scripts/pixel_map.gdshader`, `scripts/pixel_map.gd`); popisky se kreslí nad ním. Pavouk a Hunter mají nové pixelové siluety. Rozhraní má pixelové rámečky (`scripts/nest_ui_art.gd`) a písmo VT323 pro nadpisy, tlačítka a čísla. Ověřeno snímky v softwarovém OpenGL; výkon shaderu ani vzhled na telefonu ověřeny nejsou.
 
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
-2. Sjednotit **veškerou herní grafiku** do 8bitového stylu. Tato nová etapa ještě nezačala; interiéry komor z v0.15 jsou už hotové a slouží jako základ.
-3. Upravit pavouka. Jeho nový návrh ještě nezačal.
-4. Zpestřit a více znáhodnit setkání na povrchu. Zatím žádná změna simulace/RNG; zachovat férové varování, kompatibilitu uložených her a bezpečný offline postup.
+2. Hotovo: jednotný 8bitový styl mapy a rozhraní.
+3. Hotovo: chování i vzhled pavouka.
+4. Hotovo: rozmanitá setkání na povrchu.
 5. Předložit konkrétní ukázky a rozhodnutí ano/ne. Před novým veřejným vydáním získat souhlas. Uživatel výslovně schválil nahrání zdrojů a handoffu na veřejný GitHub `brozkarel01-svg/Game`; souhlas s tímto uploadem není souhlas s novým nasazením hry.
 
 ## Dokončená hudba

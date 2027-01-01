@@ -296,12 +296,12 @@ func _goal(colony: Colony, agent: Dictionary, time: float) -> Dictionary:
 		branch = -2
 		distance = length(-2)
 		local = colony.combat_position(agent)
-		fighting = colony.danger_active() and colony.enemy_health > 0 and Vector2(local).distance_to(colony.spider_position()) <= 52
+		fighting = colony.is_fighting(agent)
 		if fighting:
-			look_at = colony.spider_position()
+			look_at = colony.enemy_position()
 	elif agent.phase in ["outbound", "collect", "return", "deliver", "carcass_outbound", "carcass_collect"]:
 		var surface_branch := -2
-		if kind == "plant" and not agent.get("expedition",false):
+		if kind in ["plant", "care"] and not agent.get("expedition",false):
 			var endpoint := colony.surface_site_position(int(agent.get("forage_site",-1)))
 			if not endpoint.is_equal_approx(Colony.SURFACE_FOOD):
 				surface_branch = _protein_route(endpoint)

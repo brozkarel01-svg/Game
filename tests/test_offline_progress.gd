@@ -84,13 +84,13 @@ func _initialize() -> void:
 	# A player returning midway through a visit missed its warning. That visit
 	# stays nonlethal rather than spending a short contact deadline immediately.
 	var missed_warning = ready_colony(6)
-	missed_warning.elapsed = 137
+	missed_warning.elapsed = Sim.DANGER_START - 1.0
 	for agent in missed_warning.agents:
 		agent.phase = "collect"
 		agent.travel = 1.0
-		agent.timer = 10.0
+		agent.timer = 60.0
 	Away.stamp(missed_warning, 1000, false)
-	result = Away.apply(missed_warning, 1000.25)
+	result = Away.apply(missed_warning, 1000.0 + 18.0 / Sim.BASE_TEMPO)
 	check(missed_warning.danger_active(), "Missed-warning fixture left active visit")
 	missed_warning.advance(4)
 	check(missed_warning.lost_workers == 0 and missed_warning.workers == 6, "Unwarned return visit killed a worker")

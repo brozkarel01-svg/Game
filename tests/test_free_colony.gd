@@ -172,7 +172,7 @@ func manual_arrival_and_loaded_handoff() -> void:
 		c.tick_workers()
 		if carrier.phase == "nursing":
 			break
-	check(carrier.phase == "nursing" and carrier.cargo == 0 and is_equal_approx(c.delivered - before, 3.0), "Loaded worker did not finish delivery before entering its reserved task")
+	check(carrier.phase == "nursing" and carrier.cargo == 0 and is_equal_approx(c.delivered - before, 3.0 * Colony.FOOD_STORE_KEEP), "Loaded worker did not finish delivery before entering its reserved task")
 	restore(c, "manual assignments and physical station travel")
 	check(c.unassign_agent(carrier.id), "Could not remove manual reservation")
 	c.set_assignment_mode(false)

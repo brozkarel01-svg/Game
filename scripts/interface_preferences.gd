@@ -23,6 +23,10 @@ func save_preferences(path: String = PREFS_PATH) -> bool:
 func font_size(base: int) -> int:
 	return int(round(base * LARGE_SCALE)) if large_text else base
 
+# Scales the base size further when the control draws with the pixel font.
+func _sized(node: Node, base: int) -> int:
+	return NestUIArt.pixel_size(base) if node.get_theme_font("font") == NestUIArt.pixel_font() else base
+
 func apply(controller: Control) -> void:
 	_apply_fonts(controller, controller)
 	# The wordmark and compact numeric cards share fixed rows. Grow reading
@@ -31,12 +35,12 @@ func apply(controller: Control) -> void:
 		var label: Label = controller.labels[key]
 		var base := int(label.get_meta("standard_font_size", label.get_theme_font_size("font_size")))
 		if key == "TITLE" or key == "notice":
-			label.add_theme_font_size_override("font_size", base)
+			label.add_theme_font_size_override("font_size", _sized(label, base))
 		elif str(key).begins_with("stat_title_"):
 			label.add_theme_font_size_override("font_size", 14 if large_text else base)
 		elif str(key).begins_with("stat_value_"):
-			label.add_theme_font_size_override("font_size", 20 if large_text else base)
-	controller.quest_button.add_theme_font_size_override("font_size", 14 if large_text else 12)
+			label.add_theme_font_size_override("font_size", _sized(label, 20 if large_text else base))
+	controller.quest_button.add_theme_font_size_override("font_size", _sized(controller.quest_button, 13 if large_text else 12))
 	controller.labels.BUILD_HINT.text = controller.tr("UI_BUILD_HINT" if large_text else "BUILD_HINT")
 	for card in controller.caste_buttons.values():
 		card.custom_minimum_size.y = 164 if large_text else 132
@@ -64,7 +68,7 @@ func _apply_fonts(node: Node, controller: Control) -> void:
 		if not node.has_meta("standard_font_size"):
 			node.set_meta("standard_font_size", node.get_theme_font_size("font_size"))
 		var base := int(node.get_meta("standard_font_size"))
-		var wanted := font_size(base)
+		var wanted := _sized(node, font_size(base))
 		if node is Button and node.get_parent() == controller and not node.text.is_empty():
 			# Fixed HUD buttons retain their hit areas. Use the largest readable
 			# size that fits their existing width rather than truncating an action.

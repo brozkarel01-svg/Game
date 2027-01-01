@@ -47,7 +47,7 @@ func _initialize() -> void:
 	check(result.ok, "Version 17 backup failed migration")
 	if result.ok:
 		check(result.candidate.surface_sites.all(func(site): return site.priority == 1), "Old sources did not migrate to Normal")
-	for version in range(1, 19):
+	for version in range(1, 21):
 		var old := Colony.new().snapshot(false)
 		old.version = version
 		check(Backup.decode(encode(old)).ok, "Supported save version failed: " + str(version))
@@ -55,7 +55,7 @@ func _initialize() -> void:
 		result = Backup.decode(invalid)
 		check(not result.ok and result.error == "BACKUP_INVALID", "Malformed JSON accepted")
 	var future := original.snapshot(false)
-	future.version = 19
+	future.version = 21
 	result = Backup.decode(encode(future))
 	check(not result.ok and result.error == "BACKUP_UNSUPPORTED", "Future format was not identified")
 	result = Backup.decode("ě".repeat(Backup.MAX_BYTES / 2 + 1))
