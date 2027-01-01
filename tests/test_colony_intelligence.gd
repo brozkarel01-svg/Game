@@ -146,7 +146,7 @@ func predator_awareness() -> void:
 		if worker.get("expedition", false):
 			check(worker.phase == "outbound" and c.assignment_reason(worker) == "ordered_expedition", "An ordered expedition was automatically recalled")
 	save_roundtrip(c)
-	c.elapsed = Colony.DANGER_START + Colony.DANGER_WARNING + Colony.DANGER_DURATION + 1
+	c.elapsed = Colony.DANGER_START + Colony.DANGER_WARNING + 18.0 + 1
 	check(not c.sheltering(), "Colony stayed sheltered after the visit ended")
 	var away := fixture(3)
 	away.elapsed = Colony.DANGER_START

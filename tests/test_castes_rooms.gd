@@ -199,7 +199,7 @@ func guard_and_combat() -> void:
 	check(c.role_counts().guarding == 2 and c.guard_combat_bonus() == 1, "Unfinished guard post provided benefits")
 	c.rooms[0].progress = 1.0
 	c.tick_workers()
-	check(c.role_counts().guarding == 3 and is_equal_approx(c.guard_combat_bonus(), 1.1), "Completed guard post did not extend guard coverage")
+	check(c.role_counts().guarding == 3 and is_equal_approx(c.guard_combat_bonus(), 1.25), "Completed guard post did not extend guard coverage")
 	check(c.expedition_size == 0, "Local guard room auto-dispatched a lethal expedition")
 	check(c.request_removal(0) and c.guard_combat_bonus() == 1.0, "Removing guard post retained combat bonus")
 	for i in 160:
@@ -242,7 +242,7 @@ func guard_and_combat() -> void:
 	var soldier_damage := battle_damage("soldier", false)
 	var post_damage := battle_damage("soldier", true)
 	check(is_equal_approx(soldier_damage, worker_damage * 2.0), "Soldier did not deal double real combat damage")
-	check(is_equal_approx(post_damage, soldier_damage * 1.1), "Guard post did not improve actual nearby expedition damage")
+	check(is_equal_approx(post_damage, soldier_damage * 1.25), "Guard post did not improve actual nearby expedition damage")
 
 func battle_damage(caste: String, guard_post: bool) -> float:
 	var c := fixture(1)
@@ -255,9 +255,9 @@ func battle_damage(caste: String, guard_post: bool) -> float:
 	c.agents[0].travel = 1.0
 	c.elapsed = Colony.DANGER_START + Colony.DANGER_WARNING + 5.0
 	c.enemy_cycle = c.danger_cycle()
-	c.enemy_health = Colony.ENEMY_MAX_HEALTH
+	c.enemy_health = c.enemy_max_health()
 	c.tick_danger()
-	return Colony.ENEMY_MAX_HEALTH - c.enemy_health
+	return c.enemy_max_health() - c.enemy_health
 
 func saves_migration_and_validation() -> void:
 	var c := fixture(3)

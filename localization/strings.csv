@@ -54,7 +54,19 @@ SOLID_ROCK,Solid rock. Miners can slowly open passages through it.
 FILL_STATUS,Backfilling %s · %d%% left · %d ants
 SPIDER_WARNING,Spider approaching. Prepare a group or recall foragers.
 SPIDER_ACTIVE,Spider nearby. Send a group or recall foragers.
-SURFACE_WARNING,Spider approaching
+SURFACE_WARNING_SPIDER,Spider approaching
+SURFACE_WARNING_HUNTER,Large hunting spider approaching
+SURFACE_WARNING_BEETLE,Beetle approaching
+SURFACE_WARNING_WINDFALL,Wind in the branches
+HUNTER_WARNING,Large hunter approaching. Check your team strength.
+HUNTER_ACTIVE,Large hunter nearby. Foraging is paused for safety.
+BEETLE_WARNING,Hungry beetle approaching. It will eat plant food.
+BEETLE_ACTIVE,A beetle is eating plants. A team can drive it off.
+WINDFALL_WARNING,Wind is rising. Ripe food may fall soon.
+WINDFALL_ACTIVE,Ripe food fell and refilled a plant source.
+SPIDER_BEATEN,Spider defeated. Its body waits on the surface.
+HUNTER_BEATEN,Large hunter defeated. You found 4 fungus.
+BEETLE_BEATEN,The beetle was driven off.
 LOSSES_STATUS,Workers lost to spiders: %d
 FILL_QUEUED,Room closed. Workers will backfill it and free the site.
 PLAN_CANCELLED,Unfinished plan cancelled. The site is free again.
@@ -84,7 +96,8 @@ FOOD_WARNING,Food is running low. Brood development is slowing.
 WEATHER_RAIN,Rain
 WEATHER_CLEAR,Clear
 CONDITIONS,%s · Moisture %.0f%% · Development %.0f%%
-EXPEDITION_INFO,Expedition: %d / 6 · Spider health: %.1f · Defeated: %d
+EXPEDITION_INFO,Strength: %.0f (no losses at %d+) · Spider health: %.0f / %.0f
+EXPEDITION_BEETLE,Beetle health: %.0f / %.0f · It harms only plants.
 EXPEDITION_NONE,No expedition
 EXPEDITION_TRAVELLING,Travelling to the surface
 EXPEDITION_GUARDING,Guarding the surface
@@ -98,8 +111,7 @@ AWAY_CAPPED,Offline work is limited to five minutes per absence at normal speed.
 GOAL,"Grow a stable colony: first 50 adults, then expand toward 150."
 LOSSES_SHORT, · Lost: %d
 COLONY_PROGRESS,Colony · %d / %d adults
-EXPEDITION_CLEAR,"Patrol: %d / 6 · Surface clear · Defeated: %d
-Processing chamber unlocks team hauling after a victory."
+EXPEDITION_CLEAR,Surface clear · Spiders defeated: %d
 RAIN_APPROACHING,Dark clouds gathering
 SPIDER_FIGHTING,Fighting automatically. Reinforce or order a retreat.
 COLONY_STRANDED,Food exhausted. Start a new colony from Settings.
@@ -239,8 +251,8 @@ SPECIALISTS_READY,All specialist castes are available to raise.
 REARING_ROOM,Rearing hall
 REARING_ROOM_HELP,"Unlocks Nurses, Soldiers, Diggers, Carriers and Miners, and houses brood. Choose a caste at the queen; raising it still needs food, time and housing."
 GUARD_ROOM,Guard chamber
-GUARD_ROOM_HELP,"Adds 10% damage to sent expeditions and one automatic entrance guard, up to three. One completed chamber provides the bonus; send an expedition to fight."
-GUARD_POST_DETAILS,Adds one local guard slot (up to three) and +10% expedition combat damage. Set Guarding in Work priorities to staff patrols.
+GUARD_ROOM_HELP,"Adds 25% damage to sent expeditions and one automatic entrance guard, up to three. One completed chamber provides the bonus; send an expedition to fight."
+GUARD_POST_DETAILS,Adds one local guard slot (up to three) and +25% expedition combat damage. Set Guarding in Work priorities to staff patrols.
 CASTE_DIGGER,Digger
 CASTE_CARRIER,Carrier
 CASTE_DIGGER_HELP,"Strong excavator. Digs 50% faster after reaching the work front, and helps with other tasks."
@@ -344,7 +356,7 @@ GUIDE_CASTES,"Worker, Nurse, Soldier, Digger, Carrier and Miner belong to one co
 GUIDE_WORK_TITLE,Automatic or manual work
 GUIDE_WORK,"In Auto, workers balance Digging, Foraging, Brood care, Handling and Guarding using your priorities. Handling includes processing, mining, gardening and cleaning. In Colony, switch Work to Manual, tap a finished chamber and choose Assign ants. Deliveries and current visits finish before reassignment. Unassigned ants keep helping the colony. Auto remembers room reservations for later."
 GUIDE_SURVIVAL_TITLE,Warnings and expeditions
-GUIDE_SURVIVAL,"Low food and poor moisture first slow development. Warnings give you time to react. Ordinary foragers shelter from the spider. Expedition sends defenders; you can reinforce or retreat, and fighting happens automatically. Rain slows work and changes moisture. Ventilation and brood rooms help conditions. After victory, a completed Processing chamber unlocks whole-spider hauling. Keep Foraging enabled and at least two ants free. The team gathers at the body, carries it through opened passages and deposits raw protein only after reaching the chamber."
+GUIDE_SURVIVAL,"Low food and poor moisture first slow development. Warnings give you time to react. Foragers shelter from spiders. A spider strikes one fighter every few seconds, so compare team strength with the safe strength on the Expedition tab: a soldier counts as two. Reinforce or retreat at any time. Large hunters are tougher but leave 4 fungus. Beetles harm only plants, and wind can refill one. Rain slows work and changes moisture. Ventilation and brood rooms help conditions. After victory, a completed Processing chamber unlocks whole-spider hauling. Keep Foraging enabled and at least two ants free. The team gathers at the body, carries it through opened passages and deposits raw protein only after reaching the chamber."
 GUIDE_SAVING_TITLE,"Saving, absence and music"
 GUIDE_SAVING,"The game saves automatically and offers Save / Load. While away, the colony advances for at most five real minutes at base speed; saved pause is respected and lethal events are disabled. Each browser keeps its own local colony. In Settings, switch Music on and adjust the volume. Previously enabled music resumes after your first touch. Settings > Colony backups exports a file for another browser or device. Import validates it and asks before replacing your colony; it restores the saved moment without time-away rewards. Text size in Settings switches Standard or Large reading text and is saved separately on this device."
 ROOM_DETAILS,Room details

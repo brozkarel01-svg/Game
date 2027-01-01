@@ -19,12 +19,16 @@ Uživatel zařadil zrychlení před grafickou etapu. `tick_workers()` nyní běh
 
 Uživatel zařadil význam komor před grafickou etapu. Pravidla a důvody: [CHAMBER_ROLES.md](CHAMBER_ROLES.md). Obsazené Nursery zrychlují kladení, další pracovní komory otevírají místa, Food store dává +25 % z nákladu a volní mravenci pečují o prázdné rostliny. Formát uložení je 19. Ve skriptovaných hrách (čas při 1×) dosáhla pestrá kolonie 100 mravenců za 49–52 minut, kolonie jen s Living chambers za 68; nečinných bylo 46–51 % proti 71 %. Neověřeno na telefonu ani hráčem; veřejná verze zůstává v0.15.
 
+## Pavouk a setkání na povrchu (1. ledna 2027)
+
+Uživatel zařadil pavouka a setkání před grafiku. Pravidla: [SURFACE_ENCOUNTERS.md](SURFACE_ENCOUNTERS.md). Pavouk vrací údery, přibyl velký Hunter, Beetle a Windfall, karta Expedition ukazuje bezpečnou sílu. Formát uložení je 20. Skriptované hry (1×, 100 mravenců): nikdy nebojovat 49 min, vždy poslat tři dělnice 53 min a 6 ztrát, řídit se silou 46–47 min bez ztrát. Neověřeno na telefonu ani hráčem.
+
 ## Fronta podle uživatele
 
 1. Hotová hudební etapa: vlastní zapamatovatelný motiv kolonie a samostatná bojová varianta. Případná konkrétní zpětná vazba k poslechu má přednost.
 2. Sjednotit **veškerou herní grafiku** do 8bitového stylu. Tato nová etapa ještě nezačala; interiéry komor z v0.15 jsou už hotové a slouží jako základ.
-3. Upravit pavouka. Jeho nový návrh ještě nezačal.
-4. Zpestřit a více znáhodnit setkání na povrchu. Zatím žádná změna simulace/RNG; zachovat férové varování, kompatibilitu uložených her a bezpečný offline postup.
+3. Hotovo: pavouk.
+4. Hotovo: rozmanitá setkání na povrchu.
 5. Předložit konkrétní ukázky a rozhodnutí ano/ne. Před novým veřejným vydáním získat souhlas. Uživatel výslovně schválil nahrání zdrojů a handoffu na veřejný GitHub `brozkarel01-svg/Game`; souhlas s tímto uploadem není souhlas s novým nasazením hry.
 
 ## Dokončená hudba

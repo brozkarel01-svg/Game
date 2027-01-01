@@ -12,7 +12,7 @@ func fixture() -> Colony:
 	c.chamber_ready = true
 	c.founding_progress = 1.0
 	c.founding_elapsed = Colony.FOUNDING_DURATION
-	c.elapsed = 350.0
+	c.elapsed = 360.0 # Between visits.
 	c.food = 100.0
 	c.workers = 8
 	c.sync_agents()

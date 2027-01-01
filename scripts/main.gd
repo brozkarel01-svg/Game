@@ -123,9 +123,9 @@ var previous_rooms: Dictionary = {}
 var previous_connections: Dictionary = {}
 var previous_elapsed := 0.0
 var previous_founding := 0.0
-var previous_spider := Vector2.ZERO
+var previous_enemy := Vector2.ZERO
 var previous_haul: Dictionary = {}
-var previous_danger := false
+var previous_enemy_present := false
 var previous_ready := false
 var have_previous := false
 var heading_cache: Dictionary = {}
@@ -175,6 +175,7 @@ func _ready() -> void:
 	map_frame.add_child(world_view)
 	build_ui()
 	if restore_on_start:
+		colony.encounter_seed = randi() & 0x7fffffff
 		restore_colony(true)
 	# Music keeps its own preferences and waits for the first touch before
 	# resuming an enabled preference, as required by mobile browsers.
@@ -522,7 +523,10 @@ func _process(delta: float) -> void:
 	set_screen_playing(not paused and not reading)
 	visual_delta = 0.0 if paused or reading else minf(delta, 0.5) * speed * Colony.BASE_TEMPO
 	if not paused and not reading:
+		var enemy_before := colony.enemy_present()
 		colony.advance(visual_delta)
+		if enemy_before and colony.encounter_present() and colony.enemy_health <= 0:
+			show_notice(colony.encounter_kind().to_upper() + "_BEATEN")
 	if music != null:
 		music.set_combat(colony.expedition_status() == "fighting")
 	update_actor_motion(visual_delta)
@@ -546,13 +550,15 @@ func _process(delta: float) -> void:
 	refresh_quest_button()
 	var job := colony.active_job()
 	if colony.danger_active():
-		labels.status.text = tr("SPIDER_FIGHTING" if colony.expedition_status() == "fighting" else "SPIDER_SHELTERING" if colony.behavior_status() == "sheltering" else "SPIDER_ACTIVE")
+		labels.status.text = tr("SPIDER_FIGHTING" if colony.expedition_status() == "fighting" else "HUNTER_ACTIVE" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTERING" if colony.behavior_status() == "sheltering" else "SPIDER_ACTIVE")
 	elif colony.danger_warning():
-		labels.status.text = tr("SPIDER_SHELTER_WARNING" if colony.behavior_status() == "sheltering" else "SPIDER_WARNING")
+		labels.status.text = tr("HUNTER_WARNING" if colony.encounter_kind() == "hunter" else "SPIDER_SHELTER_WARNING" if colony.behavior_status() == "sheltering" else "SPIDER_WARNING")
 	elif colony.chamber_ready and colony.workers == 0 and colony.brood.is_empty() and colony.food < 2:
 		labels.status.text = tr("COLONY_STRANDED")
 	elif colony.food_warning():
 		labels.status.text = tr("FOOD_WARNING")
+	elif colony.encounter_warning() or colony.enemy_present() or (colony.encounter_kind() == "windfall" and colony.encounter_present()):
+		labels.status.text = tr(colony.encounter_kind().to_upper() + ("_WARNING" if colony.encounter_warning() else "_ACTIVE"))
 	elif colony.rain_warning():
 		labels.status.text = tr("RAIN_WARNING")
 	elif colony.rain_active():
@@ -583,8 +589,10 @@ func _process(delta: float) -> void:
 	labels.conditions.text = tr("CONDITIONS") % [weather, colony.humidity * 100, colony.development_factor() * 100]
 	if colony.lost_workers > 0:
 		labels.conditions.text += tr("LOSSES_SHORT") % colony.lost_workers
-	var expedition_details := tr("EXPEDITION_INFO") % [colony.expedition_size, colony.enemy_health, colony.defeated_predators] if colony.danger_active() else tr("EXPEDITION_CLEAR") % [colony.expedition_size, colony.defeated_predators]
-	labels.expedition_info.text = tr("EXPEDITION_" + colony.expedition_status().to_upper()) + "\n" + expedition_details
+	# The forecast is already useful during the warning, before a team leaves.
+	var predator: bool = colony.danger_warning() or colony.danger_active()
+	var expedition_details := tr("EXPEDITION_INFO") % [colony.expedition_strength(), colony.safe_strength(), colony.enemy_health, colony.enemy_max_health()] if predator else tr("EXPEDITION_BEETLE") % [colony.enemy_health, colony.enemy_max_health()] if colony.enemy_present() else tr("EXPEDITION_CLEAR") % colony.defeated_predators
+	labels.expedition_info.text = tr("EXPEDITION_" + colony.expedition_status().to_upper()) + " · %d / 6\n" % colony.expedition_size + expedition_details
 	dispatch_button.disabled = colony.workers < 3 or colony.expedition_size > 0
 	reinforce_button.disabled = colony.workers < 3 or colony.expedition_size <= 0 or colony.expedition_size >= 6
 	retreat_button.disabled = colony.expedition_size <= 0
@@ -1084,8 +1092,8 @@ func capture_previous() -> void:
 	previous_elapsed = colony.elapsed
 	previous_founding = colony.founding_elapsed
 	previous_ready = colony.chamber_ready
-	previous_spider = colony.spider_position()
-	previous_danger = colony.danger_active()
+	previous_enemy = colony.enemy_position()
+	previous_enemy_present = colony.enemy_present()
 	have_previous = true
 
 func reset_visuals() -> void:
@@ -1258,6 +1266,7 @@ func show_away_report() -> void:
 
 func start_new_colony() -> void:
 	colony = Colony.new()
+	colony.encounter_seed = randi() & 0x7fffffff
 	colony.before_tick.connect(capture_previous)
 	paused = false
 	connect_mode = false

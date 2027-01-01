@@ -61,7 +61,7 @@ Rozsah, pravidla a omezení: [docs/FIRST_PLAYABLE.md](docs/FIRST_PLAYABLE.md).
 - Přehlednější ukazatele Queen / Ants / Food, volba budoucího plodu v Colony a samostatné Settings pro ukládání a hudbu.
 - Přírodní rozhraní s papírovými panely, dřevěnými a listovými prvky. `canvas_items` a HiDPI vykreslují text odděleně od pixelového světa s filtrem Nearest.
 - Vlastní melodická 8bitová hudba: 80sekundová skladba kolonie a 60sekundová bojová varianta, která reaguje na skutečný střet expedice. Při prvním spuštění je vypnutá, má vlastní hlasitost a oddělené nastavení.
-- Verzované uložení 19, migrace 1–18, uložené volné pozice a cesty oddělené pro každou kolonii, měna, rozpracované pěstování, pracovní rezervace, zdroje a bezpečný omezený postup mimo aplikaci. Starší zdroje dostanou režim Normal, nové volby sběru se ukládají pro každé místo zvlášť.
+- Verzované uložení 20, migrace 1–19, uložené volné pozice a cesty oddělené pro každou kolonii, měna, rozpracované pěstování, pracovní rezervace, zdroje a bezpečný omezený postup mimo aplikaci. Starší zdroje dostanou režim Normal, nové volby sběru se ukládají pro každé místo zvlášť.
 
 ## Struktura
 

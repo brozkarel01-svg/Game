@@ -27,10 +27,10 @@ var have_previous: bool:
 	get: return controller.have_previous
 var previous_ready: bool:
 	get: return controller.previous_ready
-var previous_danger: bool:
-	get: return controller.previous_danger
-var previous_spider: Vector2:
-	get: return controller.previous_spider
+var previous_enemy_present: bool:
+	get: return controller.previous_enemy_present
+var previous_enemy: Vector2:
+	get: return controller.previous_enemy
 var _environment: EnvironmentLayer
 # Kept as an instance switch for native pixel-equivalence checks. Culling
 # changes which offscreen work is submitted, never the camera or geometry.
@@ -39,6 +39,7 @@ const CULL_MARGIN := 50.0
 const QUEEN_SCALE := 1.18
 const QUEEN_MOUTH_REACH := 19.0
 const SPIDER_SCALE := 0.90
+const HUNTER_SCALE := 1.3
 const HAUL_BODY_SCALE := 0.70
 const BROOD_SCALES := [0.74,0.86,0.88]
 # One shared, fixed-size unit circle serves every ellipse. Dynamic centres and
@@ -905,14 +906,18 @@ func draw_spider() -> void:
 	if colony.carcass_remaining > 0 and colony.carcass_haul.is_empty():
 		var remains := clampf(colony.carcass_remaining / 18.0, 0, 1)
 		draw_spider_body(colony.carcass_position, 0.12, true, SPIDER_SCALE * (0.7 + remains * 0.3), false)
-	if colony.danger_warning():
-		draw_string(font, Vector2(25, 240), tr("SURFACE_WARNING"), HORIZONTAL_ALIGNMENT_LEFT, 270, 12, Color("683c2b"))
-	if not colony.danger_active() or colony.enemy_health <= 0:
+	var kind := colony.encounter_kind()
+	if colony.encounter_warning():
+		draw_string(font, Vector2(25, 226), tr("SURFACE_WARNING_" + kind.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 270, 12, Color("683c2b"))
+	if kind == "windfall" and colony.encounter_present():
+		draw_windfall()
+	if not colony.enemy_present():
 		return
-	var position_: Vector2 = colony.spider_position()
-	if have_previous and previous_danger:
-		position_ = previous_spider.lerp(position_, visual_alpha())
-	var angle := 0.0
+	var position_: Vector2 = colony.enemy_position()
+	if have_previous and previous_enemy_present:
+		position_ = previous_enemy.lerp(position_, visual_alpha())
+	# The body faces left; visitors from the left side walk the other way.
+	var angle := PI if colony.enemy_moves_right() else 0.0
 	var fighting := false
 	var nearest := 1000.0
 	var opponent := position_
@@ -932,9 +937,42 @@ func draw_spider() -> void:
 		var strike := fposmod(visual_time() * 1.8, 1.0)
 		position_ += direction * (sin(strike / 0.24 * PI) * 4 if strike < 0.24 else 0)
 	var damaged := fighting and fposmod(visual_time() * 3.0, 1.0) < 0.10
-	draw_spider_body(position_, angle, false, SPIDER_SCALE, damaged)
+	if kind == "beetle":
+		draw_beetle(position_, angle, damaged)
+	else:
+		draw_spider_body(position_, angle, false, HUNTER_SCALE if kind == "hunter" else SPIDER_SCALE, damaged)
+		if kind == "hunter":
+			draw_actor_transform(position_, angle, HUNTER_SCALE)
+			for x in [3, 8, 13]:
+				draw_rect(Rect2(x, -2, 2, 4), Color("b3472f"))
+			reset_world_transform()
 	draw_rect(Rect2(position_ + Vector2(-19, -29), Vector2(38, 4)), Color("443b2b"))
-	draw_rect(Rect2(position_ + Vector2(-18, -28), Vector2(36 * colony.enemy_health / Colony.ENEMY_MAX_HEALTH, 2)), Color("d0a573"))
+	draw_rect(Rect2(position_ + Vector2(-18, -28), Vector2(36 * colony.enemy_health / colony.enemy_max_health(), 2)), Color("d0a573"))
+
+func draw_beetle(position_: Vector2, angle: float, damaged: bool) -> void:
+	draw_actor_transform(position_, angle, 1.0)
+	ellipse(Vector2(2, 4), Vector2(17, 10), Color("3d3425", 0.23))
+	var step := visual_time() * 6.0
+	for side in [-1, 1]:
+		for leg in 3:
+			var root := Vector2(-6 + leg * 7, side * 6)
+			var foot := root + Vector2(-3 + leg * 3 + sin(step + leg * 2.1 + side) * 2.0, side * 8)
+			draw_line(root, foot, Color("2b2a22"), 2, false)
+	ellipse(Vector2(3, 0), Vector2(14, 9), Color("20261c"))
+	ellipse(Vector2(3, -1), Vector2(12, 7.5), Color("b9996b") if damaged else Color("3f5f3c"))
+	draw_rect(Rect2(-5, -5, 10, 2), Color("6f9460"))
+	draw_line(Vector2(-8, 0), Vector2(16, 0), Color("20261c"), 1, false)
+	ellipse(Vector2(-12, 0), Vector2(5, 6), Color("2b2a22"))
+	for side in [-1, 1]:
+		draw_line(Vector2(-16, side * 2), Vector2(-21, side * 4), Color("6b5532"), 1.5, false)
+	reset_world_transform()
+
+func draw_windfall() -> void:
+	for site in colony.surface_sites:
+		for i in 8:
+			var t := fposmod(visual_time() * 0.35 + i * 0.137, 1.0)
+			var point := Vector2(float(site.x) + (i - 4) * 11 + sin(t * 9.0 + i) * 4, 205 + t * 46)
+			draw_rect(Rect2(point, Vector2(4, 2) if i % 2 else Vector2(2, 3)), Color("b98a3d", 1.0 - t * 0.4) if i % 3 else Color("7f9a45", 1.0 - t * 0.4))
 
 static func spider_leg_points(leg: int, side: int, dead: bool, step: float = 0.0, compacted: float = 0.0) -> PackedVector2Array:
 	var root := Vector2(-7 + leg * 4, side * 3)
